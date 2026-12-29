@@ -283,9 +283,6 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertSame([], $this->trigger());
     }
 
-    /**
-     * SUSPECTED BUG: `is_packed` is not copied (CopyRecurringOrderToDayHandler), the copy is not vacuum packed.
-     */
     public function testCopiesToAnotherDay(): void
     {
         $this->insertRecurringOrder($this->userId, items: [
@@ -300,7 +297,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
         $this->client->followRedirect();
         $this->assertFlash('success', 'Pravidelná objednávka byla úspěšně zkopírována.');
-        $item = ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => true, 'is_packed' => false];
+        $item = ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => true, 'is_packed' => true];
         self::assertSame([$item], $this->items(day: self::FRIDAY));
         self::assertSame([true], array_column($this->items(day: self::TUESDAY), 'is_packed'));
     }
@@ -383,6 +380,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
 
         self::assertSame(self::PLACE_COOL_BALIK, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
         self::assertStringContainsString('na den, kdy k vám nerozvážíme: Středa. Tato objednávka se nevytvoří.', self::text($warning));
+        self::assertStringContainsString('Jednorázové položky se nekopírují, zadejte je prosím u nového dne znovu.', self::text($warning));
 
         // The customer can move it to another day and cancel it
         $crawler = $this->client->click($warning->filter('a')->link());
