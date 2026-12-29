@@ -11,6 +11,7 @@ use CeskaKruta\Web\FormType\Admin\UserFormType;
 use CeskaKruta\Web\Message\Admin\User\EditUser;
 use CeskaKruta\Web\Query\Admin\GetAdminPlaces;
 use CeskaKruta\Web\Query\Admin\GetAdminUsers;
+use CeskaKruta\Web\Services\RecurringOrderDays;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +33,7 @@ final class UserEditController extends AbstractController
         readonly private GetAdminUsers $getAdminUsers,
         readonly private GetAdminPlaces $getAdminPlaces,
         readonly private MessageBusInterface $bus,
+        readonly private RecurringOrderDays $recurringOrderDays,
     ) {
     }
 
@@ -59,6 +61,10 @@ final class UserEditController extends AbstractController
                 $this->bus->dispatch(EditUser::fromFormData($id, $admin->id, $formData));
 
                 $this->addFlash('success', 'Záznam byl úspěšně uložen!');
+
+                if ($this->recurringOrderDays->withoutDelivery($id) !== []) {
+                    $this->addFlash('warning', 'Zákazník má pravidelnou objednávku na den, kdy jeho místo nerozváží, takže se nevytvoří. Viz Pravidelné objednávky.');
+                }
 
                 if ($request->request->has('_continue')) {
                     return $this->redirectToRoute('admin_user_edit', ['id' => $id]);

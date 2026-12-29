@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\MessageHandler;
 
+use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
 use CeskaKruta\Web\Exceptions\UnsupportedDeliveryToPostalCode;
 use CeskaKruta\Web\Message\DetectUserDeliveryPlace;
 use CeskaKruta\Web\Message\EditUserInfo;
@@ -25,6 +26,7 @@ readonly final class DetectUserDeliveryPlaceHandler
     }
 
     /**
+     * @throws CoolBalikUnavailable
      * @throws UnsupportedDeliveryToPostalCode
      */
     public function __invoke(DetectUserDeliveryPlace $message): void

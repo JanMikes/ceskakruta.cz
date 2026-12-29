@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Shop\RecurringOrder;
 
+use CeskaKruta\Web\Exceptions\RecurringOrderDayWithoutDelivery;
+use CeskaKruta\Web\Message\SaveRecurringOrder;
+use CeskaKruta\Web\Message\SaveRecurringOrderExtras;
 use CeskaKruta\Web\Tests\Support\HttpMock;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Field\FormField;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * /uzivatel/pravidelne-objednavky: the customer edits, copies, skips and cancels the recurring order of a weekday.
@@ -254,6 +261,98 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertSame([true], array_column($this->items(day: self::TUESDAY), 'is_packed'));
     }
 
+    /**
+     * Boxxi serves the postal code also on Wednesday, but the place does not: the cron would never create the order.
+     */
+    public function testDayWithoutDeliveryOfThePlaceIsNotOfferedNorSaved(): void
+    {
+        $this->useCoolBalik(['Tuesday', 'Wednesday', 'Friday']);
+        $this->insertRecurringOrder($this->userId);
+
+        $crawler = $this->openDay();
+        self::assertSame(['2', '5'], $crawler->filter('.calendars-picking a')->each(
+            static fn (Crawler $link): string => substr((string) $link->attr('href'), -1),
+        ));
+        self::assertSame(['5'], array_values(array_unique($crawler->filter('input[name="target_day"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')))));
+
+        $page = $this->openDay(3);
+        self::assertStringContainsString('V tento den k vám nerozvážíme', self::text($page->filter('section.content-section')));
+        self::assertCount(0, $page->filter('input[name^="item["]'));
+
+        $items = [self::MEAT => ['amount' => ['other' => '2'], 'note' => '']];
+        foreach ([['item' => $items], ['extra_item' => $items]] as $values) {
+            foreach (['3', '9'] as $day) {
+                $this->client->request('POST', '/uzivatel/pravidelne-objednavky?day=' . $day, $values);
+                $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky');
+                $this->client->followRedirect();
+                $this->assertFlash('warning', 'v tento den k vám nerozvážíme');
+                self::assertSame('', $this->flashes('success'));
+            }
+        }
+
+        $this->client->request('POST', '/uzivatel/kopirovat-pravidelnou-objednavku', ['source_day' => '2', 'target_day' => '3']);
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        $this->client->followRedirect();
+        $this->assertFlash('warning', 'v tento den k vám nerozvážíme');
+        self::assertSame('', $this->flashes('success') . $this->flashes('danger'));
+
+        self::assertSame([self::TUESDAY], $this->savedDays());
+    }
+
+    #[DataProvider('messagesSavingAnOrder')]
+    public function testHandlersRefuseDayWithoutDelivery(string $message): void
+    {
+        $this->useCoolBalik();
+        $items = [self::MEAT => ['amount' => ['other' => '2'], 'note' => '']];
+
+        try {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new $message($this->userId, 3, $items));
+            self::fail('The order was saved.');
+        } catch (HandlerFailedException $exception) {
+            self::assertCount(1, $exception->getWrappedExceptions(RecurringOrderDayWithoutDelivery::class));
+        }
+
+        self::assertSame([], $this->savedDays());
+    }
+
+    /**
+     * @return \Generator<string, array{class-string<SaveRecurringOrder|SaveRecurringOrderExtras>}>
+     */
+    public static function messagesSavingAnOrder(): \Generator
+    {
+        yield 'items' => [SaveRecurringOrder::class];
+        yield 'one-time items' => [SaveRecurringOrderExtras::class];
+    }
+
+    /**
+     * The place is found again by the postal code, the order made for the days of the previous one stays.
+     */
+    public function testOrderOnADayWithoutDeliveryAfterAChangeOfThePlace(): void
+    {
+        $this->insertRecurringOrder($this->userId, 3);
+        $this->queueCoolBalikAreas();
+        $this->connection()->update('"user"', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '60200'], ['id' => $this->userId]);
+
+        $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky');
+        $warning = $this->client->followRedirect()->filter('section.content-section .alert-warning');
+
+        self::assertSame(self::PLACE_COOL_BALIK, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
+        self::assertStringContainsString('na den, kdy k vám nerozvážíme: Středa. Tato objednávka se nevytvoří.', self::text($warning));
+
+        // The customer can move it to another day and cancel it
+        $crawler = $this->client->click($warning->filter('a')->link());
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Přeskočit příští objednávku', self::text($crawler->filter('section.content-section')));
+        $this->client->submit($crawler->filter('form[action="/uzivatel/kopirovat-pravidelnou-objednavku"]')->first()->form());
+        $this->client->followRedirect();
+        $this->assertFlash('success', 'Pravidelná objednávka byla úspěšně zkopírována.');
+        $this->client->request('GET', '/uzivatel/zrusit-pravidelnou-objednavku/3');
+
+        self::assertSame([self::TUESDAY], $this->savedDays());
+        self::assertStringNotContainsString('nerozvážíme', self::text($this->openDay()->filter('section.content-section')));
+    }
+
     public function testMissingAddressIsRequiredFirst(): void
     {
         $this->connection()->update('"user"', ['delivery_street' => null], ['id' => $this->userId]);
@@ -282,10 +381,41 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertSame(self::PLACE_COOL_BALIK, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
     }
 
+    public function testBoxxiOutageWhenThePlaceIsNotKnown(): void
+    {
+        HttpMock::queue(new MockResponse('', ['http_code' => 503]));
+
+        foreach ([null, self::PLACE_SHOP] as $placeId) {
+            $this->connection()->update('"user"', ['preferred_place_id' => $placeId, 'delivery_zip' => '60200'], ['id' => $this->userId]);
+
+            $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+
+            $this->assertRedirectsTo('/uzivatel/muj-ucet');
+            $this->client->followRedirect();
+            $this->assertFlash('warning', 'nedaří ověřit, kdy na vaši adresu rozvážíme');
+            self::assertSame($placeId, $this->fetchRow('user', $this->userId)['preferred_place_id']);
+        }
+    }
+
+    public function testBoxxiOutageDoesNotStopChangesOfAnExistingOrder(): void
+    {
+        HttpMock::queue(new MockResponse('', ['http_code' => 503]));
+        $this->connection()->update('"user"', ['preferred_place_id' => self::PLACE_COOL_BALIK, 'delivery_zip' => '60200'], ['id' => $this->userId]);
+        $this->insertRecurringOrder($this->userId, items: [self::MEAT => 1.0]);
+
+        $form = $this->dayForm();
+        $this->assertFlash('warning', 'nedaří ověřit, kdy na vaši adresu rozvážíme');
+        self::assertCount(0, $this->client->getCrawler()->filter('.calendars-picking a'), 'No day is offered as checked.');
+        $form['item[100][amount][other]'] = '3';
+        $this->client->submit($form);
+
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        self::assertSame([3.0], array_column($this->items(), 'other_package_size_amount'));
+    }
+
     /**
-     * SUSPECTED BUG: an address without delivery is explained only when a preferred place is already set, a new customer
-     * (no preferred place) gets an error 500. Also "602 00" with a space, accepted by the profile form, counts as such an
-     * address although 60200 is served.
+     * SUSPECTED BUG: "602 00" with a space, accepted by the profile form, counts as an address without delivery although
+     * 60200 is served.
      */
     public function testAddressWithoutDelivery(): void
     {
@@ -299,8 +429,26 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
 
         $this->connection()->update('"user"', ['preferred_place_id' => null, 'delivery_zip' => '11000'], ['id' => $this->userId]);
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
-        self::assertResponseStatusCodeSame(500);
-        self::assertCount(1, HttpMock::requests(), 'The error is not an unexpected request to Boxxi.');
+        $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');
+        $this->client->followRedirect();
+        $this->assertFlash('warning', 'Na vámi vyplněnou doručovací adresu bohužel nerozvážíme');
+    }
+
+    /**
+     * @param list<string> $days served by Boxxi, the place delivers on Tuesday and Friday
+     */
+    private function useCoolBalik(array $days = ['Tuesday', 'Friday']): void
+    {
+        $this->queueCoolBalikAreas([60200 => $days]);
+        $this->connection()->update('"user"', ['preferred_place_id' => self::PLACE_COOL_BALIK, 'delivery_zip' => '60200'], ['id' => $this->userId]);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function savedDays(): array
+    {
+        return $this->connection()->fetchFirstColumn('SELECT day_of_week FROM recurring_order WHERE user_id = :id ORDER BY day_of_week', ['id' => $this->userId]);
     }
 
     private function openDay(int $day = self::TUESDAY): Crawler

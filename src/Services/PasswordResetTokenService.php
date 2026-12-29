@@ -65,11 +65,16 @@ readonly final class PasswordResetTokenService
         throw new InvalidResetPasswordToken();
     }
 
-    public function useToken(string $token): void
+    /**
+     * Call it after every change of the password. It is changed in all accounts with the same e-mail (see UserService),
+     * so also their links stop working.
+     */
+    public function invalidateAll(int $userId): void
     {
         $this->connection->executeStatement(
-            'UPDATE password_reset_token SET active_flag = 0 WHERE token COLLATE "ci_ai" = :token',
-            ['token' => $token],
+            'UPDATE password_reset_token SET active_flag = 0 WHERE active_flag = 1
+                AND user_id IN (SELECT id FROM "user" WHERE email = (SELECT email FROM "user" WHERE id = :userId))',
+            ['userId' => $userId],
         );
     }
 }

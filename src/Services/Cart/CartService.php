@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Services\Cart;
 
+use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
 use CeskaKruta\Web\FormData\OrderFormData;
 use CeskaKruta\Web\Query\GetColdProductsCalendar;
 use CeskaKruta\Web\Query\GetCoupon;
@@ -78,7 +79,7 @@ readonly final class CartService
             return null;
         }
 
-        if ($this->isDateAvailable($date, $place->id) === false) {
+        if ($this->isDateAvailable($date, $place->id, alreadyChosen: true) === false) {
             $this->storage->storeDate(null);
             return null;
         }
@@ -327,7 +328,13 @@ readonly final class CartService
         return $removedAnything;
     }
 
-    public function isDateAvailable(DateTimeImmutable $date, int $placeId): bool
+    /**
+     * @param bool $alreadyChosen the days of the postal code were checked when the customer chose the date, so an outage of
+     *                            Boxxi does not take it away
+     *
+     * @throws CoolBalikUnavailable only for a date which is not chosen yet
+     */
+    public function isDateAvailable(DateTimeImmutable $date, int $placeId, bool $alreadyChosen = false): bool
     {
         $date = $date->setTime(0, 0, 0);
         $place = $this->getPlaces->oneById($placeId);
@@ -390,7 +397,11 @@ readonly final class CartService
         }
 
         if ($postalCode !== null && $placeId === $this->coolBalikDelivery::DELIVERY_PLACE_ID) {
-            $allowedDays = $this->coolBalikDelivery->getAllowedDaysForPostalCode($postalCode);
+            try {
+                $allowedDays = $this->coolBalikDelivery->getAllowedDaysForPostalCode($postalCode);
+            } catch (CoolBalikUnavailable $exception) {
+                $allowedDays = $alreadyChosen ? range(1, 7) : throw $exception;
+            }
 
             // Set to null days that we do not deliver to the address
             foreach ($allowDaysBefore as $allowedDay => $daysBefore) {

@@ -13,7 +13,7 @@
         {label: 'Rozkrmená krůťata', url: '/admin/rozkrmena-krutata', icon: 'trending'},
         {label: 'Chlazené krůty', url: '/admin/chlazene-kruty', icon: 'snow'},
     ] %}
-    {% set missing_expected = expected_orders|filter(expected => expected.status.value == 'missing') %}
+    {% set missing_expected = expected_orders|filter(expected => expected.status.needsAttention) %}
     {% set sync_since = sync.since|date('Y-m-d', false) %}
 
     <div class="admin-page-header">

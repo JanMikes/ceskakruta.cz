@@ -14,6 +14,7 @@ final class ChangePasswordTest extends AdminWebTestCase
 {
     public function testChangesPassword(): void
     {
+        $token = $this->insert('password_reset_token', ['user_id' => self::ADMIN_ID, 'token' => 'otevreny', 'valid_until' => (new \DateTimeImmutable('+1 hour'))->format('Y-m-d H:i:s')]);
         $this->loginAsAdmin();
 
         $this->submit(self::ADMIN_PASSWORD, 'new-secret', 'new-secret');
@@ -24,6 +25,7 @@ final class ChangePasswordTest extends AdminWebTestCase
 
         // Same format as fixtures / old app: MD5(SECURITY_SALT_1 . password . SECURITY_SALT_2), test salts from .env.test
         self::assertSame(md5('test1' . 'new-secret' . 'test2'), $this->fetchRow('user', self::ADMIN_ID)['password']);
+        self::assertSame(0, $this->fetchRow('password_reset_token', $token)['active_flag'], 'The links from forgotten password stop working.');
 
         // Stays logged in
         $this->client->request('GET', '/admin');

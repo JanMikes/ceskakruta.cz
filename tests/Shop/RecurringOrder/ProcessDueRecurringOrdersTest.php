@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Shop\RecurringOrder;
 
+use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
 use CeskaKruta\Web\Tests\Support\HttpMock;
 use CeskaKruta\Web\Value\RecurringOrder\RecurringOrderProblem;
 use Monolog\Level;
@@ -274,11 +275,12 @@ final class ProcessDueRecurringOrdersTest extends RecurringOrderTestCase
      */
     public static function unusableCustomers(): \Generator
     {
-        // Without a customer or a place there is no deadline, so whatever the day is
+        // Without a customer, a place or its delivery day there is no deadline, so whatever the day is
         yield 'deactivated' => [['active_flag' => 0], self::FRIDAY, RecurringOrderProblem::CustomerInactive];
         yield 'deleted' => [['del_flag' => 1], self::FRIDAY, RecurringOrderProblem::CustomerInactive];
         yield 'without a preferred place' => [['preferred_place_id' => null], self::FRIDAY, RecurringOrderProblem::NoPlace];
         yield 'deactivated place' => [['preferred_place_id' => self::PLACE_SHOP], self::FRIDAY, RecurringOrderProblem::NoPlace];
+        yield 'place does not deliver on the day' => [['preferred_place_id' => self::PLACE_COOL_BALIK], 3, RecurringOrderProblem::DayWithoutDelivery];
         yield 'without a phone' => [['phone' => null], self::TUESDAY, RecurringOrderProblem::NoDeliveryAddress];
         yield 'invalid e-mail' => [['email' => 'vadny recurring.test'], self::TUESDAY, RecurringOrderProblem::InvalidEmail];
     }
@@ -333,10 +335,11 @@ final class ProcessDueRecurringOrdersTest extends RecurringOrderTestCase
         self::assertSame([], $this->ordersOfUser($failing));
         self::assertSame('2041-03-01 00:00:00', $this->recurringOrder($failingId)['last_ordered_at']);
         self::assertCount(1, $this->ordersOfUser($last));
-        self::assertTrue($this->logs->hasErrorThatContains('Recurring order failed: '));
+        self::assertTrue($this->logs->hasErrorThatContains('Recurring order failed: ' . CoolBalikUnavailable::class));
         $this->assertNoPersonalDataInLogs();
 
-        // Boxxi works again
+        // Boxxi works again (the failure is remembered for a minute)
+        self::forgetCoolBalikAreas();
         $this->queueCoolBalikAreas();
         self::assertSame([$failingId], $this->trigger());
         self::assertSame(self::PLACE_COOL_BALIK, $this->ordersOfUser($failing)[0]['place_id']);

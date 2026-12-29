@@ -112,14 +112,17 @@ final class ProfileTest extends ShopWebTestCase
 
     public function testChangesPasswordAndStaysLoggedIn(): void
     {
+        $token = $this->insert('password_reset_token', ['user_id' => self::CUSTOMER_ID, 'token' => 'otevreny', 'valid_until' => (new \DateTimeImmutable('+1 hour'))->format('Y-m-d H:i:s')]);
         $this->changePassword('12345');
         self::assertResponseStatusCodeSame(422);
+        self::assertSame(1, $this->fetchRow('password_reset_token', $token)['active_flag']);
 
         $this->changePassword('nove-heslo');
         $this->assertRedirectsTo('/uzivatel/muj-ucet');
         $this->client->followRedirect();
         $this->assertFlash('success', 'Heslo změněno');
         self::assertSame(md5('test1nove-heslotest2'), $this->fetchRow('user', self::CUSTOMER_ID)['password']);
+        self::assertSame(0, $this->fetchRow('password_reset_token', $token)['active_flag'], 'The links from forgotten password stop working.');
 
         $this->client->request('GET', '/logout');
         $this->login(password: 'nove-heslo');

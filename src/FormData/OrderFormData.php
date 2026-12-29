@@ -32,7 +32,7 @@ final class OrderFormData
 
         public null|bool $payByCard = null,
         public null|string $note = null,
-        public bool $subscribeToNewsletter = true,
+        public bool $subscribeToNewsletter = false,
     ) {
     }
 }

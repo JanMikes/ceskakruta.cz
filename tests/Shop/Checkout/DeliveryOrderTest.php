@@ -238,17 +238,56 @@ final class DeliveryOrderTest extends ShopWebTestCase
         self::assertStringContainsString('musí být ve formátu "123 45" nebo "12345"', self::text($crawler));
     }
 
-    /**
-     * SUSPECTED BUG: there is no fallback when Boxxi does not answer, the address form ends with an error 500.
-     */
-    public function testBoxxiOutageIsAnError(): void
+    public function testBoxxiOutageIsExplainedAndKeepsTheCart(): void
     {
+        $this->submitDeliveryAddress(self::ZIP_OWN_DELIVERY);
         HttpMock::queue(new MockResponse('', ['http_code' => 503]));
 
-        $this->submitDeliveryAddress(self::ZIP_COOL_BALIK);
+        foreach (['Jiná 9', 'Jiná 10'] as $street) {
+            $crawler = $this->submitDeliveryAddress(self::ZIP_COOL_BALIK, $street, 'Brno');
 
-        self::assertResponseStatusCodeSame(500);
-        self::assertCount(1, HttpMock::requests());
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('Zkuste to prosím za pár minut znovu.', self::text($crawler->filter('.alert-danger')));
+        }
+        self::assertCount(1, HttpMock::requests(), 'Boxxi is not asked by every page during the outage.');
+
+        // The unchecked address did not get to the previously chosen place
+        $crawler = $this->client->request('GET', '/objednavka/zpusob-doruceni');
+        self::assertSame('Dlouhá 5', $crawler->filter('input[name="delivery_form[street]"]')->attr('value'));
+        $this->chooseDate(self::shopDay(3));
+    }
+
+    public function testBoxxiOutageDoesNotStopAnOrderWithAChosenDate(): void
+    {
+        $this->queueCoolBalikAreas();
+        $this->addToCart(self::MEAT, '4');
+        $this->submitDeliveryAddress(self::ZIP_COOL_BALIK, city: 'Brno');
+        $tuesday = self::shopDay(2);
+        $this->chooseDate($tuesday);
+        self::forgetCoolBalikAreas();
+        HttpMock::queue(new MockResponse('', ['http_code' => 503]));
+
+        // Another date can not be checked
+        foreach (['/objednavka/datum-objednavky', '/objednavka/vybrat-datum/' . $tuesday->modify('+7 days')->format('Y-m-d')] as $url) {
+            $this->client->request('GET', $url);
+            $this->assertRedirectsTo('/objednavka/zpusob-doruceni');
+            $this->client->followRedirect();
+            self::assertResponseIsSuccessful();
+            $this->assertFlash('warning', 'nedaří ověřit, kdy na vaši adresu rozvážíme');
+        }
+
+        $this->submitContactInfo(['payByCard' => '0']);
+        $this->assertLiveRedirect('/objednavka/rekapitulace');
+        $this->client->request('GET', '/objednavka/rekapitulace');
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/objednat');
+        $this->assertRedirectsTo('/dekujeme-za-objednavku');
+
+        self::assertSame(
+            ['place_id' => self::PLACE_COOL_BALIK, 'date' => $tuesday->format('Y-m-d')],
+            self::only($this->lastOrder(), 'place_id', 'date'),
+        );
+        self::assertCount(2, HttpMock::requests());
     }
 
     /**

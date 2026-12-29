@@ -115,18 +115,24 @@ final class ForgottenPasswordTest extends ShopWebTestCase
     }
 
     /**
-     * SUSPECTED BUG: other unused links of the customer stay valid after the password was changed.
+     * Also the links of another account with the same e-mail, its password was changed too.
      */
-    public function testOtherTokensStayValid(): void
+    public function testResetInvalidatesAllOtherLinks(): void
     {
+        $sameEmail = $this->insert('user', ['email' => 'CUSTOMER@example.test', 'password' => 'old']);
         $this->insertToken('prvni', '+1 hour');
         $this->insertToken('druhy', '+1 hour');
+        $this->insertToken('stejny-email', '+1 hour', ['user_id' => $sameEmail]);
+        $this->insertToken('cizi', '+1 hour', ['user_id' => 3]);
+
         $this->setNewPassword('druhy', 'nove-heslo');
         $this->client->request('GET', '/logout');
 
-        $this->setNewPassword('prvni', 'jeste-novejsi');
-
-        $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
+        foreach (['prvni', 'druhy', 'stejny-email'] as $token) {
+            $this->assertTokenRefused($token);
+        }
+        $this->client->request('GET', '/obnoveni-hesla/cizi');
+        self::assertResponseIsSuccessful();
     }
 
     public function testTokenOfADeactivatedAccountIsAnError(): void
