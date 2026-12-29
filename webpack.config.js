@@ -41,7 +41,6 @@ Encore
      * https://symfony.com/doc/current/frontend.html#adding-more-features
      */
     .cleanupOutputBeforeBuild()
-    .enableBuildNotifications()
     .enableSourceMaps(!Encore.isProduction())
     // enables hashed filenames (e.g. app.abc123.css)
     .enableVersioning(Encore.isProduction())
@@ -60,8 +59,6 @@ Encore
     // Encore 7 minifies CSS only when a minifier is chosen
     .configureCssMinimizerPlugin((options, MinimizerPlugin) => {
         options.minify = MinimizerPlugin.cssnanoMinify;
-        // SVGO cannot read the partly escaped data URIs of Bootstrap and warns about them
-        options.minimizerOptions = { preset: ['default', { svgo: false }] };
     })
 
     // uncomment if you use TypeScript

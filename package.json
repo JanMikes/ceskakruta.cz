@@ -34,13 +34,12 @@
         "@symfony/webpack-encore": "^7.2.1",
         "@tiptap/html": "3.31.4",
         "chart.js": "^3.4.1 || ^4.0",
-        "cssnano": "^8.0.0",
-        "postcss": "^8.5.0",
+        "cssnano": "^10.3.0",
+        "postcss": "^8.5.35",
         "sass": "^1.109.0",
         "sass-loader": "^17.2.0",
         "webpack": "^5.114.5",
-        "webpack-cli": "^8.0.0",
-        "webpack-notifier": "^1.17.0"
+        "webpack-cli": "^8.0.0"
     },
     "overrides": {
         "@symfony/webpack-encore": {
