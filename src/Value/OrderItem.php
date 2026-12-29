@@ -8,6 +8,10 @@ readonly final class OrderItem
 {
     public function __construct(
         public int $productId,
+        // Of the product today, also when it is not offered any more
+        public string $productName,
+        public string $unit,
+        public bool $isTurkey,
         public bool $isSliced,
         public bool $isPacked,
         public int|float $pricePacking,

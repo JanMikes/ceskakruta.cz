@@ -13,6 +13,7 @@ use CeskaKruta\Web\Query\GetProducts;
 use CeskaKruta\Web\Repository\RecurringOrderRepository;
 use CeskaKruta\Web\Services\CeskaKrutaDelivery;
 use CeskaKruta\Web\Services\CoolBalikDelivery;
+use CeskaKruta\Web\Services\OfferedPlaces;
 use CeskaKruta\Web\Services\OrderPriceCalculator;
 use CeskaKruta\Web\Services\OrderService;
 use CeskaKruta\Web\Services\ProductTypesSorter;
@@ -41,8 +42,7 @@ readonly final class CreateOrderFromRecurringOrderHandler
         private UserProvider $userProvider,
         private GetProducts $getProducts,
         private UserService $userService,
-        private CeskaKrutaDelivery $ceskaKrutaDelivery,
-        private CoolBalikDelivery $coolBalikDelivery,
+        private OfferedPlaces $offeredPlaces,
         private ClockInterface $clock,
     ) {
     }
@@ -402,18 +402,10 @@ readonly final class CreateOrderFromRecurringOrderHandler
         }
 
         if ($place?->allowOnlyWholesale !== true && in_array($placeId, $deliveryPlacesIds, true) === false) {
-            if ($this->ceskaKrutaDelivery->canDeliverToPostalCode($user->deliveryZip)) {
-                $placeId = $this->ceskaKrutaDelivery::DELIVERY_PLACE_ID;
-            } elseif ($this->coolBalikDelivery->canDeliverToPostalCode($user->deliveryZip)) {
-                $placeId = $this->coolBalikDelivery::DELIVERY_PLACE_ID;
-            }
+            $placeId = $this->offeredPlaces->deliveryForPostalCode($user->deliveryZip) ?? $placeId;
         }
 
-        if ($placeId === null) {
-            throw new UnsupportedDeliveryToPostalCode();
-        }
-
-        return $this->getPlaces->oneById($placeId);
+        return ($placeId !== null ? $this->getPlaces->oneById($placeId) : null) ?? throw new UnsupportedDeliveryToPostalCode();
     }
 
     /**

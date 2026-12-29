@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Query;
 
+use CeskaKruta\Web\Services\Cart\CartPlace;
 use CeskaKruta\Web\Services\Cart\CartStorage;
 use CeskaKruta\Web\Value\Place;
 use CeskaKruta\Web\Value\Product;
@@ -18,7 +19,7 @@ final class GetProducts
         readonly private Connection $connection,
         readonly private CartStorage $cartStorage,
         readonly private GetColdProductsCalendar $getColdProductsCalendar,
-        readonly private GetPlaces $getPlaces,
+        readonly private CartPlace $cartPlace,
     ) {
     }
 
@@ -28,11 +29,9 @@ final class GetProducts
     public function all(null|Week $week = null): array
     {
         if ($this->products === null) {
-            $chosenPlaceId = $this->cartStorage->getPickupPlace() ?? $this->cartStorage->getDeliveryPlace();
-
             $this->products = $this->load(
                 $week ?? $this->cartStorage->getWeek(),
-                $chosenPlaceId !== null ? $this->getPlaces->oneById($chosenPlaceId) : null,
+                $this->cartPlace->chosen(),
             );
         }
 

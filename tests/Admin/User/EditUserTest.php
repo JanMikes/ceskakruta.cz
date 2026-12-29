@@ -101,6 +101,19 @@ final class EditUserTest extends UserTestCase
         self::assertStringContainsString('v tento den nerozváží', $row->text());
     }
 
+    public function testDeactivatedPreferredPlaceIsKept(): void
+    {
+        $this->connection()->update('place', ['active_flag' => 0], ['id' => 7]);
+        $this->loginAsAdmin();
+
+        $crawler = $this->client->request('GET', self::EDIT_URL);
+        self::assertStringEndsWith('(neaktivní)', $crawler->filter('select[name="user[preferred_place_id]"] option[selected]')->text());
+        $this->client->submit($this->formByButton($crawler));
+
+        $this->assertRedirectsTo(self::USERS_URL, self::USER_EDIT);
+        self::assertSame(7, $this->fetchColumnInt('user', self::USER_EDIT, 'preferred_place_id'));
+    }
+
     public function testEmptyPreferredPlaceAndUncheckedFlagsAreStored(): void
     {
         $this->loginAsAdmin();

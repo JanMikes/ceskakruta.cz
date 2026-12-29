@@ -24,8 +24,11 @@ use DateTimeImmutable;
 
 readonly final class CartService
 {
+    public const MESSAGE_UNAVAILABLE_ITEMS_REMOVED = 'Některé zboží ve vašem košíku už nenabízíme, proto jsme ho odebrali. Zkontrolujte si prosím košík.';
+
     public function __construct(
         private CartStorage $storage,
+        private CartPlace $cartPlace,
         private GetProducts $getProducts,
         private GetColdProductsCalendar $getColdProductsCalendar,
         private GetPlaces $getPlaces,
@@ -62,7 +65,7 @@ readonly final class CartService
 
     public function getPickupPlace(): null|int
     {
-        return $this->storage->getPickupPlace();
+        return $this->cartPlace->pickup()?->id;
     }
 
     public function getDeliveryAddress(): null|Address
@@ -89,19 +92,12 @@ readonly final class CartService
 
     public function getPlace(): null|Place
     {
-        $deliveryPlace = $this->getDeliveryPlace();
+        return $this->cartPlace->chosen();
+    }
 
-        if ($deliveryPlace !== null) {
-            return $this->getPlaces->oneById($deliveryPlace);
-        }
-
-        $pickupPlace = $this->getPickupPlace();
-
-        if ($pickupPlace !== null) {
-            return $this->getPlaces->oneById($pickupPlace);
-        }
-
-        return null;
+    public function isChosenPlaceLost(): bool
+    {
+        return $this->cartPlace->isLost();
     }
 
     public function getCoupon(): null|Coupon
@@ -126,19 +122,20 @@ readonly final class CartService
         $week = $this->getWeek();
         $place = $this->getPlace();
         $placeForcedPack = $place->forcePacking ?? false;
+        $unavailable = [];
 
         foreach ($this->storage->getItems() as $key => $item) {
             $product = $products[$item->productId] ?? null;
 
             // The product might be inactive already
             if ($product === null) {
-                $this->storage->removeItem($key);
+                $unavailable[] = $key;
                 continue;
             }
 
             // check calendar, if any of products is not available then remove them
             if ($product->isTurkey === true && ($calendar[$week->year][$week->number][$product->turkeyType ?? 0] ?? null) === null) {
-                $this->storage->removeItem($key);
+                $unavailable[] = $key;
                 continue;
             }
 
@@ -151,7 +148,31 @@ readonly final class CartService
             );
         }
 
+        // Together, the keys are renumbered by a removal
+        $this->storage->removeUnavailableItems($unavailable);
+
         return $items;
+    }
+
+    public function areUnavailableItemsRemoved(): bool
+    {
+        $this->getItems();
+
+        return $this->storage->areUnavailableItemsRemoved();
+    }
+
+    /**
+     * True only once, for the message to the customer.
+     */
+    public function takeUnavailableItemsRemoved(): bool
+    {
+        $isRemoved = $this->areUnavailableItemsRemoved();
+
+        if ($isRemoved) {
+            $this->storage->forgetUnavailableItemsRemoved();
+        }
+
+        return $isRemoved;
     }
 
     public function totalItemsPriceWithoutDiscount(): Price
@@ -255,7 +276,7 @@ readonly final class CartService
 
     public function getDeliveryPlace(): null|int
     {
-        return $this->storage->getDeliveryPlace();
+        return $this->cartPlace->delivery()?->id;
     }
 
     public function removeItem(int $keyToRemove): void
@@ -281,7 +302,7 @@ readonly final class CartService
             return false;
         }
 
-        if ($this->storage->itemsCount() <= 0) {
+        if ($this->itemsCount() === 0) {
             return false;
         }
 
@@ -338,6 +359,10 @@ readonly final class CartService
     {
         $date = $date->setTime(0, 0, 0);
         $place = $this->getPlaces->oneById($placeId);
+
+        if ($place === null) {
+            return false;
+        }
 
         $lockedWeek = $this->getLockedWeek();
 

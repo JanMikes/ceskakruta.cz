@@ -63,7 +63,7 @@
                             {% if cart.pickupPlace %}
                                 <h2 class="h6 mb-2 pb-1">Osobní odběr</h2>
                                 <h3 class="h5 fw-normal mb-0">
-                                    {{ places[cart.pickupPlace].name }}
+                                    {{ cart.place.name }}
                                 </h3>
                             {% elseif cart.deliveryPlace and cart.deliveryAddress %}
                                 <h2 class="h6 mb-2 pb-1">Rozvoz</h2>

@@ -50,6 +50,15 @@ final class CartController extends AbstractController
             return $this->redirectToRoute('cart');
         }
 
+        if ($this->cartService->takeUnavailableItemsRemoved()) {
+            $this->addFlash('warning', CartService::MESSAGE_UNAVAILABLE_ITEMS_REMOVED);
+
+            // The page the customer changed has other keys of the items
+            if ($routeName !== 'cart') {
+                return $this->redirectToRoute('cart');
+            }
+        }
+
         if ($routeName === 'remove_from_cart' && $cartItem !== null) {
             $this->cartService->removeItem($cartItem);
 
@@ -81,7 +90,13 @@ final class CartController extends AbstractController
         $submittedItemKey = $request->query->get('cartItem');
 
         if ($submittedItemKey !== null) {
-            $requestForm = $changeQuantityForms[(int) $submittedItemKey];
+            $requestForm = $changeQuantityForms[(int) $submittedItemKey] ?? null;
+
+            // The cart was changed meanwhile, e.g. in another window
+            if ($requestForm === null) {
+                return $this->redirectToRoute('cart');
+            }
+
             $requestForm->handleRequest($request);
 
             if ($requestForm->isSubmitted() && $requestForm->isValid()) {

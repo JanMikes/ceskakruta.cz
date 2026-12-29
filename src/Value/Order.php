@@ -10,7 +10,7 @@ readonly final class Order
 {
     public function __construct(
         public int $id,
-        public int $placeId,
+        public null|int $placeId,
         public DateTimeImmutable $orderedAt,
         public DateTimeImmutable $date,
         public string $email,

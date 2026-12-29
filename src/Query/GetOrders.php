@@ -41,7 +41,7 @@ final class GetOrders
                 /**
                  * @var array{
                  *     id: int,
-                 *     place_id: int,
+                 *     place_id: null|int,
                  *     date: string,
                  *     ins_dt: string,
                  *     email: string,
@@ -94,7 +94,7 @@ final class GetOrders
         /**
          * @var false|array{
          *     id: int,
-         *     place_id: int,
+         *     place_id: null|int,
          *     date: string,
          *     ins_dt: string,
          *     email: string,
@@ -155,7 +155,13 @@ final class GetOrders
     {
         if (!isset($this->orderItems[$orderId])) {
             $rows = $this->connection
-                ->executeQuery('SELECT * FROM order_item WHERE order_id = :orderId AND active_flag = 1 AND del_flag = 0 ORDER BY id', [
+                ->executeQuery('
+                    SELECT oi.*, p.name AS product_name, p.unit AS product_unit
+                    FROM order_item oi
+                    JOIN product p ON p.id = oi.product_id
+                    WHERE oi.order_id = :orderId AND oi.active_flag = 1 AND oi.del_flag = 0
+                    ORDER BY oi.id
+                ', [
                     'orderId' => $orderId,
                 ])
                 ->fetchAllAssociative();
@@ -166,6 +172,9 @@ final class GetOrders
                 /**
                  * @var array{
                  *     product_id: int,
+                 *     product_tp_id: null|int,
+                 *     product_name: string,
+                 *     product_unit: string,
                  *     is_sliced: null|int,
                  *     is_packed: null|int,
                  *     amount: int|float,
@@ -180,6 +189,9 @@ final class GetOrders
 
                 $this->orderItems[$orderId][] = new OrderItem(
                     productId: $row['product_id'],
+                    productName: $row['product_name'],
+                    unit: $row['product_unit'],
+                    isTurkey: $row['product_tp_id'] !== null,
                     isSliced: $row['is_sliced'] === 1,
                     isPacked: $row['is_packed'] === 1,
                     pricePacking: $row['price_packing'],

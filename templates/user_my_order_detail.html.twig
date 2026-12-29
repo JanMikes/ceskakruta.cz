@@ -22,7 +22,7 @@
 
             <div class="small mt-3 mt-sm-0">
                 Objednáno: {{ order.orderedAt.format('d.m.Y H:i') }}<br>
-                Doprava: {{ places[order.placeId].name }}<br>
+                Doprava: {{ place_name ?? '-' }}<br>
                 {{ order.email }}<br>
                 {{ order.phone }}<br>
                 {{ order.deliveryStreet }}<br>
@@ -45,32 +45,31 @@
 
         <div class="mb-3">
             {% for order_item in order_items %}
-                {% set product = products[order_item.productId] %}
                 <div class="shadow mx-sm-4 p-3 d-sm-flex justify-content-between">
                     <div style="max-width: 60px;">
-                        {% if asset_exists('img/produkty/' ~ product.id ~ '.jpg') %}
-                            <img class="rounded-3" src="{{ asset('img/produkty/' ~ product.id ~ '.jpg') }}" alt="Product">
+                        {% if asset_exists('img/produkty/' ~ order_item.productId ~ '.jpg') %}
+                            <img class="rounded-3" src="{{ asset('img/produkty/' ~ order_item.productId ~ '.jpg') }}" alt="Product">
                         {% else %}
                             <img class="rounded-3" src="{{ asset('img/placeholder.jpg') }}" alt="Product">
                         {% endif %}
                     </div>
 
                     <div style="min-width: 50%;">
-                        <strong>{{ product.title }}</strong>
+                        <strong>{{ order_item.productName }}</strong>
                         {% if order_item.note %}
                             <br><small class="text-muted">Poznámka: {{ order_item.note }}</small>
                         {% endif %}
                     </div>
 
                     <div style="width: 140px;">
-                        {% if product.isTurkey %}
+                        {% if order_item.isTurkey %}
                             {{ order_item.amount }} ks<br>
                             {{ order_item.pricePerUnit }} Kč/ks<br>
                             Váha od: {{ order_item.weightFrom }} kg<br>
                             Váha do: {{ order_item.weightTo }} kg
                         {% else %}
-                            {{ order_item.amount }} {{ product.unit }}<br>
-                            {{ order_item.pricePerUnit }} Kč/{{ product.unit }}
+                            {{ order_item.amount }} {{ order_item.unit }}<br>
+                            {{ order_item.pricePerUnit }} Kč/{{ order_item.unit }}
                         {% endif %}
                     </div>
 

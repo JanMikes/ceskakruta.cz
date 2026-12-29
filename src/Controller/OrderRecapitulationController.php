@@ -7,6 +7,7 @@ use CeskaKruta\Web\Exceptions\CouponExpired;
 use CeskaKruta\Web\Exceptions\CouponNotFound;
 use CeskaKruta\Web\Exceptions\CouponOrderDateExceeded;
 use CeskaKruta\Web\Exceptions\CouponUsageLimitReached;
+use CeskaKruta\Web\Exceptions\PlaceNotAvailable;
 use CeskaKruta\Web\Query\GetColdProductsCalendar;
 use CeskaKruta\Web\Query\GetPlaces;
 use CeskaKruta\Web\Services\Cart\CartService;
@@ -31,7 +32,19 @@ final class OrderRecapitulationController extends AbstractController
     #[Route(path: '/objednavka/rekapitulace', name: 'order_recapitulation')]
     public function __invoke(): Response
     {
-        if ($this->cartService->isOrderReadyToBePlaced() === false) {
+        if ($this->cartService->isChosenPlaceLost()) {
+            $this->addFlash('warning', PlaceNotAvailable::MESSAGE_FOR_CUSTOMER);
+
+            return $this->redirectToRoute('order_delivery');
+        }
+
+        $isReady = $this->cartService->isOrderReadyToBePlaced();
+
+        if ($this->cartService->takeUnavailableItemsRemoved()) {
+            $this->addFlash('warning', CartService::MESSAGE_UNAVAILABLE_ITEMS_REMOVED);
+        }
+
+        if ($isReady === false) {
             return $this->redirectToRoute('cart');
         }
 

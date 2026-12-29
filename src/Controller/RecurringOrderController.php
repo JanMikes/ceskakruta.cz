@@ -68,6 +68,14 @@ final class RecurringOrderController extends AbstractController
 
         $place = $placeId !== null ? $this->getPlaces->oneById($placeId) : null;
 
+        // The customer can not choose the delivery, it is agreed with the shop. It must not be changed for good when the place
+        // is only switched off for a while.
+        if ($place === null && $placeId !== null && $this->getPlaces->isDelivery($placeId)) {
+            $this->addFlash('warning', 'Váš způsob dodání teď není v provozu, pravidelné objednávky se proto nevytvářejí. Kontaktujte nás prosím.');
+
+            return $this->redirectToRoute('user_my_account');
+        }
+
         if ($place === null || ($place->allowOnlyWholesale === false && in_array($placeId, $deliveryPlacesIds, true) === false)) {
             try {
                 $this->bus->dispatch(

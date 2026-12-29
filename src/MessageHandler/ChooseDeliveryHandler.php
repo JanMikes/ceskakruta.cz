@@ -8,8 +8,7 @@ use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
 use CeskaKruta\Web\Exceptions\UnsupportedDeliveryToPostalCode;
 use CeskaKruta\Web\Message\ChooseDelivery;
 use CeskaKruta\Web\Services\Cart\CartStorage;
-use CeskaKruta\Web\Services\CeskaKrutaDelivery;
-use CeskaKruta\Web\Services\CoolBalikDelivery;
+use CeskaKruta\Web\Services\OfferedPlaces;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -17,8 +16,7 @@ readonly final class ChooseDeliveryHandler
 {
     public function __construct(
         private CartStorage $cartStorage,
-        private CeskaKrutaDelivery $ceskaKrutaDelivery,
-        private CoolBalikDelivery $coolBalikDelivery,
+        private OfferedPlaces $offeredPlaces,
     ) {
     }
 
@@ -31,19 +29,14 @@ readonly final class ChooseDeliveryHandler
         $postalCode = $message->address->postalCode;
 
         // Before the cart is changed: during an outage of Boxxi it must not keep the previous place with an unchecked address
-        $deliveryPlace = match (true) {
-            $this->ceskaKrutaDelivery->canDeliverToPostalCode($postalCode) => $this->ceskaKrutaDelivery::DELIVERY_PLACE_ID,
-            $this->coolBalikDelivery->canDeliverToPostalCode($postalCode) => $this->coolBalikDelivery::DELIVERY_PLACE_ID,
-            default => null,
-        };
+        $deliveryPlace = $this->offeredPlaces->deliveryForPostalCode($postalCode);
 
         $this->cartStorage->storePickupPlace(null);
         $this->cartStorage->storeDeliveryAddress($message->address);
+        $this->cartStorage->storeDeliveryPlace($deliveryPlace);
 
         if ($deliveryPlace === null) {
             throw new UnsupportedDeliveryToPostalCode();
         }
-
-        $this->cartStorage->storeDeliveryPlace($deliveryPlace);
     }
 }

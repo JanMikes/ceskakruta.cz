@@ -9,6 +9,7 @@ use CeskaKruta\Web\Exceptions\CouponExpired;
 use CeskaKruta\Web\Exceptions\CouponNotFound;
 use CeskaKruta\Web\Exceptions\CouponOrderDateExceeded;
 use CeskaKruta\Web\Exceptions\CouponUsageLimitReached;
+use CeskaKruta\Web\Exceptions\PlaceNotAvailable;
 use CeskaKruta\Web\Exceptions\UnavailableDate;
 use CeskaKruta\Web\Message\ChooseOrderDate;
 use CeskaKruta\Web\Query\GetAvailableDays;
@@ -35,6 +36,12 @@ final class OrderDateController extends AbstractController
     #[Route(path: '/objednavka/vybrat-datum/{date}', name: 'choose_date')]
     public function __invoke(null|string $date, Request $request): Response
     {
+        if ($this->cartService->isChosenPlaceLost()) {
+            $this->addFlash('warning', PlaceNotAvailable::MESSAGE_FOR_CUSTOMER);
+
+            return $this->redirectToRoute('order_delivery');
+        }
+
         $place = $this->cartService->getPlace();
 
         if ($place === null) {
