@@ -1,0 +1,10 @@
+# Keeps the pinned commits of the actions up to date. Packages are updated by hand, GitHub only warns about vulnerable ones.
+version: 2
+updates:
+    -   package-ecosystem: github-actions
+        directory: /
+        schedule:
+            interval: monthly
+        groups:
+            actions:
+                patterns: ["*"]
