@@ -32,6 +32,7 @@ final class ProductFormData
     public null|float $weightPerUnit = 1.0;
 
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(2_147_483_647)]
     public null|int $price = null;
 
     #[Assert\Length(max: 100)]
@@ -44,12 +45,14 @@ final class ProductFormData
     public bool $forcePacking = false;
 
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(2_147_483_647)]
     public null|int $pricePack = null;
 
     public null|string $textAdditional = null;
 
     public null|string $text = null;
 
+    #[Assert\Length(max: 1000)]
     public null|string $packagesSize = null;
 
     public static function fromProduct(AdminProduct $product): self

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\FormData;
 
 use CeskaKruta\Web\Value\Address;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Regex;
 
@@ -15,9 +16,11 @@ final class DeliveryFormData
         pattern: '/.*\s\d+.*/',
         message: 'Ulice musí obsahovat číslo popisné.'
     )]
+    #[Length(max: 255)]
     public string $street = '';
 
     #[NotBlank]
+    #[Length(max: 255)]
     public string $city = '';
 
     #[NotBlank]
@@ -25,6 +28,7 @@ final class DeliveryFormData
         pattern: '/^(\d{3} \d{2})$|^(\d{5})$/',
         message: 'Číslo popísné musí být ve formátu "123 45" nebo "12345".'
     )]
+    #[Length(max: 255)]
     public string $postalCode = '';
 
     public static function fromAddress(null|Address $address): self

@@ -49,7 +49,8 @@ readonly final class SaveRecurringOrderExtrasHandler
             }
 
             if (isset($itemData['note'])) {
-                $note = $itemData['note'];
+                // The column has 255 characters, the textarea does not let the customer write more
+                $note = mb_substr($itemData['note'], 0, 255);
             }
 
             if (isset($itemData['is_sliced'])) {

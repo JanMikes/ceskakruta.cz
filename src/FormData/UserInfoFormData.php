@@ -5,38 +5,50 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\FormData;
 
 use CeskaKruta\Web\Value\User;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\Regex;
 
 final class UserInfoFormData
 {
+    #[Length(max: 100)]
     public null|string $name = null;
     public null|int $preferredPlaceId = null;
+    #[Length(max: 255)]
     public null|string $phone = null;
     #[Regex(
         pattern: '/.*\s\d+.*/',
         message: 'Ulice musí obsahovat číslo popisné.'
     )]
+    #[Length(max: 255)]
     public null|string $deliveryStreet = null;
+    #[Length(max: 255)]
     public null|string $deliveryCity = null;
     #[Regex(
         pattern: '/^(\d{3} \d{2})$|^(\d{5})$/',
         message: 'Číslo popísné musí být ve formátu "123 45" nebo "12345".'
     )]
+    #[Length(max: 255)]
     public null|string $deliveryZip = null;
     public bool $companyInvoicing = false;
+    #[Length(max: 255)]
     public null|string $companyName = null;
+    #[Length(max: 255)]
     public null|string $companyId = null;
+    #[Length(max: 255)]
     public null|string $companyVatId = null;
     #[Regex(
         pattern: '/.*\s\d+.*/',
         message: 'Ulice musí obsahovat číslo popisné.'
     )]
+    #[Length(max: 255)]
     public null|string $invoicingStreet = null;
+    #[Length(max: 255)]
     public null|string $invoicingCity = null;
     #[Regex(
         pattern: '/^(\d{3} \d{2})$|^(\d{5})$/',
         message: 'Číslo popísné musí být ve formátu "123 45" nebo "12345".'
     )]
+    #[Length(max: 255)]
     public null|string $invoicingZip = null;
 
     public static function fromUser(User $user): self

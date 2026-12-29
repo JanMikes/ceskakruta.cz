@@ -8,11 +8,12 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class RegistrationFormData
 {
-    #[Assert\Length(max: 255)]
+    #[Assert\Length(max: 100)]
     public ?string $name = null;
 
     #[Assert\NotBlank]
     #[Assert\Email]
+    #[Assert\Length(max: 100)]
     public string $email = '';
 
     #[Assert\Length(max: 255)]

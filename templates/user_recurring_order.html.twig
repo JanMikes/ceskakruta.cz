@@ -200,6 +200,7 @@
                                                         <textarea
                                                             type="text"
                                                             name="extra_item[{{ product.id }}][note]"
+                                                            maxlength="255"
                                                             class="d-inline-block form-control form-control-sm"
                                                             placeholder="Poznámka, napříkad počet kusů"
                                                             style="width:250px" rows="2">{{ orders_by_day[day].extraItemForProduct(product.id).note ?? '' }}</textarea>
@@ -310,6 +311,7 @@
                                                 <textarea
                                                     type="text"
                                                     name="item[{{ product.id }}][note]"
+                                                    maxlength="255"
                                                     class="d-inline-block form-control form-control-sm"
                                                     placeholder="Poznámka, napříkad počet kusů"
                                                     style="width:250px" rows="2">{{ orders_by_day[day].itemForProduct(product.id).note ?? '' }}</textarea>

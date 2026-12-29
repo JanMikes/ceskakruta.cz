@@ -35,6 +35,7 @@ final class OrderItemFormData
 
     /** Kč per unit (whole turkeys: per piece) after the coupon discount, empty = current web price */
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(2_147_483_647)]
     public null|int $pricePerUnit = null;
 
     public null|string $note = null;

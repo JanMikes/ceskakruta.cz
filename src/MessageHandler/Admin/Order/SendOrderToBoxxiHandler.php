@@ -73,8 +73,9 @@ readonly final class SendOrderToBoxxiHandler
         $data = json_decode($response, true);
         $number = is_array($data) ? ($data['ShipmentNumber'] ?? null) : null;
 
-        if (!is_string($number) || $number === '') {
-            $this->logger->warning('Boxxi response for order {orderId} has no ShipmentNumber: {response}', ['orderId' => $orderId, 'response' => $response]);
+        // 64 = length of the column
+        if (!is_string($number) || $number === '' || mb_strlen($number) > 64) {
+            $this->logger->warning('Boxxi response for order {orderId} has no usable ShipmentNumber: {response}', ['orderId' => $orderId, 'response' => $response]);
 
             return null;
         }

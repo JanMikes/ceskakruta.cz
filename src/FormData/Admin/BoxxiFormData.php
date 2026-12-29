@@ -24,6 +24,7 @@ final class BoxxiFormData
 
     #[Assert\NotNull(message: 'Počet balíků je povinný!')]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(2_147_483_647)]
     public null|int $coolBalikBoxCount = null;
 
     #[Assert\NotNull(message: 'Datum je povinný!')]

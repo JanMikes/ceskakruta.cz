@@ -19,6 +19,7 @@ final class CalendarDeadFormData
     public bool $farmaRychvald = false;
 
     #[Assert\Regex(pattern: '/^\d+$/', message: 'Stáří musí být celé číslo!')]
+    #[Assert\Length(max: 9)]
     public null|string $weekAge = null;
 
     #[Assert\Length(max: 20)]

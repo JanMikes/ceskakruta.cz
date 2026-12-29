@@ -13,6 +13,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class TurkeyProductFormData
 {
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(2_147_483_647)]
     public null|int $price = null;
 
     #[Assert\Length(max: 100)]
