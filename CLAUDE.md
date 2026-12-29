@@ -135,7 +135,10 @@ docker compose exec web composer run-script phpstan
 - Docker image from `Dockerfile` (target `prod`), FrankenPHP on port 80 behind a reverse proxy that terminates HTTPS.
 - FrankenPHP worker mode stays off: services remember data of a request (`GetProducts`, `CoolBalikDelivery`, …).
 - Health check `GET /-/health-check/liveness`: no database, no session.
-- Sessions are in the table `sessions`, uploads in `/app/public/upload` (volume). Nothing else in the container is kept.
+- Limits of forms are in `config/packages/rate_limiter_*.php`, their state is in the container (a deploy resets it). They count per
+  client address, so `TRUSTED_PROXIES` must be right, otherwise all customers share one limit.
+- `APP_SECRET` signs the unsubscribe links in newsletters: a change breaks the links that were already sent.
+- Sessions are in the table `sessions` (a visitor gets one with the first thing to remember, pages must not need it), uploads in `/app/public/upload` (volume). Nothing else in the container is kept.
 - `TRACKING_ENABLED=1` only in production: Google, Facebook and Seznam scripts report to the real ad accounts.
 - Links in e-mails start with `DEFAULT_URI`. Settings are described in `.env`; without the Boxxi or Pohoda settings
   nothing is sent there.
