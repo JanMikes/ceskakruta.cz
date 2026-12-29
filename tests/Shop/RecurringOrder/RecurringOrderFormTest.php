@@ -456,19 +456,25 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
     }
 
     /**
-     * SUSPECTED BUG: "602 00" with a space, accepted by the profile form, counts as an address without delivery although
-     * 60200 is served.
+     * "602 00" is accepted by the profile form and saved with the space
      */
-    public function testAddressWithoutDelivery(): void
+    public function testPostalCodeWithASpaceIsServed(): void
     {
         $this->queueCoolBalikAreas();
         $this->connection()->update('"user"', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '602 00'], ['id' => $this->userId]);
 
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
-        $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');
-        $this->client->followRedirect();
-        $this->assertFlash('warning', 'Na vámi vyplněnou doručovací adresu bohužel nerozvážíme');
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky');
+        self::assertSame(self::PLACE_COOL_BALIK, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
 
+        self::assertSame(['2', '5'], $this->openDay()->filter('.calendars-picking a')->each(
+            static fn (Crawler $link): string => substr((string) $link->attr('href'), -1),
+        ));
+    }
+
+    public function testAddressWithoutDelivery(): void
+    {
+        $this->queueCoolBalikAreas();
         $this->connection()->update('"user"', ['preferred_place_id' => null, 'delivery_zip' => '11000'], ['id' => $this->userId]);
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
         $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');

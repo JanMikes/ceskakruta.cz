@@ -39,7 +39,7 @@ final class CoolBalikDelivery
      */
     public function getAllowedDaysForPostalCode(string $postalCode): array
     {
-        return $this->getMapping()[(int) $postalCode] ?? [];
+        return $this->getMapping()[self::normalize($postalCode)] ?? [];
     }
 
     /**
@@ -47,7 +47,15 @@ final class CoolBalikDelivery
      */
     public function canDeliverToPostalCode(string $postalCode): bool
     {
-        return isset($this->getMapping()[(int) $postalCode]);
+        return isset($this->getMapping()[self::normalize($postalCode)]);
+    }
+
+    /**
+     * "602 00" is the usual way to write 60200
+     */
+    private static function normalize(string $postalCode): int
+    {
+        return (int) str_replace(' ', '', $postalCode);
     }
 
     /**
