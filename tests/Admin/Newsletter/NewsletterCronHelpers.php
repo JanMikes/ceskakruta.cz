@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Admin\Newsletter;
 
+use CeskaKruta\Web\Message\Admin\Newsletter\SendNewsletterBatch;
+use CeskaKruta\Web\Value\Admin\NewsletterBatchResult;
 use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Mime\Email;
 
 /**
@@ -12,8 +16,6 @@ use Symfony\Component\Mime\Email;
  */
 trait NewsletterCronHelpers
 {
-    private const CRON_TOKEN = 'test-cron-token';
-
     /**
      * Isolates the queue from rows of other fixtures: every existing queue row is marked sent
      * and every existing subscriber is soft deleted (so "fill missing" only sees subscribers added by the test).
@@ -60,35 +62,35 @@ trait NewsletterCronHelpers
     }
 
     /**
-     * Calls the cron endpoint and returns the decoded JSON {"queued": int, "sent": list<int>}.
+     * One run of the cron in a new kernel, as every run is a new process.
+     */
+    private function sendNewsletterBatch(): NewsletterBatchResult
+    {
+        self::ensureKernelShutdown();
+        $this->client = self::createClient();
+
+        $result = self::getContainer()->get(MessageBusInterface::class)->dispatch(new SendNewsletterBatch())->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(NewsletterBatchResult::class, $result);
+
+        return $result;
+    }
+
+    /**
+     * Run without a failure.
      *
      * @return array{queued: int, sent: list<int>}
      */
     private function runNewsletterCron(): array
     {
-        $this->client->request('GET', '/cron/send-email?token=' . self::CRON_TOKEN);
+        $result = $this->sendNewsletterBatch();
+        self::assertNull($result->error);
+        self::assertFalse($result->disabled);
 
-        self::assertResponseIsSuccessful();
-        self::assertResponseHeaderSame('Content-Type', 'application/json');
-
-        $data = json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
-
-        self::assertIsArray($data);
-        self::assertSame(['queued', 'sent'], array_keys($data));
-        self::assertIsInt($data['queued']);
-        self::assertIsList($data['sent']);
-
-        $sent = [];
-        foreach ($data['sent'] as $id) {
-            self::assertIsInt($id);
-            $sent[] = $id;
-        }
-
-        return ['queued' => $data['queued'], 'sent' => $sent];
+        return ['queued' => $result->queued, 'sent' => $result->sent];
     }
 
     /**
-     * Emails actually handed to a transport during the last request (queued = before the messenger handler, skipped).
+     * Emails actually handed to a transport during the last run (queued = before the messenger handler, skipped).
      *
      * @return list<Email>
      */

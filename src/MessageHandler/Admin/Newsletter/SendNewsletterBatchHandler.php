@@ -7,6 +7,7 @@ namespace CeskaKruta\Web\MessageHandler\Admin\Newsletter;
 use CeskaKruta\Web\Message\Admin\Newsletter\SendNewsletterBatch;
 use CeskaKruta\Web\Query\Admin\GetPendingNewsletters;
 use CeskaKruta\Web\Repository\ActualityNewsletterRepository;
+use CeskaKruta\Web\Services\NewsletterSettings;
 use CeskaKruta\Web\Value\Admin\NewsletterBatchResult;
 use CeskaKruta\Web\Value\Admin\PendingNewsletter;
 use Psr\Log\LoggerInterface;
@@ -30,6 +31,7 @@ readonly final class SendNewsletterBatchHandler
     private const BATCH_SIZE = 10;
 
     public function __construct(
+        private NewsletterSettings $settings,
         private ActualityNewsletterRepository $repository,
         private GetPendingNewsletters $getPendingNewsletters,
         private MailerInterface $mailer,
@@ -43,12 +45,22 @@ readonly final class SendNewsletterBatchHandler
 
     public function __invoke(SendNewsletterBatch $message): NewsletterBatchResult
     {
-        $queued = $this->repository->fillMissingForLatestActuality(self::FILL_LIMIT);
+        if (!$this->settings->enabled) {
+            return new NewsletterBatchResult(disabled: true);
+        }
+
+        $articlesSince = $this->settings->articlesSince();
+
+        if ($articlesSince === null) {
+            return new NewsletterBatchResult(error: 'NEWSLETTER_ARTICLES_SINCE is not set to a date (YYYY-MM-DD), nothing queued, nothing sent.');
+        }
+
+        $queued = $this->repository->fillMissingForLatestActuality(self::FILL_LIMIT, $articlesSince);
         $this->logger->info('Newsletter: added missing mails ({count})', ['count' => $queued]);
 
         $sent = [];
 
-        foreach ($this->getPendingNewsletters->next(self::BATCH_SIZE) as $newsletter) {
+        foreach ($this->getPendingNewsletters->next(self::BATCH_SIZE, $articlesSince) as $newsletter) {
             try {
                 $email = $this->createEmail($newsletter);
             } catch (RfcComplianceException|InvalidParameterException $exception) {
@@ -73,7 +85,7 @@ readonly final class SendNewsletterBatchHandler
                     'exception' => $exception,
                 ]);
 
-                return new NewsletterBatchResult($queued, $sent, $exception->getMessage());
+                return new NewsletterBatchResult($queued, $sent, 'sending of an e-mail (' . $exception::class . '), see the log');
             }
 
             $this->repository->markProcessed($newsletter->id, 'cron');

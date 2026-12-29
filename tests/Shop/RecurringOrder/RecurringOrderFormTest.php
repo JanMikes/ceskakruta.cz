@@ -229,8 +229,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
         self::assertSame(['2041-03-19 00:00:00'], $this->skips());
 
-        $this->client->request('GET', '/cron/recurring-order-trigger');
-        self::assertJsonStringEqualsJsonString('{"orders":[]}', (string) $this->client->getResponse()->getContent());
+        self::assertSame([], $this->trigger());
     }
 
     /**

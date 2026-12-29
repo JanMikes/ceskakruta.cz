@@ -10,7 +10,7 @@ use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
- * PLAN §2.5 newsletter batch (`SendNewsletterBatch`), exercised black-box through the cron endpoint (PLAN §4.3):
+ * PLAN §2.5 newsletter batch (`SendNewsletterBatch`):
  * 1. fill missing: latest actuality (max id), up to 50 distinct active subscribers older than the actuality, not queued yet;
  * 2. send next 10 unsent active non-deleted queue rows; 3. mark them sent.
  */

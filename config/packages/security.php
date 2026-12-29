@@ -69,7 +69,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ['path' => '^/admin/login$', 'roles' => [AuthenticatedVoter::PUBLIC_ACCESS]],
             ['path' => '^/admin', 'roles' => ['ROLE_ADMIN']],
             ['path' => '^/(uzivatel)', 'roles' => [AuthenticatedVoter::IS_AUTHENTICATED_FULLY]],
-            ['path' => '^(/|/cron)', 'roles' => [AuthenticatedVoter::PUBLIC_ACCESS]],
+            ['path' => '^/', 'roles' => [AuthenticatedVoter::PUBLIC_ACCESS]],
         ],
     ]);
 };

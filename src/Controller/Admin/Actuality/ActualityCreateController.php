@@ -7,6 +7,7 @@ namespace CeskaKruta\Web\Controller\Admin\Actuality;
 use CeskaKruta\Web\FormData\Admin\ActualityFormData;
 use CeskaKruta\Web\FormType\Admin\ActualityFormType;
 use CeskaKruta\Web\Message\Admin\Actuality\CreateActuality;
+use CeskaKruta\Web\Services\NewsletterSettings;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,8 +21,10 @@ final class ActualityCreateController extends AbstractController
 {
     use HandleTrait;
 
-    public function __construct(MessageBusInterface $messageBus)
-    {
+    public function __construct(
+        MessageBusInterface $messageBus,
+        readonly private NewsletterSettings $newsletterSettings,
+    ) {
         $this->messageBus = $messageBus;
     }
 
@@ -44,6 +47,7 @@ final class ActualityCreateController extends AbstractController
         return $this->render('admin/actuality/form.html.twig', [
             'form' => $form,
             'actuality' => null,
+            'sent_by_email' => $this->newsletterSettings->sendsNewArticles(),
         ]);
     }
 }

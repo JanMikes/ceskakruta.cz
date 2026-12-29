@@ -11,9 +11,9 @@ use CeskaKruta\Web\Value\Admin\Dashboard\ExpectedOrderStatus;
 use CeskaKruta\Web\Value\Place;
 
 /**
- * Checks that recurring orders turned into real orders. The cron (`/cron/recurring-order-trigger`) creates the order only
- * in the 24 hours after the ordering deadline of the user's preferred place and silently skips users without a delivery
- * address – such orders are never created and nothing else reports it.
+ * Checks that recurring orders turned into real orders. The cron (`app:recurring-orders:process`) creates the order
+ * only in the 24 hours after the ordering deadline of the user's preferred place and skips users without a delivery address or
+ * a place (reported to Sentry) – such orders are never created.
  */
 readonly final class RecurringOrdersWatch
 {
