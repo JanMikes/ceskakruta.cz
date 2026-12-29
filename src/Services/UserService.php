@@ -94,7 +94,7 @@ readonly final class UserService
         return $admins === 0 ? PasswordLength::MIN_CUSTOMER : PasswordLength::MIN_ADMIN;
     }
 
-    public function changePassword(string $email, string $newPlainTextPassword): void
+    public function changePassword(string $email, #[\SensitiveParameter] string $newPlainTextPassword): void
     {
         $password = $this->passwordHasher->hash($newPlainTextPassword);
 

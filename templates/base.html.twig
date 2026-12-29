@@ -28,9 +28,11 @@
 
     </head>
     <body data-controller="datepicker cookie-panel"
-          {% if tracking_enabled %}
+          {# Without the ids no script of Google, Facebook or Seznam is loaded #}
+          {% if tracking_enabled and not is_private_page(app.request.pathInfo) %}
           data-cookie-panel-google-tag-id-value="G-P82V1HXZ5H"
           data-cookie-panel-facebook-pixel-id-value="1628425517696131"
+          data-cookie-panel-private-pages-value="{{ constant('CeskaKruta\\Web\\Services\\PrivatePages::PATTERN') }}"
           {% endif %}
     >
         <header class="shadow-sm fixed-top">

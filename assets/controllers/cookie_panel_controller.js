@@ -6,6 +6,11 @@ export default class extends Controller {
     static values = {
         googleTagId: String,
         facebookPixelId: String,
+        privatePages: String,
+    }
+
+    initialize() {
+        this.leaveForPrivatePage = this.leaveForPrivatePage.bind(this);
     }
 
     connect() {
@@ -14,6 +19,34 @@ export default class extends Controller {
             this.checkConsent();
             this.loadRetargetingScript();
         });
+        document.addEventListener("turbo:before-visit", this.leaveForPrivatePage);
+        document.addEventListener("turbo:visit", this.leaveForPrivatePage);
+    }
+
+    disconnect() {
+        document.removeEventListener("turbo:before-visit", this.leaveForPrivatePage);
+        document.removeEventListener("turbo:visit", this.leaveForPrivatePage);
+    }
+
+    // Turbo keeps loaded scripts when it changes the page. Pages with passwords and personal data are without the tracking
+    // ones, so the browser itself has to open them (turbo:visit = only the back and forward buttons, the address is changed then).
+    leaveForPrivatePage(event) {
+        const url = new URL(event.detail.url);
+        if (!this.hasPrivatePagesValue || !new RegExp(this.privatePagesValue).test(url.pathname)) {
+            return;
+        }
+
+        if (event.type === 'turbo:before-visit') {
+            event.preventDefault();
+            window.location.assign(url);
+        } else if (event.detail.action === 'restore') {
+            window.location.reload();
+        }
+    }
+
+    // The listener of turbo:load above stays also after the page is replaced
+    isPrivatePage() {
+        return !document.body.hasAttribute('data-cookie-panel-google-tag-id-value');
     }
 
     checkConsent() {
@@ -47,7 +80,7 @@ export default class extends Controller {
 
     loadTrackingScripts() {
         // The ids are in the page only with TRACKING_ENABLED
-        if (this.hasGoogleTagIdValue && !this.isTrackingLoaded()) {
+        if (this.hasGoogleTagIdValue && !this.isPrivatePage() && !this.isTrackingLoaded()) {
             // Load Google Tag Manager
             const gtmScript = document.createElement('script');
             gtmScript.src = `https://www.googletagmanager.com/gtag/js?id=${this.googleTagIdValue}`;
@@ -82,7 +115,7 @@ export default class extends Controller {
     }
 
     loadRetargetingScript() {
-        if (!this.hasGoogleTagIdValue) {
+        if (!this.hasGoogleTagIdValue || this.isPrivatePage()) {
             return;
         }
 

@@ -151,6 +151,32 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         self::assertCount(1, $this->sentEmails());
     }
 
+    public function testLinkMovesTheTokenOutOfTheAddress(): void
+    {
+        $token = $this->mailedToken();
+
+        // Opening the link does not use it up (a scanner of mails can be the first one)
+        $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->client->restart();
+        $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->assertRedirectsTo('/obnoveni-hesla');
+        self::assertResponseHeaderSame('Referrer-Policy', 'same-origin');
+        self::assertStringNotContainsString($token, serialize($this->client->getRequest()->getSession()->all()));
+
+        $page = $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($token, $page->html());
+    }
+
+    public function testFormWithoutALinkIsRefused(): void
+    {
+        $this->client->request('GET', '/obnoveni-hesla');
+
+        $this->assertRedirectsTo('/zapomenute-heslo');
+        $this->client->followRedirect();
+        $this->assertFlash('danger', 'Neplatný odkaz pro obnovu hesla');
+    }
+
     public function testExpiredUsedAndUnknownTokensAreRefused(): void
     {
         $this->insertToken('expired', '-1 minute');
@@ -216,6 +242,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
             $this->assertTokenRefused($token);
         }
         $this->client->request('GET', '/obnoveni-hesla/cizi');
+        $this->client->followRedirect();
         self::assertResponseIsSuccessful();
     }
 
@@ -261,7 +288,9 @@ final class ForgottenPasswordTest extends ShopWebTestCase
 
     private function setNewPassword(string $token, string $password): void
     {
-        $crawler = $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->assertRedirectsTo('/obnoveni-hesla');
+        $crawler = $this->client->followRedirect();
         self::assertResponseIsSuccessful();
 
         $this->client->submit($crawler->filter('form[name="change_password_form"]')->form(), [
@@ -272,6 +301,8 @@ final class ForgottenPasswordTest extends ShopWebTestCase
     private function assertTokenRefused(string $token): void
     {
         $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->assertRedirectsTo('/obnoveni-hesla');
+        $this->client->followRedirect();
         $this->assertRedirectsTo('/zapomenute-heslo');
         $this->client->followRedirect();
         $this->assertFlash('danger', 'Neplatný odkaz pro obnovu hesla');

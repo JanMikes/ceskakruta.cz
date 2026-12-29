@@ -16,7 +16,7 @@ final class LoginTest extends ShopWebTestCase
         $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
 
         // Pages for guests lead a logged-in customer to the account
-        foreach (['/prihlaseni', '/registrace', '/zapomenute-heslo', '/obnoveni-hesla/cokoliv'] as $url) {
+        foreach (['/prihlaseni', '/registrace', '/zapomenute-heslo', '/obnoveni-hesla'] as $url) {
             $this->client->request('GET', $url);
             $this->assertRedirectsTo('/uzivatel/muj-ucet');
         }

@@ -160,6 +160,9 @@ Run them with `docker compose exec` in the running web container: `run` starts t
 - Never replace a hash without a change of the password: `User::isEqualTo()` recognises only the wrapped form of an MD5, any other new
   hash signs the user out everywhere. `User` is serialized in the sessions, do not add properties to it.
 - The cost is the parameter `password_hash_cost`, 4 in tests.
+- The link for a new password only puts the hash of its token into the session, the form has an address without it.
+- Pages with passwords and personal data (`PrivatePages::PATTERN`) are without tracking scripts. Coming from a page that has
+  them, the browser opens a private page without Turbo (`cookie_panel_controller.js`).
 - Limits of sign-in and of mails with a link for a new password: `config/packages/rate_limiter_auth.php`. Their state is in files of the container, a deploy resets it.
 
 ## Important Notes
