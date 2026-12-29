@@ -107,7 +107,7 @@
                             </td>
                             <td class="text-end text-nowrap" data-label="Cena">
                                 {% if order.couponPercentValue %}<span class="text-primary small">(Sleva -{{ order.couponPercentValue }}%)</span><br>{% endif %}
-                                <strong>{{ record.priceTotal|number_format(0, '', '.') }} Kč</strong>
+                                <strong>{{ record.priceTotal|crowns|number_format(0, '', '.') }} Kč</strong>
                             </td>
                             <td class="admin-cell-place" data-label="Místo">{{ order.place.name }}</td>
                             <td class="text-nowrap" data-label="Datum">{{ order.date|date('d.m.Y', false) }}</td>

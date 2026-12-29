@@ -7,6 +7,7 @@ namespace CeskaKruta\Web\Controller\Admin;
 use CeskaKruta\Web\Query\Admin\GetDashboardTrends;
 use CeskaKruta\Web\Value\Admin\Dashboard\PeriodTotals;
 use CeskaKruta\Web\Value\Admin\Dashboard\SalesChannel;
+use CeskaKruta\Web\Value\Crowns;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,7 +66,7 @@ final class AdminStatisticsController extends AbstractController
         foreach (SalesChannel::cases() as $channel) {
             $datasets[] = [
                 'label' => $channel->label(),
-                'data' => array_map(static fn (\DateTimeImmutable $month): int => (int) round($monthly[$month->format('Y-m')][$channel->value]->revenue ?? 0), $months),
+                'data' => array_map(static fn (\DateTimeImmutable $month): int => Crowns::round($monthly[$month->format('Y-m')][$channel->value]->revenue ?? 0), $months),
                 'backgroundColor' => $channel->color(),
                 'borderColor' => '#ffffff',
                 'borderWidth' => ['top' => 2],

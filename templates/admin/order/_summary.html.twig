@@ -33,7 +33,7 @@
                     {% endif %}
                 </td>
             </tr>
-            <tr><th>Cena celkem:</th><td><strong>{{ record.priceTotal|number_format(0, '', '.') }} Kč</strong></td></tr>
+            <tr><th>Cena celkem:</th><td><strong>{{ record.priceTotal|crowns|number_format(0, '', '.') }} Kč</strong></td></tr>
             <tr><th>Platba kartou:</th><td>{{ order.payByCard ? 'Ano' : 'Ne' }}</td></tr>
             <tr><th>Místo:</th><td>{{ order.place.name }}</td></tr>
             <tr><th>Datum:</th><td>{{ order.date|date('d.m.Y', false) }}</td></tr>
