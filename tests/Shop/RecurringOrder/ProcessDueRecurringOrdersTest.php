@@ -274,11 +274,12 @@ final class ProcessDueRecurringOrdersTest extends RecurringOrderTestCase
      */
     public static function unusableCustomers(): \Generator
     {
-        // Without a customer or a place there is no deadline, so whatever the day is
+        // Without a customer, a place or its delivery day there is no deadline, so whatever the day is
         yield 'deactivated' => [['active_flag' => 0], self::FRIDAY, RecurringOrderProblem::CustomerInactive];
         yield 'deleted' => [['del_flag' => 1], self::FRIDAY, RecurringOrderProblem::CustomerInactive];
         yield 'without a preferred place' => [['preferred_place_id' => null], self::FRIDAY, RecurringOrderProblem::NoPlace];
         yield 'deactivated place' => [['preferred_place_id' => self::PLACE_SHOP], self::FRIDAY, RecurringOrderProblem::NoPlace];
+        yield 'place does not deliver on the day' => [['preferred_place_id' => self::PLACE_COOL_BALIK], 3, RecurringOrderProblem::DayWithoutDelivery];
         yield 'without a phone' => [['phone' => null], self::TUESDAY, RecurringOrderProblem::NoDeliveryAddress];
         yield 'invalid e-mail' => [['email' => 'vadny recurring.test'], self::TUESDAY, RecurringOrderProblem::InvalidEmail];
     }

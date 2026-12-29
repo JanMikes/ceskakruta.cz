@@ -6,8 +6,10 @@ namespace CeskaKruta\Web\MessageHandler;
 
 use CeskaKruta\Web\Entity\RecurringOrder;
 use CeskaKruta\Web\Entity\RecurringOrderExtraItem;
+use CeskaKruta\Web\Exceptions\RecurringOrderDayWithoutDelivery;
 use CeskaKruta\Web\Message\SaveRecurringOrderExtras;
 use CeskaKruta\Web\Repository\RecurringOrderRepository;
+use CeskaKruta\Web\Services\RecurringOrderDays;
 use CeskaKruta\Web\Value\PackageAmount;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -17,11 +19,17 @@ readonly final class SaveRecurringOrderExtrasHandler
 {
     public function __construct(
         private RecurringOrderRepository $recurringOrderRepository,
+        private RecurringOrderDays $recurringOrderDays,
     ) {
     }
 
+    /**
+     * @throws RecurringOrderDayWithoutDelivery
+     */
     public function __invoke(SaveRecurringOrderExtras $message): void
     {
+        $this->recurringOrderDays->assertDelivered($message->userId, $message->dayOfWeek);
+
         // Load existing order for this user/day or create new one
         $orders = $this->recurringOrderRepository->getForUserByDay($message->userId);
         $order = $orders[$message->dayOfWeek] ?? new RecurringOrder(

@@ -36,4 +36,21 @@ readonly final class Place
         public null|string $openingHoursEmail,
     ) {
     }
+
+    /**
+     * @param int $dayOfWeek 1 = Monday … 7 = Sunday
+     */
+    public function deliversOn(int $dayOfWeek): bool
+    {
+        return match ($dayOfWeek) {
+            1 => $this->day1AllowedDaysBefore,
+            2 => $this->day2AllowedDaysBefore,
+            3 => $this->day3AllowedDaysBefore,
+            4 => $this->day4AllowedDaysBefore,
+            5 => $this->day5AllowedDaysBefore,
+            6 => $this->day6AllowedDaysBefore,
+            7 => $this->day7AllowedDaysBefore,
+            default => null,
+        } !== null;
+    }
 }
