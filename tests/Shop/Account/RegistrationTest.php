@@ -106,6 +106,7 @@ final class RegistrationTest extends ShopWebTestCase
     public static function invalidData(): \Generator
     {
         yield 'bad e-mail' => ['neplatny', 'heslo-123', 'Tato hodnota není platná e-mailová adresa.'];
+        yield 'e-mail refused by the mailer' => ['jan.@seznam.cz', 'heslo-123', 'Tato hodnota není platná e-mailová adresa.'];
         yield 'short password' => ['kratke@account.test', '12345', 'Tato hodnota je příliš krátká.'];
     }
 

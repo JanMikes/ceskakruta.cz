@@ -194,6 +194,8 @@ final class PickupOrderTest extends ShopWebTestCase
     {
         yield 'no name' => [['name' => ''], 'Tato hodnota nesmí být prázdná.'];
         yield 'bad e-mail' => [['email' => 'jana(at)example.test'], 'Tato hodnota není platná e-mailová adresa.'];
+        yield 'e-mail refused by the mailer' => [['email' => 'jan.@seznam.cz'], 'Tato hodnota není platná e-mailová adresa.'];
+        yield 'e-mail with accents' => [['email' => 'jaňa@example.test'], 'Tato hodnota není platná e-mailová adresa.'];
         yield 'bad phone' => [['phone' => '777-123-456'], 'Telefonní číslo musí mít formát "+420123456789".'];
     }
 
