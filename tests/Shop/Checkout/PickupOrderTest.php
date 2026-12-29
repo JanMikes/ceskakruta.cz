@@ -9,6 +9,7 @@ use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mailer\Event\MessageEvent;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 
 /**
  * Checkout with pickup in a shop: cart → place → date → contact info → recapitulation → /objednat.
@@ -292,6 +293,41 @@ final class PickupOrderTest extends ShopWebTestCase
     {
         yield 'to the customer' => ['jana@example.test'];
         yield 'none is sent' => [''];
+    }
+
+    public function testCustomerGetsTheirMailAlsoWhenTheOneForTheStaffIsRefused(): void
+    {
+        self::assertSame(['info@ceskakruta.cz', 'jana@example.test'], $this->attemptedMails(new UnexpectedResponseException('Mailbox full', 552)));
+    }
+
+    public function testNoOtherMailIsTriedWhenTheMailServerDoesNotAnswer(): void
+    {
+        self::assertSame(['info@ceskakruta.cz'], $this->attemptedMails(new TransportException('Connection timed out')));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function attemptedMails(TransportException $failureOfTheFirst): array
+    {
+        $this->prepareOrder();
+        $orders = $this->ordersCount();
+        $attempted = new \ArrayObject();
+
+        $this->client->disableReboot();
+        self::getContainer()->get('event_dispatcher')->addListener(MessageEvent::class, static function (MessageEvent $event) use ($attempted, $failureOfTheFirst): void {
+            $attempted[] = $event->getEnvelope()->getRecipients()[0]->getAddress();
+
+            if (count($attempted) === 1) {
+                throw $failureOfTheFirst;
+            }
+        });
+        $this->finishOrder();
+
+        $this->assertRedirectsTo('/dekujeme-za-objednavku');
+        self::assertSame($orders + 1, $this->ordersCount());
+
+        return array_values($attempted->getArrayCopy());
     }
 
     /**

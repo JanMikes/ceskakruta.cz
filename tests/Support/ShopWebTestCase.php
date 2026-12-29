@@ -389,31 +389,9 @@ abstract class ShopWebTestCase extends WebTestCase
      */
     protected function sentEmails(): array
     {
-        return $this->emails(queued: false);
-    }
-
-    /**
-     * Mailer transports (X-Transport) chosen for the mails of the last request, null = the default one.
-     * The header is removed on sending, so it is read from the "queued" event.
-     *
-     * @return list<null|string>
-     */
-    protected function chosenTransports(): array
-    {
-        return array_map(
-            static fn (Email $email): null|string => $email->getHeaders()->get('X-Transport')?->getBodyAsString(),
-            $this->emails(queued: true),
-        );
-    }
-
-    /**
-     * @return list<Email>
-     */
-    private function emails(bool $queued): array
-    {
         $emails = [];
         foreach (self::getMailerEvents() as $event) {
-            if ($event->isQueued() === $queued) {
+            if (!$event->isQueued()) {
                 $message = $event->getMessage();
                 self::assertInstanceOf(Email::class, $message);
                 $emails[] = $message;
@@ -421,6 +399,16 @@ abstract class ShopWebTestCase extends WebTestCase
         }
 
         return $emails;
+    }
+
+    /**
+     * Mailer transports (X-Transport) chosen for the mails of the last request, null = the default one.
+     *
+     * @return list<null|string>
+     */
+    protected function chosenTransports(): array
+    {
+        return ChosenTransports::$names;
     }
 
     protected static function recipient(Email $email): string

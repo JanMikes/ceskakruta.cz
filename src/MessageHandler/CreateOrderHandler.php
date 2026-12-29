@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\MessageHandler;
 
 use CeskaKruta\Web\Message\CreateOrder;
+use CeskaKruta\Web\Message\SendOrderEmails;
 use CeskaKruta\Web\Services\Cart\CartService;
 use CeskaKruta\Web\Services\Cart\CartStorage;
 use CeskaKruta\Web\Services\NewsletterSubscriptionService;
 use CeskaKruta\Web\Services\OrderPriceCalculator;
 use CeskaKruta\Web\Services\OrderService;
 use CeskaKruta\Web\Services\ProductTypesSorter;
-use CeskaKruta\Web\Value\AfterCommitEmail;
 use CeskaKruta\Web\Value\ProductInCart;
-use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * The mails go out after the order is saved: it is valid also when the mail server does not work (FinishOrderController).
@@ -25,7 +27,7 @@ readonly final class CreateOrderHandler
     public function __construct(
         private OrderService $orderService,
         private CartStorage $cartStorage,
-        private MailerInterface $mailer,
+        private MessageBusInterface $bus,
         private CartService $cartService,
         private NewsletterSubscriptionService $newsletterSubscriptionService,
     ) {
@@ -73,28 +75,26 @@ readonly final class CreateOrderHandler
         ];
 
         // Email for the admin
-        $email = (new AfterCommitEmail())
+        $adminEmail = (new TemplatedEmail())
             ->from('objednavky@ceskakruta.cz')
             ->to('info@ceskakruta.cz')
             ->subject('Rekapitulace objednávky č. ' . $orderId)
             ->htmlTemplate('emails/admin_order_recapitulation.html.twig')
             ->context($templateVariables);
 
-        $email->getHeaders()->addTextHeader('X-Transport', 'orders');
-
-        $this->mailer->send($email);
+        $adminEmail->getHeaders()->addTextHeader('X-Transport', 'orders');
 
         // Email for the user
-        $email = (new AfterCommitEmail())
+        $customerEmail = (new TemplatedEmail())
             ->from('objednavky@ceskakruta.cz')
             ->to($address)
             ->subject('Rekapitulace objednávky č. ' . $orderId)
             ->htmlTemplate('emails/user_order_recapitulation.html.twig')
             ->context($templateVariables);
 
-        $email->getHeaders()->addTextHeader('X-Transport', 'orders');
+        $customerEmail->getHeaders()->addTextHeader('X-Transport', 'orders');
 
-        $this->mailer->send($email);
+        $this->bus->dispatch(new SendOrderEmails([$adminEmail, $customerEmail]), [new DispatchAfterCurrentBusStamp()]);
 
         // The next order starts with these data, but its box must not be ticked in advance. Only now: the session is not
         // rolled back when something above fails, the customer then tries again

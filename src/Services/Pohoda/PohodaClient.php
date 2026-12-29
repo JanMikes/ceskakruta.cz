@@ -26,6 +26,7 @@ readonly final class PohodaClient
     // Seconds to connect: a turned off Pohoda must not block the administration
     private const int CONNECT_TIMEOUT = 10;
     private const int RESPONSE_TIMEOUT = 60;
+    private const int REQUEST_TIMEOUT = 90;
 
     public function __construct(
         private HttpClientInterface $httpClient,
@@ -91,10 +92,16 @@ readonly final class PohodaClient
             throw new PohodaRequestFailed('Pohoda is not configured.');
         }
 
+        // Many orders can be sent by one click: the limit of the page starts again with every request. The console has no limit.
+        if ((int) ini_get('max_execution_time') > 0) {
+            set_time_limit(self::REQUEST_TIMEOUT + 30);
+        }
+
         try {
             $content = $this->apiRequest->send($this->httpClient, 'pohoda', 'POST', $this->url, [
                 'max_connect_duration' => self::CONNECT_TIMEOUT,
                 'timeout' => self::RESPONSE_TIMEOUT,
+                'max_duration' => self::REQUEST_TIMEOUT,
                 'headers' => [
                     'Content-Type' => 'text/xml',
                     'STW-Authorization' => $this->authorization,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Admin\Newsletter;
 
+use CeskaKruta\Web\Tests\Support\ChosenTransports;
 use CeskaKruta\Web\Tests\Support\IntegrationTestCase;
 use Symfony\Component\Mailer\Transport\NullTransport;
 use Symfony\Component\Mailer\Transport\Smtp\SmtpTransport;
@@ -47,10 +48,12 @@ final class NewsletterTransportConfigTest extends IntegrationTestCase
         self::ensureKernelShutdown();
         self::bootKernel();
 
+        /** @var object $transports */
         $transports = self::getContainer()->get('mailer.transports');
+        self::assertInstanceOf(ChosenTransports::class, $transports);
 
         $property = new \ReflectionProperty(Transports::class, 'transports');
-        $configured = $property->getValue($transports);
+        $configured = $property->getValue($transports->inner);
         self::assertIsArray($configured);
 
         self::assertArrayHasKey('newsletter', $configured, 'Mailer transport "newsletter" is not configured.');
