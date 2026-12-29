@@ -1,0 +1,38 @@
+# Staging (https://ceskakruta.thedevs.cz, behind a password): tests, then image and deploy to lily.
+# Production is not touched: release.yml starts only after the workflow "Tests" ran on main.
+
+name: Staging
+
+on:
+    push:
+        branches:
+            - lily-migration
+
+permissions:
+    contents: read
+    packages: write
+
+concurrency:
+    group: staging
+    cancel-in-progress: false
+
+jobs:
+    tests:
+        uses: ./.github/workflows/test.yml
+
+    ship:
+        needs: tests
+        uses: TheDevs-cz/ci/.github/workflows/_ship.yml@v1
+        secrets:
+            DEPLOY_WEBHOOK_SECRET: ${{ secrets.DEPLOY_WEBHOOK_SECRET_STAGING }}
+        with:
+            app: ceskakruta-staging
+            image: ghcr.io/janmikes/ceskakruta.cz
+            deploy_host: lily.srv.thedevs.cz
+            target: prod
+            platforms: linux/amd64
+            build_args: APP_VERSION=${{ github.sha }}
+            # The server takes only sha-<40 hex>; `main` in this package is a build from 2024
+            deploy_sha: true
+            # Green = the deploy is queued. The result is in /var/log/lily/deploy.log
+            await_deploy: false
