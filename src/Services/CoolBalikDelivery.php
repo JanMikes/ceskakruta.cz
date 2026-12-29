@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Services;
 
+use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class CoolBalikDelivery
 {
     public const DELIVERY_PLACE_ID = 21;
+
+    // Boxxi is asked again after this many seconds, so that not every page waits for it during an outage
+    private const RETRY_AFTER = 60;
 
     public function __construct(
         readonly private HttpClientInterface $coolbalikClient,
@@ -20,17 +26,23 @@ final class CoolBalikDelivery
         readonly private string $token,
         #[Autowire(env: 'BOXXI_API_URL')]
         readonly private string $apiUrl,
+        readonly private LoggerInterface $logger,
     ) {
     }
 
     /**
      * @return array<int, int>
+     *
+     * @throws CoolBalikUnavailable
      */
     public function getAllowedDaysForPostalCode(string $postalCode): array
     {
         return $this->getMapping()[(int) $postalCode] ?? [];
     }
 
+    /**
+     * @throws CoolBalikUnavailable
+     */
     public function canDeliverToPostalCode(string $postalCode): bool
     {
         return isset($this->getMapping()[(int) $postalCode]);
@@ -43,6 +55,8 @@ final class CoolBalikDelivery
 
     /**
      * @return array<int, array<int, int>>
+     *
+     * @throws CoolBalikUnavailable
      */
     public function getMapping(): array
     {
@@ -54,25 +68,53 @@ final class CoolBalikDelivery
         if (self::$mapping === null) {
             $cacheKey = 'coolbalik_postal_codes';
 
-            self::$mapping = $this->cache->get($cacheKey, function (ItemInterface $item): array {
+            // null = failure, it must not be taken for "delivers nowhere"
+            self::$mapping = $this->cache->get($cacheKey, function (ItemInterface $item): null|array {
+                try {
+                    $mapping = $this->loadMapping();
+                } catch (ExceptionInterface | \JsonException | \UnexpectedValueException $exception) {
+                    $this->logger->error('Boxxi delivery areas are not available: ' . $exception->getMessage(), ['exception' => $exception]);
+                    $item->expiresAfter(self::RETRY_AFTER);
+
+                    return null;
+                }
+
                 $item->expiresAt(new \DateTimeImmutable('+1 day'));
 
-                $response = $this->coolbalikClient->request('GET', '/areas');
-                $content = $response->getContent();
-
-                /**
-                 * @var array<array{
-                 *     Days: array<string>,
-                 *     CodesArray: array<int>
-                 *  }> $json
-                 */
-                $json = json_decode($content, true);
-
-                return $this->parseResponseToPostalCodesAllowedDays($json);
+                return $mapping;
             });
         }
 
-        return self::$mapping ?? [];
+        return self::$mapping ?? throw new CoolBalikUnavailable();
+    }
+
+    /**
+     * @return non-empty-array<int, array<int, int>>
+     */
+    private function loadMapping(): array
+    {
+        $response = $this->coolbalikClient->request('GET', '/areas', ['timeout' => 5, 'max_duration' => 10]);
+        $json = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        foreach (is_array($json) ? $json : [null] as $area) {
+            if (!is_array($area) || !is_array($area['Days'] ?? null) || !is_array($area['CodesArray'] ?? null)) {
+                throw new \UnexpectedValueException('Unknown format of the areas');
+            }
+        }
+
+        /**
+         * @var array<array{
+         *     Days: array<string>,
+         *     CodesArray: array<int>
+         *  }> $json
+         */
+        $mapping = $this->parseResponseToPostalCodesAllowedDays($json);
+
+        if ($mapping === []) {
+            throw new \UnexpectedValueException('No areas in the answer');
+        }
+
+        return $mapping;
     }
 
     /**

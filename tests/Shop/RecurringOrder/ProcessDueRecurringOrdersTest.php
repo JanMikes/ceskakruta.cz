@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Shop\RecurringOrder;
 
+use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
 use CeskaKruta\Web\Tests\Support\HttpMock;
 use CeskaKruta\Web\Value\RecurringOrder\RecurringOrderProblem;
 use Monolog\Level;
@@ -334,10 +335,11 @@ final class ProcessDueRecurringOrdersTest extends RecurringOrderTestCase
         self::assertSame([], $this->ordersOfUser($failing));
         self::assertSame('2041-03-01 00:00:00', $this->recurringOrder($failingId)['last_ordered_at']);
         self::assertCount(1, $this->ordersOfUser($last));
-        self::assertTrue($this->logs->hasErrorThatContains('Recurring order failed: '));
+        self::assertTrue($this->logs->hasErrorThatContains('Recurring order failed: ' . CoolBalikUnavailable::class));
         $this->assertNoPersonalDataInLogs();
 
-        // Boxxi works again
+        // Boxxi works again (the failure is remembered for a minute)
+        self::forgetCoolBalikAreas();
         $this->queueCoolBalikAreas();
         self::assertSame([$failingId], $this->trigger());
         self::assertSame(self::PLACE_COOL_BALIK, $this->ordersOfUser($failing)[0]['place_id']);

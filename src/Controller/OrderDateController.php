@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Controller;
 
+use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
 use CeskaKruta\Web\Exceptions\CouponExpired;
 use CeskaKruta\Web\Exceptions\CouponNotFound;
 use CeskaKruta\Web\Exceptions\CouponOrderDateExceeded;
@@ -59,6 +60,10 @@ final class OrderDateController extends AbstractController
                         $this->addFlash('warning', 'Něco se pokazilo, vámi vybraný den již není k dispozici. Vyberte prosím jiný.');
 
                         return $this->redirectToRoute('order_available_dates');
+                    } elseif ($previousException instanceof CoolBalikUnavailable) {
+                        $this->addFlash('warning', CoolBalikUnavailable::MESSAGE_FOR_CUSTOMER);
+
+                        return $this->redirectToRoute('order_delivery');
                     } else {
                         throw $handlerFailedException;
                     }
@@ -68,7 +73,13 @@ final class OrderDateController extends AbstractController
             }
         }
 
-        $availableDays = $this->getAvailableDays->forPlace($place->id);
+        try {
+            $availableDays = $this->getAvailableDays->forPlace($place->id);
+        } catch (CoolBalikUnavailable) {
+            $this->addFlash('warning', CoolBalikUnavailable::MESSAGE_FOR_CUSTOMER);
+
+            return $this->redirectToRoute('order_delivery');
+        }
 
         return $this->render('order_available_dates.html.twig', [
             'available_days' => $availableDays,

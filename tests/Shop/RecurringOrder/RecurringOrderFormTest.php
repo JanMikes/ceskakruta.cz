@@ -13,6 +13,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Field\FormField;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -380,10 +381,41 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertSame(self::PLACE_COOL_BALIK, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
     }
 
+    public function testBoxxiOutageWhenThePlaceIsNotKnown(): void
+    {
+        HttpMock::queue(new MockResponse('', ['http_code' => 503]));
+
+        foreach ([null, self::PLACE_SHOP] as $placeId) {
+            $this->connection()->update('"user"', ['preferred_place_id' => $placeId, 'delivery_zip' => '60200'], ['id' => $this->userId]);
+
+            $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+
+            $this->assertRedirectsTo('/uzivatel/muj-ucet');
+            $this->client->followRedirect();
+            $this->assertFlash('warning', 'nedaří ověřit, kdy na vaši adresu rozvážíme');
+            self::assertSame($placeId, $this->fetchRow('user', $this->userId)['preferred_place_id']);
+        }
+    }
+
+    public function testBoxxiOutageDoesNotStopChangesOfAnExistingOrder(): void
+    {
+        HttpMock::queue(new MockResponse('', ['http_code' => 503]));
+        $this->connection()->update('"user"', ['preferred_place_id' => self::PLACE_COOL_BALIK, 'delivery_zip' => '60200'], ['id' => $this->userId]);
+        $this->insertRecurringOrder($this->userId, items: [self::MEAT => 1.0]);
+
+        $form = $this->dayForm();
+        $this->assertFlash('warning', 'nedaří ověřit, kdy na vaši adresu rozvážíme');
+        self::assertCount(0, $this->client->getCrawler()->filter('.calendars-picking a'), 'No day is offered as checked.');
+        $form['item[100][amount][other]'] = '3';
+        $this->client->submit($form);
+
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        self::assertSame([3.0], array_column($this->items(), 'other_package_size_amount'));
+    }
+
     /**
-     * SUSPECTED BUG: an address without delivery is explained only when a preferred place is already set, a new customer
-     * (no preferred place) gets an error 500. Also "602 00" with a space, accepted by the profile form, counts as such an
-     * address although 60200 is served.
+     * SUSPECTED BUG: "602 00" with a space, accepted by the profile form, counts as an address without delivery although
+     * 60200 is served.
      */
     public function testAddressWithoutDelivery(): void
     {
@@ -397,8 +429,9 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
 
         $this->connection()->update('"user"', ['preferred_place_id' => null, 'delivery_zip' => '11000'], ['id' => $this->userId]);
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
-        self::assertResponseStatusCodeSame(500);
-        self::assertCount(1, HttpMock::requests(), 'The error is not an unexpected request to Boxxi.');
+        $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');
+        $this->client->followRedirect();
+        $this->assertFlash('warning', 'Na vámi vyplněnou doručovací adresu bohužel nerozvážíme');
     }
 
     /**
