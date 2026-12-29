@@ -4,6 +4,12 @@ set -e
 
 ENVIRONMENT="${APP_ENV:-dev}"
 
+# Links and forms are signed with it, the value in .env is public
+if [[ "$ENVIRONMENT" == "prod" && ( -z "$APP_SECRET" || "$APP_SECRET" == "dummy" ) ]]; then
+    echo "APP_SECRET is not set" >&2
+    exit 1
+fi
+
 if [[ "$ENVIRONMENT" == "dev" ]]
 then
     echo "== Clearing cache and installing composer =="
