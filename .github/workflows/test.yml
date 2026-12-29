@@ -11,9 +11,9 @@ jobs:
         -   uses: actions/checkout@v4
         -   uses: shivammathur/setup-php@v2
             with:
-              php-version: 8.2
+              php-version: 8.5
               coverage: none # default is xdebug
-              extensions: mbstring, uuid # needed by phpunit
+              extensions: mbstring, uuid, pdo_pgsql, intl
         -   uses: actions/cache@v4
             with:
                 path: vendor
@@ -29,28 +29,28 @@ jobs:
   phpunit:
       runs-on: ubuntu-latest
       services:
-          mariadb:
-              # Same major/minor as production
-              image: mariadb:10.11
+          postgres:
+              # Same major as production
+              image: postgres:19
               env:
-                  MARIADB_ROOT_PASSWORD: root
+                  POSTGRES_PASSWORD: postgres
               ports:
-                  - 3306:3306
+                  - 5432:5432
               options: >-
-                  --health-cmd="healthcheck.sh --connect --innodb_initialized"
+                  --health-cmd="pg_isready -U postgres"
                   --health-interval=5s
                   --health-timeout=5s
                   --health-retries=20
       env:
           # Overrides .env.test (real env vars take precedence over dotenv files)
-          DATABASE_URL: "mysql://root:root@127.0.0.1:3306/ceskakruta_test?serverVersion=10.11.19-MariaDB"
+          DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:5432/ceskakruta_test?serverVersion=19&charset=utf8"
       steps:
         -   uses: actions/checkout@v4
         -   uses: shivammathur/setup-php@v2
             with:
-              php-version: 8.2
+              php-version: 8.5
               coverage: none # default is xdebug
-              extensions: mbstring, uuid, pdo_mysql, intl
+              extensions: mbstring, uuid, pdo_pgsql, intl
         -   uses: actions/cache@v4
             with:
                 path: vendor
@@ -63,5 +63,5 @@ jobs:
         # Frontend assets are not built here; asset() needs the manifest to exist
         -   run: mkdir -p public/build && echo '{}' > public/build/manifest.json
 
-        # Test database is (re)created from tests/database/*.sql by tests/bootstrap.php
+        # Test database is (re)created by the migrations and tests/database/*.sql in tests/bootstrap.php
         -   run: composer run-script test
