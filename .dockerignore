@@ -1,5 +1,7 @@
 .DS_Store
+.git
 .gitignore
+.gitattributes
 .dockerignore
 .editorconfig
 .github
@@ -7,12 +9,21 @@
 .sync
 .phpstorm.meta.php
 .phpunit.result.cache
+.phpunit.cache
+phpunit.dist.xml
 .env.*
 
 tests/
 vendor/
 node_modules/
 var/
+public/build/
+public/bundles/
+public/upload/
+config/reference.php
+docs/
+tools/
+*.md
 
 docker-compose.yml
 docker-compose.override.yml

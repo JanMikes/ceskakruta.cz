@@ -1,23 +1,27 @@
 volumes:
     mariadb-10-11-data:
-    redis-data:
     mailpit-data:
+    caddy-data:
+    caddy-config:
 
 services:
     web:
-        image: ceskakrutacz
-        build:
-            context: .
-            target: dev
+        image: ghcr.io/thedevs-cz/php:8.5
         restart: unless-stopped
         tty: true
+        stdin_open: true
         volumes:
             - .:/app
-            - .docker/on-startup.sh:/docker-entrypoint.d/on-startup.sh
+            - ./.docker/on-startup.sh:/docker-entrypoint.d/on-startup.sh
+            - ./.docker/php.ini:/usr/local/etc/php/conf.d/zz-ceskakruta.ini
+            - caddy-data:/data
+            - caddy-config:/config
         depends_on:
             - mariadb
         ports:
-            - "${WEB_PORT:-8080}:8080"
+            - "${WEB_PORT:-8080}:80"
+        # No FRANKENPHP_WORKER: many services keep data of the current request in properties (GetOrders, GetCoupon,
+        # GetProducts, …), in worker mode they would be shared by all visitors.
         environment:
             XDEBUG_CONFIG: "client_host=host.docker.internal"
             XDEBUG_MODE: debug
@@ -35,7 +39,7 @@ services:
           - "${DB_PORT:-3306}:3306"
 
     js-watch:
-        image: ceskakrutacz
+        image: ghcr.io/thedevs-cz/php:8.5
         volumes:
             - .:/app
         restart: unless-stopped
