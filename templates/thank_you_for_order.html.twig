@@ -35,7 +35,7 @@
         </div>
     </section>
 
-    {% if last_order %}
+    {% if last_order and tracking_enabled %}
         <div
             data-controller="conversion"
             data-conversion-order-total-value="{{ last_order.priceTotal }}"></div>

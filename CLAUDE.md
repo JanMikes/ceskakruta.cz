@@ -123,6 +123,7 @@ docker compose exec web composer run-script phpstan
 - FrankenPHP worker mode stays off: services remember data of a request (`GetProducts`, `CoolBalikDelivery`, …).
 - Health check `GET /-/health-check/liveness`: no database, no session.
 - Sessions are in the table `sessions`, uploads in `/app/public/upload` (volume). Nothing else in the container is kept.
+- `TRACKING_ENABLED=1` only in production: Google, Facebook and Seznam scripts report to the real ad accounts.
 - Links in e-mails start with `DEFAULT_URI`. Settings are described in `.env`; without the Boxxi or Pohoda settings
   nothing is sent there.
 
