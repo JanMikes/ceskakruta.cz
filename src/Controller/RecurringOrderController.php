@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Controller;
 
 use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
+use CeskaKruta\Web\Exceptions\InvalidRecurringOrderAmount;
 use CeskaKruta\Web\Exceptions\RecurringOrderDayWithoutDelivery;
 use CeskaKruta\Web\Exceptions\UnsupportedDeliveryToPostalCode;
 use CeskaKruta\Web\Message\DetectUserDeliveryPlace;
@@ -21,6 +22,7 @@ use CeskaKruta\Web\Services\CoolBalikDelivery;
 use CeskaKruta\Web\Services\OrderingDeadline;
 use CeskaKruta\Web\Services\RecurringOrderDays;
 use CeskaKruta\Web\Value\Product;
+use CeskaKruta\Web\Value\RecurringOrder\RecurringOrderAmount;
 use CeskaKruta\Web\Value\User;
 use CeskaKruta\Web\Value\Week;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -117,6 +119,21 @@ final class RecurringOrderController extends AbstractController
             /** @var array<int, array{amount: array<string, string>, note: null|string, is_sliced?: bool, is_packed?: bool}> $items */
             $items = $request->request->all('item');
 
+            // Handle extra items (one-time only)
+            /** @var array<int, array{amount: array<string, string>, note: null|string, is_sliced?: bool, is_packed?: bool}> $extraItems */
+            $extraItems = $request->request->all('extra_item');
+
+            try {
+                // Both before saving: they are saved separately, the message must not be about a half of the form
+                foreach ([...$items, ...$extraItems] as $item) {
+                    RecurringOrderAmount::fromForm($item['amount']);
+                }
+            } catch (InvalidRecurringOrderAmount) {
+                $this->addFlash('danger', InvalidRecurringOrderAmount::MESSAGE_FOR_CUSTOMER);
+
+                return $this->redirectToRoute('user_recurring_order', ['day' => $day]);
+            }
+
             if (!empty($items)) {
                 $this->bus->dispatch(
                     new SaveRecurringOrder(
@@ -126,10 +143,6 @@ final class RecurringOrderController extends AbstractController
                     ),
                 );
             }
-
-            // Handle extra items (one-time only)
-            /** @var array<int, array{amount: array<string, string>, note: null|string, is_sliced?: bool, is_packed?: bool}> $extraItems */
-            $extraItems = $request->request->all('extra_item');
 
             if (!empty($extraItems)) {
                 $this->bus->dispatch(

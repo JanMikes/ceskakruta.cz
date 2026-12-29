@@ -6,11 +6,12 @@ namespace CeskaKruta\Web\MessageHandler;
 
 use CeskaKruta\Web\Entity\RecurringOrder;
 use CeskaKruta\Web\Entity\RecurringOrderExtraItem;
+use CeskaKruta\Web\Exceptions\InvalidRecurringOrderAmount;
 use CeskaKruta\Web\Exceptions\RecurringOrderDayWithoutDelivery;
 use CeskaKruta\Web\Message\SaveRecurringOrderExtras;
 use CeskaKruta\Web\Repository\RecurringOrderRepository;
 use CeskaKruta\Web\Services\RecurringOrderDays;
-use CeskaKruta\Web\Value\PackageAmount;
+use CeskaKruta\Web\Value\RecurringOrder\RecurringOrderAmount;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -24,6 +25,7 @@ readonly final class SaveRecurringOrderExtrasHandler
     }
 
     /**
+     * @throws InvalidRecurringOrderAmount
      * @throws RecurringOrderDayWithoutDelivery
      */
     public function __invoke(SaveRecurringOrderExtras $message): void
@@ -46,15 +48,10 @@ readonly final class SaveRecurringOrderExtrasHandler
 
         // Process incoming extra items
         foreach ($message->items as $productId => $itemData) {
-            $other = 0.0;
+            $amount = RecurringOrderAmount::fromForm($itemData['amount']);
             $note = null;
             $isSliced = false;
             $isPacked = false;
-
-            if (isset($itemData['amount']['other'])) {
-                $other = (float) $itemData['amount']['other'];
-                unset($itemData['amount']['other']);
-            }
 
             if (isset($itemData['note'])) {
                 // The column has 255 characters, the textarea does not let the customer write more
@@ -69,17 +66,7 @@ readonly final class SaveRecurringOrderExtrasHandler
                 $isPacked = (bool) $itemData['is_packed'];
             }
 
-            $packages = [];
-
-            foreach ($itemData['amount'] as $sizeKey => $amount) {
-                $amount = (int) $amount;
-
-                if ($amount > 0) {
-                    $packages[] = new PackageAmount(sizeG: (int) $sizeKey, amount: $amount);
-                }
-            }
-
-            if (count($packages) === 0 && $other === 0.0) {
+            if ($amount->isZero()) {
                 continue;
             }
 
@@ -87,8 +74,8 @@ readonly final class SaveRecurringOrderExtrasHandler
                 // Update existing extra item
                 $item = $existingExtraItems[$productId];
                 $item->change(
-                    packages: $packages,
-                    otherPackageSizeAmount: $other,
+                    packages: $amount->packages,
+                    otherPackageSizeAmount: $amount->other,
                     note: $note,
                     isSliced: $isSliced,
                     isPacked: $isPacked,
@@ -102,8 +89,8 @@ readonly final class SaveRecurringOrderExtrasHandler
                 Uuid::uuid7(),
                 $order,
                 (int) $productId,
-                $packages,
-                otherPackageSizeAmount: $other,
+                $amount->packages,
+                otherPackageSizeAmount: $amount->other,
                 isSliced: $isSliced,
                 isPacked: $isPacked,
                 note: $note,

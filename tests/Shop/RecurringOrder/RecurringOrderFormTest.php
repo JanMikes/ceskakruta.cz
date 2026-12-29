@@ -146,16 +146,60 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertSame($this->userId, $this->recurringOrder($id)['user_id'], 'The same order is kept.');
     }
 
-    /**
-     * SUSPECTED BUG: the amount is cast with `(float)`, a decimal comma (common in Czech) silently cuts the decimal part.
-     */
-    public function testDecimalCommaIsCut(): void
+    #[DataProvider('validAmounts')]
+    public function testAmountAcceptsDecimalPointAndComma(string $typed, float $saved): void
     {
         $form = $this->dayForm();
-        $form['item[100][amount][other]'] = '1,5';
+        $form['item[100][amount][other]'] = $typed;
+        $form['extra_item[101][amount][other]'] = $typed;
         $this->client->submit($form);
 
-        self::assertSame([1.0], array_column($this->items(), 'other_package_size_amount'));
+        self::assertSame([$saved], array_column($this->items(), 'other_package_size_amount'));
+        self::assertSame([$saved], array_column($this->items('recurring_order_extra_item'), 'other_package_size_amount'));
+    }
+
+    /**
+     * @return \Generator<string, array{string, float}>
+     */
+    public static function validAmounts(): \Generator
+    {
+        yield 'comma' => ['1,5', 1.5];
+        yield 'less than one' => ['0,5', 0.5];
+        yield 'without the zero' => [',5', 0.5];
+        yield 'point' => ['1.5', 1.5];
+        yield 'spaces around' => [' 2 ', 2.0];
+    }
+
+    #[DataProvider('invalidAmounts')]
+    public function testInvalidAmountIsRefusedAndNothingIsSaved(string $field, string $typed): void
+    {
+        $this->insertRecurringOrder($this->userId, items: [self::MEAT => 2.0]);
+
+        $form = $this->dayForm();
+        $form['item[101][amount][other]'] = '4';
+        $form[$field] = $typed;
+        $this->client->submit($form);
+
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        $this->client->followRedirect();
+        $this->assertFlash('danger', 'Objednávku jsme neuložili, některé množství není platné číslo.');
+        self::assertSame('', $this->flashes('success'));
+        self::assertSame([[self::MEAT, 2.0]], array_map(static fn (array $item): array => [$item['product_id'], $item['other_package_size_amount']], $this->items()));
+        self::assertSame([], $this->items('recurring_order_extra_item'));
+    }
+
+    /**
+     * @return \Generator<string, array{string, string}>
+     */
+    public static function invalidAmounts(): \Generator
+    {
+        yield 'text' => ['item[100][amount][other]', 'dva'];
+        yield 'with a unit' => ['item[100][amount][other]', '2 kg'];
+        yield 'two commas' => ['item[100][amount][other]', '1,5,0'];
+        yield 'negative' => ['item[100][amount][other]', '-1'];
+        yield 'half of a package' => ['item[100][amount][500]', '0,5'];
+        yield 'one-time item' => ['extra_item[100][amount][other]', 'dva'];
+        yield 'package of a one-time item' => ['extra_item[100][amount][500]', 'x'];
     }
 
     public function testClearingEverythingRemovesTheOrder(): void
