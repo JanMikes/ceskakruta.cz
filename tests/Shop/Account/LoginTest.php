@@ -16,7 +16,7 @@ final class LoginTest extends ShopWebTestCase
         $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
 
         // Pages for guests lead a logged-in customer to the account
-        foreach (['/prihlaseni', '/registrace', '/zapomenute-heslo', '/obnoveni-hesla/cokoliv'] as $url) {
+        foreach (['/prihlaseni', '/registrace', '/zapomenute-heslo', '/obnoveni-hesla'] as $url) {
             $this->client->request('GET', $url);
             $this->assertRedirectsTo('/uzivatel/muj-ucet');
         }
@@ -27,9 +27,9 @@ final class LoginTest extends ShopWebTestCase
     }
 
     /**
-     * Legacy hash shared with the old web: md5(leading salt + password + trailing salt), salts from the environment.
+     * Passwords set before 12/2026: md5(leading salt + password + trailing salt), salts from the environment.
      */
-    public function testPasswordHashIsSaltedMd5(): void
+    public function testOldPasswordIsSaltedMd5(): void
     {
         $this->insertUser('hash@account.test', md5('test1Žluťoučký kůň 1test2'));
 
@@ -71,6 +71,14 @@ final class LoginTest extends ShopWebTestCase
         $crawler = $this->client->followRedirect();
         self::assertStringContainsString('Neplatné přihlašovací údaje.', self::text($crawler->filter('form[action="/prihlaseni"] .alert-danger')));
         self::assertSame(self::CUSTOMER_EMAIL, $crawler->filter('input[name="_username"]')->attr('value'));
+        $this->assertNotLoggedIn();
+    }
+
+    public function testFormNeedsItsToken(): void
+    {
+        $this->client->request('POST', '/prihlaseni', ['_username' => self::CUSTOMER_EMAIL, '_password' => self::CUSTOMER_PASSWORD]);
+
+        $this->assertRedirectsTo('/prihlaseni');
         $this->assertNotLoggedIn();
     }
 

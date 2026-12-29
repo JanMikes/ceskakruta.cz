@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\FormData;
 
+use CeskaKruta\Web\Value\PasswordLength;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class RegistrationFormData
@@ -24,6 +25,6 @@ final class RegistrationFormData
     public ?string $phone = null;
 
     #[Assert\NotBlank]
-    #[Assert\Length(min: 6)]
+    #[Assert\Length(min: PasswordLength::MIN_CUSTOMER, max: PasswordLength::MAX)]
     public string $password = '';
 }

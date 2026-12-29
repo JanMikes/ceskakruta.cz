@@ -4,35 +4,39 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Value;
 
+use CeskaKruta\Web\Services\Security\PasswordHasher;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
-readonly final class User implements UserInterface, PasswordAuthenticatedUserInterface
+/**
+ * Serialized in the sessions: a new property would be missing in the older ones.
+ */
+final class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     public function __construct(
-        public int $id,
-        public string $email,
-        public string $password,
+        public readonly int $id,
+        public readonly string $email,
+        public private(set) string $password,
         /** @var array<string> */
-        public array $roles,
-        public null|string $name,
-        public null|int $preferredPlaceId,
-        public null|string $phone,
-        public null|string $deliveryStreet,
-        public null|string $deliveryCity,
-        public null|string $deliveryZip,
-        public bool $companyInvoicing,
-        public null|string $companyName,
-        public null|string $companyId,
-        public null|string $companyVatId,
-        public null|string $invoicingStreet,
-        public null|string $invoicingCity,
-        public null|string $invoicingZip,
-        public bool $wholesaleAllowed,
-        public bool $isCeskakruta,
+        public readonly array $roles,
+        public readonly null|string $name,
+        public readonly null|int $preferredPlaceId,
+        public readonly null|string $phone,
+        public readonly null|string $deliveryStreet,
+        public readonly null|string $deliveryCity,
+        public readonly null|string $deliveryZip,
+        public readonly bool $companyInvoicing,
+        public readonly null|string $companyName,
+        public readonly null|string $companyId,
+        public readonly null|string $companyVatId,
+        public readonly null|string $invoicingStreet,
+        public readonly null|string $invoicingCity,
+        public readonly null|string $invoicingZip,
+        public readonly bool $wholesaleAllowed,
+        public readonly bool $isCeskakruta,
     ) {
     }
-
 
     public function getRoles(): array
     {
@@ -50,6 +54,27 @@ readonly final class User implements UserInterface, PasswordAuthenticatedUserInt
     public function getPassword(): string
     {
         return $this->password;
+    }
+
+    /**
+     * The same password in another format, see UserProvider::upgradePassword()
+     */
+    public function useUpgradedHash(#[\SensitiveParameter] string $hash): void
+    {
+        $this->password = $hash;
+    }
+
+    /**
+     * Compares the user of the session with the current one, a difference ends the session. The same as Symfony does without
+     * this method, only a change of the format of the password is not a change of the password.
+     */
+    public function isEqualTo(UserInterface $user): bool
+    {
+        return $user instanceof self
+            && $user->getUserIdentifier() === $this->getUserIdentifier()
+            && array_diff($user->roles, $this->roles) === []
+            && array_diff($this->roles, $user->roles) === []
+            && PasswordHasher::isSamePassword(knownHash: $this->password, storedHash: $user->password);
     }
 
     public function hasFilledDeliveryAddress(): bool

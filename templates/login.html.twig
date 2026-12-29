@@ -31,6 +31,7 @@
                             <div class="d-flex flex-wrap justify-content-between">
                                 <a class="nav-link-inline fs-sm" href="{{ path('forgotten_password') }}">Zapomněli jste heslo?</a>
                             </div>
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
                             <hr class="mt-4">
                             <div class="text-end pt-4">
                                 <button class="btn btn-primary" type="submit"><i class="ci-sign-in me-2 ms-n21"></i>Přihlásit</button>

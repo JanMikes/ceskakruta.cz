@@ -26,11 +26,14 @@
                     {% if flashes is not empty %}
                         <div class="admin-flashes">
                             {% for type, messages in flashes %}
-                                {% set alert_type = type == 'error' ? 'danger' : type %}
+                                {% set alert_type = {error: 'danger', short_password: 'warning'}[type] ?? type %}
                                 {% for message in messages %}
                                     <div class="alert alert-{{ alert_type }} alert-dismissible fade show admin-alert" role="alert">
                                         {{ icons.icon(alert_type == 'success' ? 'check_circle' : (alert_type == 'danger' ? 'alert' : 'info'), 'admin-alert-icon') }}
-                                        <div class="admin-alert-text">{{ message }}</div>
+                                        <div class="admin-alert-text">
+                                            {{ message }}
+                                            {% if type == 'short_password' %}<a class="alert-link text-decoration-underline" href="{{ path('admin_change_password') }}">Změnit heslo</a>{% endif %}
+                                        </div>
                                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Zavřít"></button>
                                     </div>
                                 {% endfor %}

@@ -38,6 +38,7 @@
         "symfony/framework-bundle": "8.2.*",
         "symfony/http-client": "8.2.*",
         "symfony/http-kernel": "8.2.*",
+        "symfony/lock": "8.2.*",
         "symfony/mailer": "8.2.*",
         "symfony/messenger": "8.2.*",
         "symfony/mime": "8.2.*",

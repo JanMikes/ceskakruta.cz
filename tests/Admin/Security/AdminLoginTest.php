@@ -117,6 +117,41 @@ final class AdminLoginTest extends AdminWebTestCase
         self::assertNull($this->client->getCookieJar()->get('ADMIN_REMEMBERME', '/admin'));
     }
 
+    public function testShortPasswordStillWorksAndAsksForAChange(): void
+    {
+        $this->setAdminPassword('jedenact-11');
+
+        $this->submitLogin(self::ADMIN_EMAIL, 'jedenact-11');
+        $this->assertRedirectsTo('/admin');
+        $crawler = $this->client->followRedirect();
+
+        $this->assertFlash('Vaše heslo je kratší než 12 znaků. Nastavte si prosím delší.', 'warning');
+        self::assertSame('/admin/zmena-hesla', $crawler->filter('.alert-warning a')->attr('href'));
+
+        // Once per sign-in
+        $this->client->request('GET', '/admin');
+        self::assertSelectorNotExists('.alert-warning');
+    }
+
+    public function testLongEnoughPasswordIsWithoutTheWarning(): void
+    {
+        // Characters are counted, not bytes: 12 of them are enough, 11 with accents are not
+        foreach (['dvanact-1212' => 0, 'žluťoučký 1' => 1] as $password => $warnings) {
+            $this->setAdminPassword($password);
+
+            $this->submitLogin(self::ADMIN_EMAIL, $password);
+            $this->client->followRedirect();
+
+            self::assertCount($warnings, $this->client->getCrawler()->filter('.alert-warning'), $password);
+            $this->client->restart();
+        }
+    }
+
+    private function setAdminPassword(string $password): void
+    {
+        $this->connection()->update('"user"', ['password' => md5('test1' . $password . 'test2')], ['id' => self::ADMIN_ID]);
+    }
+
     private function submitLogin(string $email, string $password, bool $rememberMe = false): void
     {
         $this->client->request('GET', '/admin/login');

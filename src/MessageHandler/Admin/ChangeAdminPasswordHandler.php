@@ -10,9 +10,6 @@ use CeskaKruta\Web\Services\Security\PasswordHasher;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
-/**
- * Same salted MD5 as the old app — the `user` table is shared with it (docs/admin/PLAN.md §0).
- */
 #[AsMessageHandler]
 readonly final class ChangeAdminPasswordHandler
 {

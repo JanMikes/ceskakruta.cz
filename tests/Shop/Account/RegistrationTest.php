@@ -24,18 +24,30 @@ final class RegistrationTest extends ShopWebTestCase
         self::assertSame([
             'name' => 'Nová Zákaznice',
             'email' => 'Nova.Zakaznice@account.test', // the letter case is kept
-            'password' => md5('test1heslo-123test2'),
             'preferred_place_id' => null,
             'phone' => '+420777000111',
             'is_admin' => 0,
             'allow_wholesale' => 0,
             'active_flag' => 1,
             'del_flag' => 0,
-        ], self::only($user, 'name', 'email', 'password', 'preferred_place_id', 'phone', 'is_admin', 'allow_wholesale', 'active_flag', 'del_flag'));
+        ], self::only($user, 'name', 'email', 'preferred_place_id', 'phone', 'is_admin', 'allow_wholesale', 'active_flag', 'del_flag'));
+        $this->assertNewPassword('heslo-123', $this->lastInsertedId('user'));
 
         $this->client->followRedirect();
         $this->assertFlash('success', 'Úspěšně jste se zaregistrovali a rovnou jsme vás přihlásili.');
         $this->assertLoggedInAs('Nova.Zakaznice@account.test');
+    }
+
+    public function testSessionHasANewIdAndKeepsTheCart(): void
+    {
+        $this->addToCart(self::MEAT);
+        $before = $this->sessionId();
+
+        $this->register('kosik@account.test', 'heslo-123');
+
+        self::assertNotSame($before, $this->sessionId());
+        self::assertCount(1, $this->cartLines());
+        $this->assertLoggedInAs('kosik@account.test');
     }
 
     public function testNameAndPhoneAreOptional(): void

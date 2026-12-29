@@ -7,6 +7,9 @@ namespace CeskaKruta\Web\Services;
 use CeskaKruta\Web\Exceptions\InvalidResetPasswordToken;
 use Doctrine\DBAL\Connection;
 
+/**
+ * The table holds only SHA-256 of the tokens, the token itself is only in the mailed link.
+ */
 readonly final class PasswordResetTokenService
 {
     public function __construct(
@@ -14,19 +17,20 @@ readonly final class PasswordResetTokenService
     ) {
     }
 
-    public function isTokenValid(string $token): bool
+    public static function hash(#[\SensitiveParameter] string $token): string
     {
-        try {
-            $this->getTokenUserId($token);
-
-            return true;
-        } catch (InvalidResetPasswordToken) {
-            return false;
-        }
+        return hash('sha256', $token);
     }
 
+    /**
+     * Only the newest link of an account works, call it in a transaction.
+     */
     public function create(int $userId): string
     {
+        // Two requests at the same moment wait for each other, otherwise neither would see the link of the other one
+        $this->connection->executeQuery('SELECT id FROM "user" WHERE id = :userId FOR UPDATE', ['userId' => $userId]);
+        $this->invalidateAll($userId);
+
         $bytes = random_bytes(30);
         $token = substr(bin2hex($bytes), 0, 30);
 
@@ -35,7 +39,7 @@ readonly final class PasswordResetTokenService
 
         $this->connection->insert('password_reset_token', [
             'user_id' => $userId,
-            'token' => $token,
+            'token' => self::hash($token),
             'valid_until' => $validUntil->format('Y-m-d H:i:s'),
             'ins_dt' => $now->format('Y-m-d H:i:s'),
         ]);
@@ -46,14 +50,14 @@ readonly final class PasswordResetTokenService
     /**
      * @throws InvalidResetPasswordToken
      */
-    public function getTokenUserId(string $token): int
+    public function getUserId(string $tokenHash): int
     {
         $now = new \DateTimeImmutable();
 
         /** @var array<array{user_id: int}> $tokens */
         $tokens = $this->connection
-            ->executeQuery('SELECT * FROM password_reset_token WHERE active_flag = 1 AND del_flag = 0 AND token COLLATE "ci_ai" = :token AND valid_until >= :now ORDER BY id', [
-                'token' => $token,
+            ->executeQuery('SELECT * FROM password_reset_token WHERE active_flag = 1 AND del_flag = 0 AND token = :token AND valid_until >= :now ORDER BY id', [
+                'token' => $tokenHash,
                 'now' => $now->format('Y-m-d H:i:s'),
             ])
             ->fetchAllAssociative();

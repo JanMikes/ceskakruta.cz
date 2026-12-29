@@ -121,12 +121,54 @@ final class ProfileTest extends ShopWebTestCase
         $this->assertRedirectsTo('/uzivatel/muj-ucet');
         $this->client->followRedirect();
         $this->assertFlash('success', 'Heslo změněno');
-        self::assertSame(md5('test1nove-heslotest2'), $this->fetchRow('user', self::CUSTOMER_ID)['password']);
+        $this->assertNewPassword('nove-heslo', self::CUSTOMER_ID);
         self::assertSame(0, $this->fetchRow('password_reset_token', $token)['active_flag'], 'The links from forgotten password stop working.');
 
         $this->client->request('GET', '/logout');
         $this->login(password: 'nove-heslo');
         $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
+    }
+
+    #[DataProvider('wrongCurrentPasswords')]
+    public function testCurrentPasswordIsNeededForTheChange(string $currentPassword): void
+    {
+        $before = $this->fetchRow('user', self::CUSTOMER_ID)['password'];
+
+        $this->changePassword('nove-heslo', $currentPassword);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Současné heslo není správné.', self::text($this->client->getCrawler()->filter('form[name="change_password_form"]')));
+        self::assertSame($before, $this->fetchRow('user', self::CUSTOMER_ID)['password']);
+    }
+
+    /**
+     * @return \Generator<string, array{string}>
+     */
+    public static function wrongCurrentPasswords(): \Generator
+    {
+        yield 'wrong' => ['Customer-password'];
+        yield 'empty' => [''];
+    }
+
+    public function testChangedPasswordChangesTheSessionId(): void
+    {
+        $before = $this->sessionId();
+
+        $this->changePassword('nove-heslo');
+
+        self::assertNotSame($before, $this->sessionId());
+    }
+
+    public function testAdminNeedsALongerPasswordAlsoInTheShop(): void
+    {
+        $this->insert('user', ['email' => 'Customer@example.test', 'password' => 'x', 'is_admin' => 1]);
+
+        $this->changePassword('jedenact-11');
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Musí obsahovat minimálně 12 znaků.', self::text($this->client->getCrawler()->filter('form[name="change_password_form"]')));
+
+        $this->changePassword('dvanact-1212');
+        $this->assertRedirectsTo('/uzivatel/muj-ucet');
     }
 
     /**
@@ -226,12 +268,15 @@ final class ProfileTest extends ShopWebTestCase
         $this->client->request('POST', '/uzivatel/upravit-muj-ucet', $form->getPhpValues() + ['action' => $action]);
     }
 
-    private function changePassword(string $password): void
+    private function changePassword(string $password, string $currentPassword = self::CUSTOMER_PASSWORD): void
     {
         $crawler = $this->client->request('GET', '/uzivatel/zmena-hesla');
         self::assertResponseIsSuccessful();
 
-        $this->client->submit($crawler->filter('form[name="change_password_form"]')->form(), ['change_password_form[password]' => $password]);
+        $this->client->submit($crawler->filter('form[name="change_password_form"]')->form(), [
+            'change_password_form[current_password]' => $currentPassword,
+            'change_password_form[password]' => $password,
+        ]);
     }
 
     /**

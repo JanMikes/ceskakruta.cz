@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Tests\Shop\Account;
 
 use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mime\Email;
 
 final class ForgottenPasswordTest extends ShopWebTestCase
 {
@@ -22,14 +24,14 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         $token = $matches[1];
 
         $row = $this->fetchRow('password_reset_token', $this->lastInsertedId('password_reset_token'));
-        self::assertSame(['user_id' => self::CUSTOMER_ID, 'token' => $token, 'active_flag' => 1], self::only($row, 'user_id', 'token', 'active_flag'));
+        self::assertSame(['user_id' => self::CUSTOMER_ID, 'token' => hash('sha256', $token), 'active_flag' => 1], self::only($row, 'user_id', 'token', 'active_flag'));
         $validUntil = new \DateTimeImmutable(self::stringValue($row['valid_until']));
         self::assertEqualsWithDelta($startedAt->modify('+12 hours')->getTimestamp(), $validUntil->getTimestamp(), 30);
 
         $this->setNewPassword($token, 'nove-heslo');
         $this->assertRedirectsTo('/uzivatel/muj-ucet');
         $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
-        self::assertSame(md5('test1nove-heslotest2'), $this->fetchRow('user', self::CUSTOMER_ID)['password']);
+        $this->assertNewPassword('nove-heslo', self::CUSTOMER_ID);
 
         // The link works once
         $this->client->request('GET', '/logout');
@@ -42,7 +44,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
     }
 
     /**
-     * The account is found by the collation ci_ai of the column. The mail goes to the address as typed, not to the one of the account.
+     * The account is found by the collation ci_ai of the column. The mail goes to the address of the account, not to the typed one.
      */
     public function testEmailInAnotherLetterCase(): void
     {
@@ -51,7 +53,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         $this->assertRedirectsTo('/');
         $emails = $this->sentEmails();
         self::assertCount(1, $emails);
-        self::assertSame('CUSTOMER@example.test', self::recipient($emails[0]));
+        self::assertSame(self::CUSTOMER_EMAIL, self::recipient($emails[0]));
         self::assertSame(self::CUSTOMER_ID, $this->fetchColumnInt('password_reset_token', $this->lastInsertedId('password_reset_token'), 'user_id'));
     }
 
@@ -68,14 +70,123 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         self::assertSame(0, $this->fetchInt('SELECT COUNT(*) FROM password_reset_token'));
     }
 
-    public function testUnknownEmail(): void
+    public function testAnswerIsTheSameForAnUnknownEmail(): void
     {
-        $this->requestReset('neznamy@account.test');
+        $pages = [];
+        foreach (['neznamy@account.test' => 0, self::CUSTOMER_EMAIL => 1] as $email => $mails) {
+            $this->requestReset($email);
+
+            $this->assertRedirectsTo('/');
+            self::assertCount($mails, $this->sentEmails());
+            $this->client->followRedirect();
+            $this->assertFlash('success', 'Pokud je tento e-mail u nás zaregistrován, poslali jsme na něj odkaz');
+            $pages[] = $this->flashes('success');
+        }
+
+        self::assertSame($pages[0], $pages[1]);
+    }
+
+    public function testNewLinkEndsTheOlderOnes(): void
+    {
+        $sameEmail = $this->insert('user', ['email' => 'CUSTOMER@example.test', 'password' => 'old']);
+        $this->insertToken('stejny-email', '+1 hour', ['user_id' => $sameEmail]);
+        $this->insertToken('cizi', '+1 hour', ['user_id' => 3]);
+
+        $first = $this->mailedToken();
+        $second = $this->mailedToken();
+
+        $this->assertTokenRefused($first);
+        $this->assertTokenRefused('stejny-email');
+        $this->setNewPassword($second, 'nove-heslo');
+        $this->assertRedirectsTo('/uzivatel/muj-ucet');
+
+        $this->client->restart();
+        $this->setNewPassword('cizi', 'nove-heslo');
+        $this->assertRedirectsTo('/uzivatel/muj-ucet');
+    }
+
+    #[DataProvider('emailsForTheLimit')]
+    public function testThreeMailsPerHourForOneEmail(string $email, string $spelling): void
+    {
+        for ($i = 1; $i <= 3; ++$i) {
+            $this->requestReset($i === 2 ? $spelling : $email);
+            $this->assertRedirectsTo('/');
+        }
+
+        $sent = count($this->sentEmails());
+        $this->requestReset($email);
+        self::assertResponseStatusCodeSame(429);
+        self::assertCount($sent, $this->sentEmails());
+        self::assertStringContainsString('Příliš mnoho žádostí o obnovení hesla, zkuste to prosím znovu za 60 minut.', self::text($this->client->getCrawler()->filter('form[name="request_password_reset_form"]')));
+
+        $this->requestReset('osoba@account.test');
+        $this->assertRedirectsTo('/');
+    }
+
+    /**
+     * @return \Generator<string, array{string, string}>
+     */
+    public static function emailsForTheLimit(): \Generator
+    {
+        yield 'customer' => [self::CUSTOMER_EMAIL, 'CUSTOMER@example.test'];
+        yield 'nobody, with the same answers' => ['neznamy@account.test', 'Neznamy@account.test'];
+    }
+
+    public function testTwentyRequestsPerHourFromOneAddress(): void
+    {
+        // Every address of the same IPv6 network counts
+        for ($i = 1; $i <= 20; ++$i) {
+            $this->client->setServerParameter('REMOTE_ADDR', '2001:db8:1:2::' . $i);
+            $this->requestReset(sprintf('osoba%d@account.test', $i));
+            $this->assertRedirectsTo('/');
+        }
+
+        $this->requestReset(self::CUSTOMER_EMAIL);
+        self::assertResponseStatusCodeSame(429);
+        self::assertCount(0, $this->sentEmails());
+
+        $this->client->setServerParameter('REMOTE_ADDR', '2001:db8:1:3::1');
+        $this->requestReset(self::CUSTOMER_EMAIL);
+        $this->assertRedirectsTo('/');
+        self::assertCount(1, $this->sentEmails());
+    }
+
+    public function testLinkMovesTheTokenOutOfTheAddress(): void
+    {
+        $token = $this->mailedToken();
+
+        // Opening the link does not use it up (a scanner of mails can be the first one)
+        $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->client->restart();
+        $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->assertRedirectsTo('/obnoveni-hesla');
+        self::assertResponseHeaderSame('Referrer-Policy', 'same-origin');
+        self::assertStringNotContainsString($token, serialize($this->client->getRequest()->getSession()->all()));
+
+        $page = $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($token, $page->html());
+    }
+
+    public function testSessionHasANewIdAfterTheReset(): void
+    {
+        $this->insertToken('platny', '+1 hour');
+        $this->client->request('GET', '/obnoveni-hesla/platny');
+        $before = $this->sessionId();
+
+        $this->setNewPassword('platny', 'nove-heslo');
+
+        self::assertNotSame($before, $this->sessionId());
+        $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
+    }
+
+    public function testFormWithoutALinkIsRefused(): void
+    {
+        $this->client->request('GET', '/obnoveni-hesla');
 
         $this->assertRedirectsTo('/zapomenute-heslo');
-        self::assertCount(0, $this->sentEmails());
         $this->client->followRedirect();
-        $this->assertFlash('danger', 'Tento e-mail u nás není zaregistrován.');
+        $this->assertFlash('danger', 'Neplatný odkaz pro obnovu hesla');
     }
 
     public function testExpiredUsedAndUnknownTokensAreRefused(): void
@@ -89,18 +200,13 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         }
     }
 
-    /**
-     * The query compares the token with the collation ci_ai, as MariaDB did.
-     */
-    public function testTokenIsCaseInsensitive(): void
+    public function testOnlyTheExactTokenIsAccepted(): void
     {
         $this->insertToken('abcdef0123', '+1 hour');
 
-        $this->setNewPassword('ABCDEF0123', 'nove-heslo');
-
-        $this->assertRedirectsTo('/uzivatel/muj-ucet');
-        $this->client->request('GET', '/logout');
-        $this->assertTokenRefused('abcdef0123');
+        $this->assertTokenRefused('ABCDEF0123');
+        // Neither the value from the table
+        $this->assertTokenRefused(hash('sha256', 'abcdef0123'));
     }
 
     public function testShortPasswordKeepsTheTokenValid(): void
@@ -111,6 +217,22 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         self::assertResponseStatusCodeSame(422);
 
         $this->setNewPassword('platny', '123456');
+        $this->assertRedirectsTo('/uzivatel/muj-ucet');
+    }
+
+    /**
+     * The password is changed in all accounts with the e-mail, one of an admin among them is enough.
+     */
+    public function testAdminNeedsALongerPassword(): void
+    {
+        $this->insert('user', ['email' => 'CUSTOMER@example.test', 'password' => 'x', 'is_admin' => 1]);
+        $this->insertToken('platny', '+1 hour');
+
+        $this->setNewPassword('platny', 'jedenact-11');
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Musí obsahovat minimálně 12 znaků.', self::text($this->client->getCrawler()->filter('form[name="change_password_form"]')));
+
+        $this->setNewPassword('platny', 'dvanact-1212');
         $this->assertRedirectsTo('/uzivatel/muj-ucet');
     }
 
@@ -132,19 +254,16 @@ final class ForgottenPasswordTest extends ShopWebTestCase
             $this->assertTokenRefused($token);
         }
         $this->client->request('GET', '/obnoveni-hesla/cizi');
+        $this->client->followRedirect();
         self::assertResponseIsSuccessful();
     }
 
-    public function testTokenOfADeactivatedAccountIsAnError(): void
+    public function testLinkOfADeactivatedAccountIsRefused(): void
     {
         $this->insertToken('zruseny', '+1 hour');
         $this->connection()->update('"user"', ['active_flag' => 0], ['id' => self::CUSTOMER_ID]);
 
-        $this->setNewPassword('zruseny', 'nove-heslo');
-
-        // UserNotRegistered is a security exception, so the firewall redirects instead of an error page
-        $this->assertRedirectsTo('/prihlaseni');
-        self::assertNotSame(md5('test1nove-heslotest2'), $this->fetchRow('user', self::CUSTOMER_ID)['password']);
+        $this->assertTokenRefused('zruseny');
     }
 
     /**
@@ -158,7 +277,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
 
         $this->setNewPassword('platny', 'nove-heslo');
 
-        self::assertSame(md5('test1nove-heslotest2'), $this->fetchRow('user', $inactive)['password']);
+        $this->assertNewPassword('nove-heslo', $inactive);
     }
 
     private function requestReset(string $email): void
@@ -171,9 +290,19 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         ]);
     }
 
+    private function mailedToken(): string
+    {
+        $this->requestReset(self::CUSTOMER_EMAIL);
+        self::assertSame(1, preg_match('~/obnoveni-hesla/([0-9a-f]{30})\b~', self::mailText(array_last($this->sentEmails()) ?? new Email()), $matches));
+
+        return $matches[1];
+    }
+
     private function setNewPassword(string $token, string $password): void
     {
-        $crawler = $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->assertRedirectsTo('/obnoveni-hesla');
+        $crawler = $this->client->followRedirect();
         self::assertResponseIsSuccessful();
 
         $this->client->submit($crawler->filter('form[name="change_password_form"]')->form(), [
@@ -184,6 +313,8 @@ final class ForgottenPasswordTest extends ShopWebTestCase
     private function assertTokenRefused(string $token): void
     {
         $this->client->request('GET', '/obnoveni-hesla/' . $token);
+        $this->assertRedirectsTo('/obnoveni-hesla');
+        $this->client->followRedirect();
         $this->assertRedirectsTo('/zapomenute-heslo');
         $this->client->followRedirect();
         $this->assertFlash('danger', 'Neplatný odkaz pro obnovu hesla');
@@ -196,7 +327,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
     {
         $this->insert('password_reset_token', $columns + [
             'user_id' => self::CUSTOMER_ID,
-            'token' => $token,
+            'token' => hash('sha256', $token),
             'valid_until' => (new \DateTimeImmutable($validUntil))->format('Y-m-d H:i:s'),
         ]);
     }

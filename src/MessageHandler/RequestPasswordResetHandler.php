@@ -33,7 +33,8 @@ readonly final class RequestPasswordResetHandler
 
         $email = (new TemplatedEmail())
             ->from('info@ceskakruta.cz')
-            ->to($message->email)
+            // The database compares e-mails without letter case and accents, the typed address can be another mailbox
+            ->to($user->email)
             ->subject('Obnovení hesla na ČeskáKrůta.cz')
             ->htmlTemplate('emails/forgotten_password.html.twig')
             ->context([

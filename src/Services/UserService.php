@@ -8,6 +8,7 @@ use CeskaKruta\Web\Exceptions\UserNotRegistered;
 use CeskaKruta\Web\Message\EditUserInfo;
 use CeskaKruta\Web\Message\RegisterUser;
 use CeskaKruta\Web\Services\Security\PasswordHasher;
+use CeskaKruta\Web\Value\PasswordLength;
 use CeskaKruta\Web\Value\User;
 use Doctrine\DBAL\Connection;
 
@@ -83,7 +84,17 @@ readonly final class UserService
         );
     }
 
-    public function changePassword(string $email, string $newPlainTextPassword): void
+    /**
+     * Admins need a longer one. A new password is stored in all accounts with the e-mail, so any of them decides.
+     */
+    public function minPasswordLength(string $email): int
+    {
+        $admins = $this->connection->fetchOne('SELECT COUNT(*) FROM "user" WHERE is_admin = 1 AND email = :email', ['email' => $email]);
+
+        return $admins === 0 ? PasswordLength::MIN_CUSTOMER : PasswordLength::MIN_ADMIN;
+    }
+
+    public function changePassword(string $email, #[\SensitiveParameter] string $newPlainTextPassword): void
     {
         $password = $this->passwordHasher->hash($newPlainTextPassword);
 

@@ -78,6 +78,43 @@ final class TrackingTest extends ShopWebTestCase
         yield 'withdrawn after the scripts were loaded' => ["'rejected'", true, false];
     }
 
+    public function testPagesWithPasswordsAndPersonalDataAreWithoutScripts(): void
+    {
+        $this->setEnv('TRACKING_ENABLED', '1');
+        self::ensureKernelShutdown();
+        $this->client = self::createClient();
+        $token = $this->insert('password_reset_token', ['user_id' => self::CUSTOMER_ID, 'token' => hash('sha256', 'platny'), 'valid_until' => date('Y-m-d H:i:s', time() + 3600)]);
+        self::assertGreaterThan(0, $token);
+
+        $publicPage = $this->client->request('GET', '/');
+        self::assertSame('G-P82V1HXZ5H', $publicPage->filter('body')->attr('data-cookie-panel-google-tag-id-value'));
+        self::assertResponseNotHasHeader('Referrer-Policy');
+        // The browser opens these pages without Turbo, which would keep the scripts of the previous page
+        $privatePages = (string) $publicPage->filter('body')->attr('data-cookie-panel-private-pages-value');
+
+        $this->assertWithoutScripts('/prihlaseni', $privatePages);
+        $this->assertWithoutScripts('/registrace', $privatePages);
+        $this->assertWithoutScripts('/zapomenute-heslo', $privatePages);
+        $this->client->request('GET', '/obnoveni-hesla/platny');
+        $this->assertWithoutScripts('/obnoveni-hesla', $privatePages);
+        $this->login();
+        foreach (['muj-ucet', 'upravit-muj-ucet', 'zmena-hesla', 'objednavky'] as $page) {
+            $this->assertWithoutScripts('/uzivatel/' . $page, $privatePages);
+        }
+
+        self::assertDoesNotMatchRegularExpression('~' . $privatePages . '~', '/uzivatelske-podminky');
+    }
+
+    private function assertWithoutScripts(string $path, string $privatePages): void
+    {
+        $page = $this->client->request('GET', $path);
+
+        self::assertResponseIsSuccessful($path);
+        self::assertResponseHeaderSame('Referrer-Policy', 'same-origin');
+        self::assertDoesNotMatchRegularExpression('/gtag|fbq|G-P82V1HXZ5H|1628425517696131/', $page->html(), $path);
+        self::assertMatchesRegularExpression('~' . $privatePages . '~', $path);
+    }
+
     private function thankYouPage(null|string $enabled = null): Crawler
     {
         if ($enabled !== null) {

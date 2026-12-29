@@ -8,17 +8,43 @@ use CeskaKruta\Web\Exceptions\UserNotRegistered;
 use CeskaKruta\Web\Value\User;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 /**
  * @implements UserProviderInterface<User>
  */
-readonly final class UserProvider implements UserProviderInterface
+readonly final class UserProvider implements UserProviderInterface, PasswordUpgraderInterface
 {
     public function __construct(
         private Connection $connection,
+        private PasswordHasher $passwordHasher,
     ) {
+    }
+
+    /**
+     * Called by Symfony at sign-in with an MD5 password. The MD5 is wrapped instead of using the given hash of the plain
+     * password: only the wrapped form can be compared with the MD5 in the other sessions of the user (User::isEqualTo()).
+     */
+    public function upgradePassword(PasswordAuthenticatedUserInterface $user, #[\SensitiveParameter] string $newHashedPassword): void
+    {
+        if (!$user instanceof User || !$this->passwordHasher->needsRehash($user->password)) {
+            return;
+        }
+
+        $wrapped = $this->passwordHasher->wrapMd5($user->password);
+        $updated = $this->connection->executeStatement('UPDATE "user" SET password = :new WHERE id = :id AND password = :old', [
+            'new' => $wrapped,
+            'id' => $user->id,
+            'old' => $user->password,
+        ]);
+
+        // Otherwise it was changed meanwhile
+        if ($updated === 1) {
+            $user->useUpgradedHash($wrapped);
+        }
     }
 
     public function refreshUser(UserInterface $user): User

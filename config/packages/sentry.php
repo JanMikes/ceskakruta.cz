@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CeskaKruta\Web\Services\Sentry\RemovePasswordResetToken;
 use Monolog\Level;
 use Sentry\Monolog\ExceptionToSentryIssueHandler;
 use Sentry\Monolog\LogToSentryIssueHandler;
@@ -43,6 +44,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
             'traces_sample_rate' => env('SENTRY_TRACES_SAMPLE_RATE')->float(),
             'profiles_sample_rate' => env('SENTRY_PROFILES_SAMPLE_RATE')->float(),
+            'before_send' => RemovePasswordResetToken::class,
+            'before_send_transaction' => RemovePasswordResetToken::class,
         ],
     ]);
 

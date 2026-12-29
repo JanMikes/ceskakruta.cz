@@ -7,7 +7,7 @@ namespace CeskaKruta\Web\Message;
 readonly final class ResetPassword
 {
     public function __construct(
-        public string $token,
+        public string $tokenHash,
         public string $newPlainTextPassword,
     ) {
     }

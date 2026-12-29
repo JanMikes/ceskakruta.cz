@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Services\Twig;
 
 use CeskaKruta\Web\FormType\SubscribeNewsletterFormType;
+use CeskaKruta\Web\Services\PrivatePages;
 use CeskaKruta\Web\Value\Crowns;
 use DateTimeImmutable;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -47,6 +48,7 @@ final class TwigExtension extends AbstractExtension
             new TwigFunction('firstDayOfWeek', [$this, 'getFirstDayOfWeek']),
             new TwigFunction('lastDayOfWeek', [$this, 'getLastDayOfWeek']),
             new TwigFunction('newsletterForm', [$this, 'getNewsletterForm']),
+            new TwigFunction('is_private_page', PrivatePages::isPrivate(...)),
         ];
     }
 

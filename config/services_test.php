@@ -8,6 +8,9 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 return static function (ContainerConfigurator $configurator): void {
     $configurator->parameters()->set('uploads_dir', '%kernel.project_dir%/var/test-uploads');
 
+    // The lowest one, tests sign in many times
+    $configurator->parameters()->set('password_hash_cost', 4);
+
     $services = $configurator->services();
 
     // Used as framework.http_client.mock_response_factory (config/packages/test/framework.php)
