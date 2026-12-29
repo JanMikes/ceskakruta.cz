@@ -213,20 +213,19 @@ final class DeliveryOrderTest extends ShopWebTestCase
     }
 
     /**
-     * SUSPECTED BUG: a refused address is saved anyway and the previously chosen delivery place stays, so the cart is left
-     * with a place that does not deliver to the address (no date can be chosen then).
+     * The address stays in the form, the place of the previous one does not.
      */
-    public function testUnsupportedPostalCodeKeepsThePreviousDeliveryPlace(): void
+    public function testUnsupportedPostalCodeCancelsThePreviousDeliveryPlace(): void
     {
         $this->queueCoolBalikAreas();
         $this->submitDeliveryAddress(self::ZIP_OWN_DELIVERY);
         $this->submitDeliveryAddress('11000', 'Jiná 9', 'Praha');
 
         $crawler = $this->client->request('GET', '/objednavka/zpusob-doruceni');
-        self::assertStringContainsString('(Zvoleno)', self::text($crawler->filter('a[href="#delivery"]')));
+        self::assertStringNotContainsString('(Zvoleno)', self::text($crawler->filter('a[href="#delivery"]')));
         self::assertSame('Jiná 9', $crawler->filter('input[name="delivery_form[street]"]')->attr('value'));
         $this->client->request('GET', '/objednavka/vybrat-datum/' . self::shopDay(3)->format('Y-m-d'));
-        $this->assertRedirectsTo('/objednavka/datum-objednavky');
+        $this->assertRedirectsTo('/objednavka/zpusob-doruceni');
     }
 
     public function testAddressValidation(): void

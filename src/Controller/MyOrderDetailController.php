@@ -6,7 +6,6 @@ namespace CeskaKruta\Web\Controller;
 
 use CeskaKruta\Web\Query\GetOrders;
 use CeskaKruta\Web\Query\GetPlaces;
-use CeskaKruta\Web\Query\GetProducts;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +16,6 @@ final class MyOrderDetailController extends AbstractController
 {
     public function __construct(
         readonly private GetOrders $getOrders,
-        readonly private GetProducts $getProducts,
         readonly private GetPlaces $getPlaces,
     ) {
     }
@@ -31,8 +29,7 @@ final class MyOrderDetailController extends AbstractController
         return $this->render('user_my_order_detail.html.twig', [
             'order' => $order,
             'order_items' => $items,
-            'products' => $this->getProducts->all(),
-            'places' => $this->getPlaces->all(),
+            'place_name' => $order->placeId !== null ? $this->getPlaces->nameOf($order->placeId) : null,
         ]);
     }
 }

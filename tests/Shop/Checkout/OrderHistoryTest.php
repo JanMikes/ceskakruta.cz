@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Tests\Shop\Checkout;
 
 use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * "My orders": list, detail and repeating an order. Integer flags of GetOrders are compared with `=== 1`.
@@ -66,6 +67,7 @@ final class OrderHistoryTest extends ShopWebTestCase
         $this->assertRedirectsTo('/nakupni-kosik');
         $this->client->followRedirect();
         $this->assertFlash('success', 'Objednávka byla úspěšně zkopírována do košíku.');
+        $this->assertFlash('warning', 'Některé zboží ve vašem košíku už nenabízíme');
         // The previous cart is replaced
         self::assertSame([
             ['title' => 'Krůtí prsa', 'quantity' => '1.5', 'note' => 'tenké', 'slice' => true, 'pack' => true],
@@ -86,10 +88,61 @@ final class OrderHistoryTest extends ShopWebTestCase
     }
 
     /**
-     * SUSPECTED BUG: the cart is emptied before the order is loaded, so an order which can not be repeated (here of
-     * somebody else) loses the current cart.
+     * Places and products are only deactivated, old orders keep them.
      */
-    public function testForeignOrder(): void
+    public function testDetailShowsPlaceAndProductsNotOfferedAnyMore(): void
+    {
+        $orderId = $this->insertOrder([]);
+        $this->insertItem($orderId, []);
+        $this->connection()->update('place', ['active_flag' => 0], ['id' => self::PLACE_SHOP]);
+        $this->connection()->update('product', ['active_flag' => 0], ['id' => self::MEAT]);
+
+        $page = self::text($this->client->request('GET', '/uzivatel/objednavky/' . $orderId)->filter('section.content-section'));
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Doprava: Rychvald - Prodejna', $page);
+        self::assertStringContainsString('Krůtí prsa Poznámka: tenké 1.5 kg 289 Kč/kg 434 Kč', $page);
+
+        $this->connection()->update('"order"', ['place_id' => null], ['id' => $orderId]);
+        foreach (['/uzivatel/objednavky', '/uzivatel/objednavky/' . $orderId] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+        }
+    }
+
+    /**
+     * @param array<string, scalar|null> $columns
+     */
+    #[DataProvider('ordersWithoutDelivery')]
+    public function testRepeatsTheItemsWhenTheDeliveryIsNotPossibleAnyMore(array $columns): void
+    {
+        $this->insertOwnDeliveryPlace();
+        $this->connection()->update('place', ['active_flag' => 0], ['id' => self::PLACE_OWN_DELIVERY]);
+        $this->queueCoolBalikAreas();
+        $orderId = $this->insertOrder($columns);
+        $this->insertItem($orderId, []);
+
+        $this->client->request('POST', '/uzivatel/objednavky/' . $orderId . '/zopakovat');
+
+        $this->assertRedirectsTo('/nakupni-kosik');
+        $this->client->followRedirect();
+        $this->assertFlash('success', 'Objednávka byla úspěšně zkopírována do košíku.');
+        $this->assertFlash('warning', 'Způsob doručení z této objednávky teď nemůžeme použít, vyberte si prosím nový.');
+        self::assertSame(['Krůtí prsa'], array_column($this->cartLines(), 'title'));
+        self::assertSame(434, $this->cartTotal());
+    }
+
+    /**
+     * @return \Generator<string, array{array<string, scalar|null>}>
+     */
+    public static function ordersWithoutDelivery(): \Generator
+    {
+        yield 'deactivated shop' => [['place_id' => self::PLACE_OWN_DELIVERY]];
+        yield 'no place' => [['place_id' => null]];
+        yield 'deactivated delivery' => [['place_id' => self::PLACE_OWN_DELIVERY, 'delivery_street' => 'Dlouhá 5', 'delivery_city' => 'Ostrava', 'delivery_postal_code' => '70030']];
+    }
+
+    public function testForeignOrderKeepsTheCart(): void
     {
         $orderId = $this->insertOrder(['user_id' => 3]);
         $this->insertItem($orderId, []);
@@ -102,7 +155,7 @@ final class OrderHistoryTest extends ShopWebTestCase
         $this->assertRedirectsTo('/nakupni-kosik');
         $this->client->followRedirect();
         $this->assertFlash('danger', 'Při kopírování objednávky došlo k chybě.');
-        self::assertSame([], $this->cartLines());
+        self::assertSame(['Krůtí šunka'], array_column($this->cartLines(), 'title'));
     }
 
     /**

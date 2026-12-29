@@ -11,6 +11,7 @@ use CeskaKruta\Web\FormType\Admin\UserFormType;
 use CeskaKruta\Web\Message\Admin\User\EditUser;
 use CeskaKruta\Web\Query\Admin\GetAdminPlaces;
 use CeskaKruta\Web\Query\Admin\GetAdminUsers;
+use CeskaKruta\Web\Query\GetPlaces;
 use CeskaKruta\Web\Services\RecurringOrderDays;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,6 +33,7 @@ final class UserEditController extends AbstractController
     public function __construct(
         readonly private GetAdminUsers $getAdminUsers,
         readonly private GetAdminPlaces $getAdminPlaces,
+        readonly private GetPlaces $getPlaces,
         readonly private MessageBusInterface $bus,
         readonly private RecurringOrderDays $recurringOrderDays,
     ) {
@@ -48,6 +50,11 @@ final class UserEditController extends AbstractController
 
         $places = $this->getAdminPlaces->titlesForChoice();
         $places[self::WHOLESALE_PLACE_ID] = self::WHOLESALE_PLACE_LABEL;
+
+        // Otherwise the form would silently remove it
+        if ($user->preferredPlaceId !== null && !isset($places[$user->preferredPlaceId])) {
+            $places[$user->preferredPlaceId] = ($this->getPlaces->nameOf($user->preferredPlaceId) ?? $user->preferredPlaceId) . ' (neaktivní)';
+        }
 
         $formData = UserFormData::fromUser($user);
         $form = $this->createForm(UserFormType::class, $formData, [

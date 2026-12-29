@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Controller;
 
+use CeskaKruta\Web\Exceptions\OrderNotFound;
 use CeskaKruta\Web\Query\GetOrders;
 use CeskaKruta\Web\Query\GetPlaceClosedDays;
 use CeskaKruta\Web\Query\GetPlaces;
@@ -28,7 +29,11 @@ final class ThankYouForOrderController extends AbstractController
         $order = null;
 
         if ($lastOrderId !== null) {
-            $order = $this->getOrders->oneById($lastOrderId);
+            try {
+                $order = $this->getOrders->oneById($lastOrderId);
+            } catch (OrderNotFound) {
+                // Deleted in the admin meanwhile
+            }
         }
 
         // $this->cartStorage->storeLastOrderId(null);

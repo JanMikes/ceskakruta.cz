@@ -472,6 +472,46 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         ));
     }
 
+    /**
+     * The delivery is agreed with the shop, a place switched off for a while must not change it.
+     */
+    public function testDeactivatedDeliveryIsExplainedAndNotReplaced(): void
+    {
+        $this->insertRecurringOrder($this->userId);
+        $this->connection()->update('place', ['active_flag' => 0], ['id' => self::PLACE_OWN_DELIVERY]);
+
+        $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+        $this->assertRedirectsTo('/uzivatel/muj-ucet');
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        $this->assertFlash('warning', 'Váš způsob dodání teď není v provozu');
+
+        $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky');
+        self::assertSame(self::PLACE_OWN_DELIVERY, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
+    }
+
+    public function testDeactivatedShopIsReplacedByTheDeliveryToTheAddress(): void
+    {
+        $this->connection()->update('"user"', ['preferred_place_id' => self::PLACE_SHOP], ['id' => $this->userId]);
+        $this->connection()->update('place', ['active_flag' => 0], ['id' => self::PLACE_SHOP]);
+
+        $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky');
+        self::assertSame(self::PLACE_OWN_DELIVERY, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
+    }
+
+    public function testDeactivatedDeliveryIsNotAssigned(): void
+    {
+        $this->queueCoolBalikAreas();
+        $this->connection()->update('"user"', ['preferred_place_id' => self::PLACE_SHOP], ['id' => $this->userId]);
+        $this->connection()->update('place', ['active_flag' => 0], ['id' => self::PLACE_OWN_DELIVERY]);
+
+        $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+        $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');
+        self::assertSame(self::PLACE_SHOP, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
+    }
+
     public function testAddressWithoutDelivery(): void
     {
         $this->queueCoolBalikAreas();

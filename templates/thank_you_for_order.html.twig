@@ -15,8 +15,8 @@
                     Rekapitulaci jsme Vám poslali na e-mail.
                 </p>
 
-                {% if last_order %}
-                    {% set place = places[last_order.placeId] %}
+                {% set place = last_order ? (places[last_order.placeId] ?? null) : null %}
+                {% if place %}
                     <p class="fs-ms mb-2">
                         {% if place.isDelivery %}
                             {% if place.isOwnDelivery %}

@@ -16,9 +16,30 @@ final class GetPlaces
     ) {
     }
 
-    public function oneById(int $placeId): Place
+    /**
+     * @return null|Place null = unknown or not active
+     */
+    public function oneById(int $placeId): null|Place
     {
-        return $this->all()[$placeId];
+        return $this->all()[$placeId] ?? null;
+    }
+
+    /**
+     * Also of a place that is not active any more, for old orders.
+     */
+    public function nameOf(int $placeId): null|string
+    {
+        $name = $this->connection->fetchOne('SELECT name FROM place WHERE id = :id', ['id' => $placeId]);
+
+        return is_string($name) ? $name : null;
+    }
+
+    /**
+     * Also when the place is not active.
+     */
+    public function isDelivery(int $placeId): bool
+    {
+        return $this->connection->fetchOne('SELECT force_delivery_address FROM place WHERE id = :id', ['id' => $placeId]) === 1;
     }
 
     /**

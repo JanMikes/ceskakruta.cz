@@ -27,6 +27,11 @@ final class FinishOrderController extends AbstractController
     #[Route(path: '/objednat', name: 'finish_order')]
     public function __invoke(#[CurrentUser] null|User $user): Response
     {
+        // What the customer confirmed is not what would be ordered, the recapitulation explains it
+        if ($this->cartService->isChosenPlaceLost() || $this->cartService->areUnavailableItemsRemoved()) {
+            return $this->redirectToRoute('order_recapitulation');
+        }
+
         if ($this->cartService->isOrderReadyToBePlaced() === false) {
             return $this->redirectToRoute('cart');
         }

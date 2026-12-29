@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Controller;
 
 use CeskaKruta\Web\Message\RepeatOrder;
+use CeskaKruta\Web\Services\Cart\CartService;
 use CeskaKruta\Web\Value\User;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -18,6 +19,7 @@ final class RepeatOrderController extends AbstractController
     public function __construct(
         readonly private MessageBusInterface $bus,
         private readonly LoggerInterface $logger,
+        private readonly CartService $cartService,
     ) {
     }
 
@@ -33,6 +35,10 @@ final class RepeatOrderController extends AbstractController
             );
 
             $this->addFlash('success', 'Objednávka byla úspěšně zkopírována do košíku.');
+
+            if ($this->cartService->getPlace() === null) {
+                $this->addFlash('warning', 'Způsob doručení z této objednávky teď nemůžeme použít, vyberte si prosím nový.');
+            }
         } catch (\Exception $e) {
             $this->logger->error('Failed to repeat order', ['exception' => $e, 'orderId' => $orderId, 'userId' => $loggedUser->id]);
 

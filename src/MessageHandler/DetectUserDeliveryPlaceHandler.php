@@ -8,8 +8,7 @@ use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
 use CeskaKruta\Web\Exceptions\UnsupportedDeliveryToPostalCode;
 use CeskaKruta\Web\Message\DetectUserDeliveryPlace;
 use CeskaKruta\Web\Message\EditUserInfo;
-use CeskaKruta\Web\Services\CeskaKrutaDelivery;
-use CeskaKruta\Web\Services\CoolBalikDelivery;
+use CeskaKruta\Web\Services\OfferedPlaces;
 use CeskaKruta\Web\Services\Security\UserProvider;
 use CeskaKruta\Web\Services\UserService;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -20,8 +19,7 @@ readonly final class DetectUserDeliveryPlaceHandler
     public function __construct(
         private UserService $userService,
         private UserProvider $userProvider,
-        private CeskaKrutaDelivery $ceskaKrutaDelivery,
-        private CoolBalikDelivery $coolBalikDelivery,
+        private OfferedPlaces $offeredPlaces,
     ) {
     }
 
@@ -38,13 +36,7 @@ readonly final class DetectUserDeliveryPlaceHandler
             throw new UnsupportedDeliveryToPostalCode();
         }
 
-        $placeId = null;
-
-        if ($this->ceskaKrutaDelivery->canDeliverToPostalCode($user->deliveryZip)) {
-            $placeId = $this->ceskaKrutaDelivery::DELIVERY_PLACE_ID;
-        } elseif ($this->coolBalikDelivery->canDeliverToPostalCode($user->deliveryZip)) {
-            $placeId = $this->coolBalikDelivery::DELIVERY_PLACE_ID;
-        }
+        $placeId = $this->offeredPlaces->deliveryForPostalCode($user->deliveryZip);
 
         if ($placeId === null) {
             throw new UnsupportedDeliveryToPostalCode();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Services;
 
+use CeskaKruta\Web\Exceptions\PlaceNotAvailable;
 use CeskaKruta\Web\Query\GetPlaces;
 use CeskaKruta\Web\Value\Place;
 use DateInterval;
@@ -19,6 +20,9 @@ readonly final class OrderingDeadline
     ) {
     }
 
+    /**
+     * @throws PlaceNotAvailable
+     */
     public function nextOrderDay(int $dayOfWeek, int $placeId): DateTimeImmutable
     {
         $nextDeadline = $this->nextDeadline($dayOfWeek, $placeId);
@@ -36,9 +40,12 @@ readonly final class OrderingDeadline
             ->setTime(0, 0, 0);
     }
 
+    /**
+     * @throws PlaceNotAvailable
+     */
     public function nextDeadline(int $dayOfWeek, int $placeId): DateTimeImmutable
     {
-        $place = $this->getPlaces->oneById($placeId);
+        $place = $this->getPlaces->oneById($placeId) ?? throw new PlaceNotAvailable();
         $allowedDaysBefore = $this->getAllowedDaysBefore($place, $dayOfWeek) ?? 0;
         $allowedTime = $this->getAllowedTime($place, $dayOfWeek);
 
@@ -83,10 +90,12 @@ readonly final class OrderingDeadline
     /**
      * Returns the deadline for the current ordering period (the upcoming pickup).
      * Unlike nextDeadline(), this can return a past datetime if the deadline has already passed.
+     *
+     * @throws PlaceNotAvailable
      */
     public function deadlineForCurrentPeriod(int $dayOfWeek, int $placeId): DateTimeImmutable
     {
-        $place = $this->getPlaces->oneById($placeId);
+        $place = $this->getPlaces->oneById($placeId) ?? throw new PlaceNotAvailable();
         $allowedDaysBefore = $this->getAllowedDaysBefore($place, $dayOfWeek) ?? 0;
         $allowedTime = $this->getAllowedTime($place, $dayOfWeek);
 

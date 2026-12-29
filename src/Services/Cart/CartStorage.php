@@ -22,6 +22,7 @@ final class CartStorage
     private const CUSTOMER_SESSION_NAME = 'customer';
     private const ORDER_ID_SESSION_NAME = 'order_id';
     private const COUPON_SESSION_NAME = 'coupon';
+    private const UNAVAILABLE_REMOVED_SESSION_NAME = 'unavailable_items_removed';
 
     public function __construct(
         private readonly RequestStack $requestStack,
@@ -92,6 +93,7 @@ final class CartStorage
         $session = $this->requestStack->getSession();
 
         $session->remove(self::ITEMS_SESSION_NAME);
+        $session->remove(self::UNAVAILABLE_REMOVED_SESSION_NAME);
     }
 
     public function clear(): void
@@ -99,6 +101,7 @@ final class CartStorage
         $session = $this->requestStack->getSession();
 
         $session->remove(self::ITEMS_SESSION_NAME);
+        $session->remove(self::UNAVAILABLE_REMOVED_SESSION_NAME);
         $session->remove(self::DATE_SESSION_NAME);
         $session->remove(self::LOCKED_WEEK_SESSION_NAME);
         $session->remove(self::COUPON_SESSION_NAME);
@@ -120,6 +123,37 @@ final class CartStorage
                 return;
             }
         }
+    }
+
+    /**
+     * @param list<int> $keys
+     */
+    public function removeUnavailableItems(array $keys): void
+    {
+        if ($keys === []) {
+            return;
+        }
+
+        $session = $this->requestStack->getSession();
+
+        /** @var list<array{product_id: int}> $items */
+        $items = $session->get(self::ITEMS_SESSION_NAME, []);
+
+        $session->set(self::ITEMS_SESSION_NAME, array_values(array_diff_key($items, array_flip($keys))));
+        $session->set(self::UNAVAILABLE_REMOVED_SESSION_NAME, true);
+    }
+
+    /**
+     * Until the customer is told.
+     */
+    public function areUnavailableItemsRemoved(): bool
+    {
+        return $this->requestStack->getSession()->has(self::UNAVAILABLE_REMOVED_SESSION_NAME);
+    }
+
+    public function forgetUnavailableItemsRemoved(): void
+    {
+        $this->requestStack->getSession()->remove(self::UNAVAILABLE_REMOVED_SESSION_NAME);
     }
 
     public function changeItem(int $keyToChange, null|int|float $newQuantity, null|string $note, null|bool $slice, null|bool $pack): void
