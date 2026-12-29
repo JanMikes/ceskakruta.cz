@@ -1,6 +1,6 @@
 @use 'sass:color';
 
-// Administration: Bootstrap 5.2 (shared version with the shop, independent theme), no extra CSS framework.
+// Administration: Bootstrap 5.3 (shared version with the shop, independent theme), no extra CSS framework.
 // Layout: dark sidebar (offcanvas-lg below lg), light content area with cards, responsive "stacked" tables on phones.
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -10,12 +10,16 @@
 
 $primary: #E22228; // brand colour of the shop
 $enable-shadows: false;
+$enable-dark-mode: false;
 $enable-negative-margins: true;
 
 $body-bg: #f4f5f7;
 $body-color: #1d2230;
 $border-color: #e4e6eb;
 $text-muted: #6b7280;
+$body-secondary-color: $text-muted;
+$body-secondary-bg: #e9ecef;
+$body-tertiary-color: #adb5bd;
 $secondary: #6b7280;
 $light: #f3f4f6;
 $success: #16834a;
@@ -37,8 +41,9 @@ $btn-font-weight: 500;
 $btn-padding-x: .875rem;
 $btn-padding-y-sm: .3rem;
 $btn-padding-x-sm: .6rem;
-$input-btn-focus-width: .2rem;
-$input-btn-focus-color-opacity: .2;
+$focus-ring-width: .2rem;
+$focus-ring-opacity: .2;
+$input-group-addon-bg: #e9ecef;
 $input-bg: #fff;
 $input-border-color: #d5d8de;
 $input-placeholder-color: #9aa1ad;
@@ -48,12 +53,26 @@ $form-label-margin-bottom: .35rem;
 $form-text-font-size: .8125rem;
 $form-check-input-width: 1.125em;
 
+// white surfaces on the grey page, Bootstrap 5.3 takes $body-bg
+$card-bg: #fff;
+$dropdown-bg: #fff;
+$list-group-bg: #fff;
+$modal-content-bg: #fff;
+$offcanvas-bg-color: #fff;
+$pagination-bg: #fff;
+$pagination-disabled-bg: #fff;
+$popover-bg: #fff;
+
 $card-border-color: $border-color;
+$card-title-color: $headings-color;
 $card-border-radius: .75rem;
 $card-cap-bg: #fff;
 $card-spacer-y: 1.5rem;
 $card-spacer-x: 1.5rem;
 
+$table-color: var(--bs-body-color);
+$table-bg: transparent;
+$table-border-factor: .1;
 $table-cell-padding-y: .75rem;
 $table-cell-padding-x: .875rem;
 $table-cell-padding-y-sm: .5rem;
@@ -64,13 +83,32 @@ $table-hover-bg-factor: .025;
 
 $pagination-border-color: $border-color;
 $pagination-border-radius: .5rem;
+$pagination-disabled-color: #6c757d;
+$pagination-disabled-border-color: #dee2e6;
+$pagination-hover-bg: #e9ecef;
+$pagination-hover-border-color: #dee2e6;
+
+$dropdown-link-color: #212529;
+$dropdown-link-hover-color: #1e2125;
+$dropdown-link-hover-bg: #e9ecef;
 
 $alert-padding-y: .875rem;
 $alert-border-radius: .625rem;
 
 $offcanvas-horizontal-width: 18rem;
 
+@import 'bootstrap/scss/functions';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/variables-dark';
+@import 'bootstrap/scss/maps';
+@import 'bootstrap-alert-colors';
 @import 'bootstrap/scss/bootstrap';
+
+// Bootstrap 5.3 replaces the focus outline of the browser by a shadow
+.nav-link:focus-visible {
+    outline: revert;
+    box-shadow: none;
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Tokens

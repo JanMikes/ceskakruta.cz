@@ -67,6 +67,12 @@ to remove its override (`npm install` and `npm audit` must then pass without it)
 - `renderkid` → `css-select`, `htmlparser2`: old versions with security advisories, used only to print build errors
   (`pretty-error` of Encore). Remove when `npm audit` is clean without it.
 
+Bootstrap 5.3 has two independent themes, `assets/styles/_variables.scss` (shop, CSS variables `--cz-*`) and
+`assets/styles/admin.scss` (admin, `--bs-*`), both without dark mode. 5.3 takes most colours from CSS variables; the values in
+the themes that only repeat what 5.2 calculated (`$body-secondary-*`, `$table-*`, `$card-title-color`, ...) and
+`_bootstrap-alert-colors.scss` keep the look from before the upgrade. Variables the theme calculates with (`$input-border-width`,
+`$accordion-border-width`) must be numbers, not `var(--…)`.
+
 ## Architecture Overview
 
 ### Directory Structure
