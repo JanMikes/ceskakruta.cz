@@ -31,7 +31,7 @@ readonly final class ResetPasswordHandler
      */
     public function __invoke(ResetPassword $message): void
     {
-        $userId = $this->passwordResetTokenService->getTokenUserId($message->token);
+        $userId = $this->passwordResetTokenService->getUserId($message->tokenHash);
         $email = $this->userService->getEmailById($userId);
 
         $this->userService->changePassword($email, $message->newPlainTextPassword);

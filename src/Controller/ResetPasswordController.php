@@ -34,8 +34,10 @@ final class ResetPasswordController extends AbstractController
             return $this->redirectToRoute('user_my_account');
         }
 
+        $tokenHash = PasswordResetTokenService::hash($token);
+
         try {
-            $email = $this->userService->getEmailById($this->passwordResetTokenService->getTokenUserId($token));
+            $email = $this->userService->getEmailById($this->passwordResetTokenService->getUserId($tokenHash));
         } catch (InvalidResetPasswordToken | UserNotRegistered) {
             $this->addFlash('danger', 'Neplatný odkaz pro obnovu hesla, zkuste prosím obnovit znovu.');
 
@@ -52,7 +54,7 @@ final class ResetPasswordController extends AbstractController
 
             try {
                 $this->bus->dispatch(
-                    new ResetPassword($token, $formData->password),
+                    new ResetPassword($tokenHash, $formData->password),
                 );
 
                 // Redirect to some route, e.g., the homepage
