@@ -7,7 +7,6 @@ namespace CeskaKruta\Web\Tests\Admin\Newsletter;
 use CeskaKruta\Web\Tests\Support\AdminWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mime\Email;
-use Symfony\Component\Routing\RouterInterface;
 
 /**
  * PLAN §2.5 newsletter batch (`SendNewsletterBatch`):
@@ -200,19 +199,15 @@ final class SendNewsletterBatchHandlerTest extends AdminWebTestCase
         self::assertStringNotContainsString('JEN NA WEBU', $html);
         self::assertMatchesRegularExpression('~<img[^>]+src="[^"]*logo[^"]*"~', $html);
 
-        // Unsubscribe link: {DEFAULT_URI}/odhlasit-newsletter/{email}/{md5('unsubscribe'.email.'email')}
-        $router = self::getContainer()->get(RouterInterface::class);
-        $path = $router->generate('unsubscribe_newsletter', [
-            'email' => $subscriberEmail,
-            'hash' => md5('unsubscribe' . $subscriberEmail . 'email'),
-        ]);
-        self::assertSame('/odhlasit-newsletter/jana.novakova@example.test/' . md5('unsubscribe' . $subscriberEmail . 'email'), $path);
+        // Unsubscribe link: {DEFAULT_URI}/odhlasit-newsletter/{email}/{signature}
+        self::assertSame(1, preg_match('~href="https://web\.test(/odhlasit-newsletter/jana\.novakova@example\.test/[0-9a-f]{64})"~', $html, $matches));
+        self::assertStringContainsString('https://web.test' . $matches[1], (string) $email->getTextBody());
 
-        $link = 'https://web.test' . $path;
-        self::assertStringContainsString('href="' . $link . '"', $html);
-
-        // The link really unsubscribes (existing frontend route)
-        $this->client->request('GET', $path);
+        // The link really unsubscribes
+        $crawler = $this->client->request('GET', $matches[1]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $this->fetchInt('SELECT "del_flag" FROM "newsletter" WHERE id = :id', ['id' => $subscriber]));
+        $this->client->submit($crawler->selectButton('Odhlásit odběr')->form());
         self::assertResponseRedirects();
         self::assertSame(1, $this->fetchInt('SELECT "del_flag" FROM "newsletter" WHERE id = :id', ['id' => $subscriber]));
     }

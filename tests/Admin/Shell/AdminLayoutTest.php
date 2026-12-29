@@ -68,7 +68,7 @@ final class AdminLayoutTest extends AdminWebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('nav a[href="/admin/zmena-hesla"]', self::ADMIN_EMAIL);
-        self::assertSelectorTextSame('nav a[href="/admin/logout"]', 'Odhlásit');
+        self::assertSelectorTextSame('nav form[action="/admin/logout"] button', 'Odhlásit');
     }
 
     public function testDashboard(): void

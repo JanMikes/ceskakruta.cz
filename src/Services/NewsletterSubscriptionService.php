@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Services;
 
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 readonly final class NewsletterSubscriptionService
 {
+    // Newsletters sent until the end of 2026 have links with the hash of the old web (32 characters, the current one has 64)
+    private const OLD_LINKS_UNTIL = '2027-12-31';
+
     public function __construct(
         private Connection $connection,
+        private ClockInterface $clock,
+        #[Autowire('%kernel.secret%')]
+        private string $secret,
     ) {
     }
 
@@ -35,17 +43,26 @@ readonly final class NewsletterSubscriptionService
         ]);
     }
 
-    public function isUnsubscribeHashValid(string $email, string $hash): bool
+    /**
+     * Signature of the address in the unsubscribe link, only the owner of the mailbox gets it.
+     */
+    public function unsubscribeHash(string $email): string
     {
-        return md5('unsubscribe' . $email . 'email') === $hash;
+        return hash_hmac('sha256', 'newsletter-unsubscribe ' . $email, $this->secret);
     }
 
-    /**
-     * @return int number of unsubscribed rows, 0 = not subscribed or unsubscribed before
-     */
-    public function unsubscribe(string $email): int
+    public function isUnsubscribeHashValid(string $email, string $hash): bool
     {
-        return (int) $this->connection->update('newsletter', [
+        if (hash_equals($this->unsubscribeHash($email), $hash)) {
+            return true;
+        }
+
+        return $this->clock->now()->format('Y-m-d') <= self::OLD_LINKS_UNTIL && hash_equals(md5('unsubscribe' . $email . 'email'), $hash);
+    }
+
+    public function unsubscribe(string $email): void
+    {
+        $this->connection->update('newsletter', [
             'del_flag' => 1,
         ], [
             'email' => $email,

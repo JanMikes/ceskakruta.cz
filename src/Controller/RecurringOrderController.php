@@ -17,12 +17,13 @@ use CeskaKruta\Web\Query\GetProducts;
 use CeskaKruta\Web\Repository\RecurringOrderRepository;
 use CeskaKruta\Web\Repository\RecurringOrderSkipRepository;
 use CeskaKruta\Web\Services\CeskaKrutaDelivery;
+use CeskaKruta\Web\Services\Security\SentForm;
 use CeskaKruta\Web\Services\WholesaleDelivery;
 use CeskaKruta\Web\Services\CoolBalikDelivery;
 use CeskaKruta\Web\Services\OrderingDeadline;
 use CeskaKruta\Web\Services\RecurringOrderDays;
 use CeskaKruta\Web\Value\Product;
-use CeskaKruta\Web\Value\RecurringOrder\RecurringOrderAmount;
+use CeskaKruta\Web\Value\RecurringOrder\RecurringOrderItemsInput;
 use CeskaKruta\Web\Value\User;
 use CeskaKruta\Web\Value\Week;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -47,6 +48,7 @@ final class RecurringOrderController extends AbstractController
         readonly private OrderingDeadline $orderingDeadline,
         readonly private GetPlaces $getPlaces,
         readonly private RecurringOrderDays $recurringOrderDays,
+        private readonly SentForm $sentForm,
     ) {
     }
 
@@ -116,6 +118,10 @@ final class RecurringOrderController extends AbstractController
         $day = $request->query->get('day');
         $isDayDelivered = $place->deliversOn((int) $day);
 
+        if ($day !== null && $request->isMethod('POST') && !$this->sentForm->isValid($request)) {
+            return $this->redirectToRoute('user_recurring_order', ['day' => $day]);
+        }
+
         if ($day !== null && !$isDayDelivered && $request->isMethod('POST')) {
             $this->addFlash('warning', RecurringOrderDayWithoutDelivery::MESSAGE_FOR_CUSTOMER);
 
@@ -123,19 +129,11 @@ final class RecurringOrderController extends AbstractController
         }
 
         if ($day !== null && $request->isMethod('POST')) {
-            // Handle regular recurring order items
-            /** @var array<int, array{amount: array<string, string>, note: null|string, is_sliced?: bool, is_packed?: bool}> $items */
-            $items = $request->request->all('item');
-
-            // Handle extra items (one-time only)
-            /** @var array<int, array{amount: array<string, string>, note: null|string, is_sliced?: bool, is_packed?: bool}> $extraItems */
-            $extraItems = $request->request->all('extra_item');
-
             try {
                 // Both before saving: they are saved separately, the message must not be about a half of the form
-                foreach ([...$items, ...$extraItems] as $item) {
-                    RecurringOrderAmount::fromForm($item['amount']);
-                }
+                $items = RecurringOrderItemsInput::fromForm($request->request->all('item'));
+                // One-time only
+                $extraItems = RecurringOrderItemsInput::fromForm($request->request->all('extra_item'));
             } catch (InvalidRecurringOrderAmount) {
                 $this->addFlash('danger', InvalidRecurringOrderAmount::MESSAGE_FOR_CUSTOMER);
 

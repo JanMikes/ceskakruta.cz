@@ -9,6 +9,7 @@ use CeskaKruta\Web\Tests\Support\WebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 
 /**
  * Behind the reverse proxy: liveness, trusted hosts and proxies from env, input that PostgreSQL can not store.
@@ -109,6 +110,37 @@ final class HttpEnvironmentTest extends WebTestCase
         self::assertSame('198.51.100.9', $request->getClientIp());
         self::assertFalse($request->isSecure());
         self::assertSame('web.test', $request->getHost());
+    }
+
+    /**
+     * Browsers without the header Sec-Fetch-Site: a form is accepted by the address of its page, which is https outside the proxy.
+     *
+     * @param array<string, string> $headers
+     */
+    #[DataProvider('originsOfForms')]
+    public function testOriginOfAFormBehindTheProxy(array $headers, bool $isAccepted): void
+    {
+        $this->setEnv('TRUSTED_PROXIES', 'PRIVATE_SUBNETS');
+        $client = self::createClient(server: ['HTTP_HOST' => 'web.test', 'REMOTE_ADDR' => '172.18.0.2', 'HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_X_FORWARDED_FOR' => '203.0.113.7']);
+
+        $client->request('POST', '/vyprazdnit-kosik', ['_token' => 'csrf-token'], server: $headers);
+
+        self::assertResponseRedirects();
+        self::assertStringEndsWith('/nakupni-kosik', (string) $client->getResponse()->headers->get('Location'));
+        $session = $client->getRequest()->getSession();
+        self::assertInstanceOf(FlashBagAwareSessionInterface::class, $session);
+        self::assertSame($isAccepted, $session->getFlashBag()->peek('danger') === []);
+    }
+
+    /**
+     * @return \Generator<string, array{array<string, string>, bool}>
+     */
+    public static function originsOfForms(): \Generator
+    {
+        yield 'our page' => [['HTTP_ORIGIN' => 'https://web.test'], true];
+        yield 'our page in the referrer' => [['HTTP_REFERER' => 'https://web.test/nakupni-kosik'], true];
+        yield 'page of another web' => [['HTTP_ORIGIN' => 'https://other.test'], false];
+        yield 'unknown' => [[], false];
     }
 
     #[DataProvider('unstorableRequests')]

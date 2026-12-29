@@ -48,6 +48,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 ],
                 'logout' => [
                     'path' => 'admin_logout',
+                    'enable_csrf' => true,
                     'target' => 'admin_login',
                 ],
             ],
@@ -63,6 +64,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 ],
                 'logout' => [
                     'path' => 'logout',
+                    'enable_csrf' => true,
                     'target' => '/',
                 ],
             ],

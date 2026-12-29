@@ -14,7 +14,13 @@ final class AdminLogoutTest extends AdminWebTestCase
         $this->client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
 
+        // An opened address only shows the button
         $this->client->request('GET', '/admin/logout');
+        $this->assertRedirectsTo('/admin');
+        $crawler = $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+
+        $this->client->submit($crawler->selectButton('Odhlásit')->form());
 
         $this->assertRedirectsTo('/admin/login');
 

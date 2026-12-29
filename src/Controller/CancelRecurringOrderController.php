@@ -8,6 +8,7 @@ use CeskaKruta\Web\Message\CancelRecurringOrder;
 use CeskaKruta\Web\Message\SaveRecurringOrder;
 use CeskaKruta\Web\Query\GetProducts;
 use CeskaKruta\Web\Repository\RecurringOrderRepository;
+use CeskaKruta\Web\Services\Security\SentForm;
 use CeskaKruta\Web\Value\Product;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,13 +22,18 @@ final class CancelRecurringOrderController extends AbstractController
 {
     public function __construct(
         readonly private MessageBusInterface $bus,
+        private readonly SentForm $sentForm,
     )
     {
     }
 
     #[Route(path: '/uzivatel/zrusit-pravidelnou-objednavku/{day}', name: 'user_cancel_recurring_order')]
-    public function __invoke(#[CurrentUser] User $loggedUser, int $day): Response
+    public function __invoke(#[CurrentUser] User $loggedUser, int $day, Request $request): Response
     {
+        if (!$this->sentForm->isValid($request)) {
+            return $this->redirectToRoute('user_recurring_order', ['day' => $day]);
+        }
+
         $this->bus->dispatch(
             new CancelRecurringOrder(userId: $loggedUser->id, dayOfWeek: $day),
         );

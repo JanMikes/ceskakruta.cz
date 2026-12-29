@@ -11,16 +11,17 @@ use Symfony\Component\Validator\Constraints\Regex;
 
 final class DeliveryFormData
 {
+    // Lengths of the street and the city that Pohoda takes
     #[NotBlank]
     #[Regex(
         pattern: '/.*\s\d+.*/',
         message: 'Ulice musí obsahovat číslo popisné.'
     )]
-    #[Length(max: 255)]
+    #[Length(max: 64)]
     public string $street = '';
 
     #[NotBlank]
-    #[Length(max: 255)]
+    #[Length(max: 45)]
     public string $city = '';
 
     #[NotBlank]

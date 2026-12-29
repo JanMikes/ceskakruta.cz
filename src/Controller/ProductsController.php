@@ -51,7 +51,6 @@ final class ProductsController extends AbstractController
 
             $form = $this->createForm(AddToCartFormType::class, $data, [
                 'action' => $this->generateUrl($routeName, ['productId' => $product->id]),
-                'csrf_protection' => false,
             ]);
 
             $forms[$product->id] = $form;

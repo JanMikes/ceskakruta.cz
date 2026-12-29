@@ -31,11 +31,11 @@ final class PickupOrderTest extends ShopWebTestCase
         foreach (['Osobní odběr Rychvald - Prodejna', 'Úterý - ' . $tuesday->format('d.m.Y'), 'Krůtí prsa: 2 kg', '860 Kč', 'Jana Nováková', 'jana@example.test', '+420777123456', 'Zvonit dvakrát'] as $expected) {
             self::assertStringContainsString($expected, $recapitulation);
         }
-        self::assertCount(1, $crawler->filter('a[href="/objednat"]'));
+        self::assertCount(1, $crawler->filter('form[action="/objednat"] button'));
 
         $before = $this->ordersCount();
         $startedAt = date('Y-m-d H:i:s');
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
 
         self::assertSame($before + 1, $this->ordersCount());
@@ -126,23 +126,23 @@ final class PickupOrderTest extends ShopWebTestCase
     public function testCartIsEmptyAfterTheOrderAndItCanNotBeRepeated(): void
     {
         $this->prepareOrder();
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
         $orders = $this->ordersCount();
 
         self::assertSame([], $this->cartLines());
-        $this->client->request('GET', '/objednat');
-        $this->assertRedirectsTo('/nakupni-kosik');
+        $this->finishOrder();
+        $this->assertRedirectsTo('/dekujeme-za-objednavku');
         self::assertSame($orders, $this->ordersCount());
 
         // Contact info and the place stay for the next order, the date does not
         $this->addToCart(self::MEAT, '1');
         $crawler = $this->client->request('GET', '/objednavka/kontaktni-udaje');
         self::assertSame('jana@example.test', $crawler->filter('input[name="order_form[email]"]')->attr('value'));
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/nakupni-kosik');
         $this->chooseDate(self::shopDay(5));
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
         self::assertSame($orders + 1, $this->ordersCount());
     }
@@ -151,10 +151,10 @@ final class PickupOrderTest extends ShopWebTestCase
     {
         $orders = $this->ordersCount();
         $assertRefused = function (string $missing) use ($orders): void {
-            foreach (['/objednavka/rekapitulace', '/objednat'] as $url) {
-                $this->client->request('GET', $url);
-                self::assertSame('/nakupni-kosik', $this->location(), $missing . ' ' . $url);
-            }
+            $this->client->request('GET', '/objednavka/rekapitulace');
+            self::assertSame('/nakupni-kosik', $this->location(), $missing);
+            $this->finishOrder();
+            self::assertSame('/nakupni-kosik', $this->location(), $missing);
             self::assertSame($orders, $this->ordersCount());
         };
 
@@ -167,7 +167,7 @@ final class PickupOrderTest extends ShopWebTestCase
         $assertRefused('no item');
         $this->addToCart(self::MEAT, '1');
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
     }
 
@@ -183,7 +183,7 @@ final class PickupOrderTest extends ShopWebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString($message, self::text($crawler));
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/nakupni-kosik');
     }
 
@@ -232,7 +232,7 @@ final class PickupOrderTest extends ShopWebTestCase
             $this->submitContactInfo(['email' => $email, 'subscribeToNewsletter' => '1']);
             self::assertSame($email === 'jana@example.test' ? [] : ['jana@example.test'], $this->newsletterEmails(), 'Subscribed by the order, not by the form.');
 
-            $this->client->request('GET', '/objednat');
+            $this->finishOrder();
             $this->assertRedirectsTo('/dekujeme-za-objednavku');
         }
 
@@ -243,7 +243,7 @@ final class PickupOrderTest extends ShopWebTestCase
     {
         $this->prepareOrder();
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
 
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
         self::assertSame([], $this->newsletterEmails());
@@ -262,7 +262,7 @@ final class PickupOrderTest extends ShopWebTestCase
                 throw new TransportException('The mail server does not answer');
             }
         });
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->client->enableReboot();
 
         self::assertResponseStatusCodeSame(500);
@@ -271,7 +271,7 @@ final class PickupOrderTest extends ShopWebTestCase
         $crawler = $this->client->request('GET', '/objednavka/kontaktni-udaje');
         self::assertCount(1, $crawler->filter('input[name="order_form[subscribeToNewsletter]"][checked]'));
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
         self::assertSame(['jana@example.test'], $this->newsletterEmails());
     }
@@ -295,7 +295,7 @@ final class PickupOrderTest extends ShopWebTestCase
 
         // The order keeps the submitted e-mail, not the one of the account
         $this->submitContactInfo();
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
 
         $order = $this->lastOrder();
         self::assertSame(self::CUSTOMER_ID, $order['user_id']);
@@ -309,7 +309,7 @@ final class PickupOrderTest extends ShopWebTestCase
         $this->prepareOrder(contactInfo: false);
         $this->submitContactInfo(['note' => '']);
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
 
         self::assertSame('', $this->lastOrder()['note']);
         self::assertStringContainsString('Poznámka: -', self::mailText($this->sentEmails()[1]));
@@ -324,7 +324,7 @@ final class PickupOrderTest extends ShopWebTestCase
 
         $this->client->request('GET', '/objednavka/rekapitulace');
         self::assertResponseIsSuccessful();
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
 
         $order = $this->lastOrder();
         self::assertSame([
@@ -358,7 +358,7 @@ final class PickupOrderTest extends ShopWebTestCase
         $this->connection()->update('"order"', ['coupon_id' => $couponId], ['id' => 1]);
         $orders = $this->ordersCount();
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         self::assertCount(0, $this->sentEmails());
         $this->assertRedirectsTo('/objednavka/rekapitulace');
         $this->client->followRedirect();
@@ -375,7 +375,7 @@ final class PickupOrderTest extends ShopWebTestCase
 
         $this->client->request('GET', '/objednavka/rekapitulace');
         self::assertResponseIsSuccessful();
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
         self::assertSame(['price_total' => 289.0, 'coupon_id' => null], self::only($this->lastOrder(), 'price_total', 'coupon_id'));
     }
@@ -395,11 +395,11 @@ final class PickupOrderTest extends ShopWebTestCase
         $tuesday = self::shopDay(2);
         $this->insertColdCalendar((int) $tuesday->format('Y'), (int) $tuesday->format('W'), 6.5, 8);
         $this->client->request('POST', '/nase-nabidka/kruty-a-krocani?productId=' . self::TURKEY_HALF, [
-            'add_to_cart_form' => ['productId' => (string) self::TURKEY_HALF, 'quantity' => '2', 'week' => $tuesday->format('W'), 'year' => $tuesday->format('Y')],
+            'add_to_cart_form' => ['_token' => 'csrf-token', 'productId' => (string) self::TURKEY_HALF, 'quantity' => '2', 'week' => $tuesday->format('W'), 'year' => $tuesday->format('Y')],
         ]);
         $this->prepareOrder(product: null);
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
 
         // Half: 3.25 - 4 kg, 127 * 3.625 = 460.375 → 460 per piece
         $order = $this->lastOrder();
@@ -427,7 +427,7 @@ final class PickupOrderTest extends ShopWebTestCase
         $this->addToCart($productId, $quantity);
         $this->prepareOrder(product: null);
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
 
         $order = $this->lastOrder();
@@ -463,7 +463,7 @@ final class PickupOrderTest extends ShopWebTestCase
         $this->addToCart(self::HAM, '0.5');
         $this->prepareOrder(product: null);
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
 
         $order = $this->lastOrder();
         $totals = array_column($this->orderItems(self::intValue($order['id'])), 'price_total');

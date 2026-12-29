@@ -96,6 +96,8 @@ the themes that only repeat what 5.2 calculated (`$body-secondary-*`, `$table-*`
 - **Domain Services**: Business logic is encapsulated in service classes
 - **Value Objects**: Complex data structures are represented as immutable value objects
 - **Form Handling**: Dedicated FormData objects for form processing
+- **Buttons that change something** are POST forms with `_action_token.html.twig`, the controller asks `SentForm::isValid()` and redirects
+  to the page when it is not. CSRF tokens of forms are stateless (origin of the request): never `Referrer-Policy: no-referrer`
 
 ### Configuration
 - Standard Symfony configuration in `config/` directory
@@ -133,7 +135,10 @@ docker compose exec web composer run-script phpstan
 - Docker image from `Dockerfile` (target `prod`), FrankenPHP on port 80 behind a reverse proxy that terminates HTTPS.
 - FrankenPHP worker mode stays off: services remember data of a request (`GetProducts`, `CoolBalikDelivery`, …).
 - Health check `GET /-/health-check/liveness`: no database, no session.
-- Sessions are in the table `sessions`, uploads in `/app/public/upload` (volume). Nothing else in the container is kept.
+- Limits of forms are in `config/packages/rate_limiter_*.php`, their state is in the container (a deploy resets it). They count per
+  client address, so `TRUSTED_PROXIES` must be right, otherwise all customers share one limit.
+- `APP_SECRET` signs the unsubscribe links in newsletters: a change breaks the links that were already sent.
+- Sessions are in the table `sessions` (a visitor gets one with the first thing to remember, pages must not need it), uploads in `/app/public/upload` (volume). Nothing else in the container is kept.
 - `TRACKING_ENABLED=1` only in production: Google, Facebook and Seznam scripts report to the real ad accounts.
 - Links in e-mails start with `DEFAULT_URI`. Settings are described in `.env`; without the Boxxi or Pohoda settings
   nothing is sent there.

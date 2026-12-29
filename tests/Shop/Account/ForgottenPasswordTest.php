@@ -34,7 +34,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         $this->assertNewPassword('nove-heslo', self::CUSTOMER_ID);
 
         // The link works once
-        $this->client->request('GET', '/logout');
+        $this->logout();
         $this->assertTokenRefused($token);
 
         $this->login();
@@ -248,7 +248,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         $this->insertToken('cizi', '+1 hour', ['user_id' => 3]);
 
         $this->setNewPassword('druhy', 'nove-heslo');
-        $this->client->request('GET', '/logout');
+        $this->logout();
 
         foreach (['prvni', 'druhy', 'stejny-email'] as $token) {
             $this->assertTokenRefused($token);

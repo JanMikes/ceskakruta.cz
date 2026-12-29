@@ -12,9 +12,13 @@ use Symfony\Component\Validator\Constraints\Sequentially;
 
 final class OrderFormData
 {
+    // Nothing limits the text, only so that it can be read
+    public const int NOTE_LENGTH = 1000;
+
+    // Pohoda takes 64 characters in the name and the street, 45 in the city, 40 in the phone and 98 in the e-mail
     public function __construct(
         #[NotBlank]
-        #[Length(max: 255)]
+        #[Length(max: 64)]
         public string $name = '',
 
         #[NotBlank]
@@ -23,8 +27,7 @@ final class OrderFormData
             // The mailer refuses "jan.@seznam.cz", which the check above (the one of browsers) lets through
             new Email(mode: Email::VALIDATION_MODE_STRICT),
         ])]
-        // Column of the newsletter subscription (the one of the order takes 255)
-        #[Length(max: 200)]
+        #[Length(max: 98)]
         public string $email = '',
 
         #[NotBlank]
@@ -32,10 +35,11 @@ final class OrderFormData
             pattern: '/^\+?\d+(?:\s?\d+)*$/',
             message: 'Telefonní číslo musí mít formát "+420123456789".',
         )]
-        #[Length(max: 255)]
+        #[Length(max: 40)]
         public string $phone = '',
 
         public null|bool $payByCard = null,
+        #[Length(max: self::NOTE_LENGTH)]
         public null|string $note = null,
         public bool $subscribeToNewsletter = false,
     ) {

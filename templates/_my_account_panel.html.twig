@@ -24,10 +24,13 @@
         </li>
 
         <li class="nav-item">
-            <a class="nav-link py-2 px-0 me-4" href="{{ path('logout') }}">
-                <i class="ci-sign-out me-1"></i>
-                Odhlásit se
-            </a>
+            <form method="post" action="{{ path('logout') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                <button type="submit" class="nav-link py-2 px-0 me-4">
+                    <i class="ci-sign-out me-1"></i>
+                    Odhlásit se
+                </button>
+            </form>
         </li>
     </ul>
 </nav>

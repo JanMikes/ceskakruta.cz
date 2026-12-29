@@ -46,7 +46,7 @@ final class UnavailablePlaceTest extends ShopWebTestCase
             $this->client->followRedirect();
             $this->assertFlash('warning', self::CHOOSE_AGAIN);
         }
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/objednavka/rekapitulace');
         self::assertSame($orders, $this->fetchInt('SELECT COUNT(*) FROM "order"'));
 
@@ -120,7 +120,7 @@ final class UnavailablePlaceTest extends ShopWebTestCase
         $orders = $this->fetchInt('SELECT COUNT(*) FROM "order"');
 
         // Not what the customer saw in the recapitulation
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/objednavka/rekapitulace');
         $crawler = $this->client->followRedirect();
         self::assertResponseIsSuccessful();
@@ -131,7 +131,7 @@ final class UnavailablePlaceTest extends ShopWebTestCase
         self::assertSame(['Krůtí prsa'], array_column($this->cartLines(), 'title'));
         self::assertSame('', $this->flashes('warning'));
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
     }
 
@@ -144,7 +144,7 @@ final class UnavailablePlaceTest extends ShopWebTestCase
         $this->connection()->update('product', ['active_flag' => 0], ['id' => self::MEAT]);
         $orders = $this->fetchInt('SELECT COUNT(*) FROM "order"');
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->client->followRedirect();
         $this->assertRedirectsTo('/nakupni-kosik');
         $this->client->followRedirect();
@@ -175,7 +175,7 @@ final class UnavailablePlaceTest extends ShopWebTestCase
         $this->choosePickupPlace();
         $this->chooseDate(self::shopDay(2));
         $this->submitContactInfo();
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->connection()->update('place', ['active_flag' => 0], ['id' => self::PLACE_SHOP]);
 
         $crawler = $this->client->request('GET', '/dekujeme-za-objednavku');

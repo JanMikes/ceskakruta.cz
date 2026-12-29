@@ -120,7 +120,7 @@ abstract class RecurringOrderTestCase extends ShopWebTestCase
     protected function runCron(null|\Closure $onMail = null): RecurringOrdersRun
     {
         self::ensureKernelShutdown();
-        $this->client = self::createClient();
+        $this->client = self::createBrowser();
 
         $this->logs = new TestHandler();
         self::getContainer()->get(LoggerInterface::class)->pushHandler($this->logs);

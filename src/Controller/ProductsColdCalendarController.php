@@ -46,7 +46,6 @@ final class ProductsColdCalendarController extends AbstractController
 
             $form = $this->createForm(AddToCartFormType::class, $data, [
                 'action' => $this->generateUrl('products_cold_calendar', ['productId' => $product->id]),
-                'csrf_protection' => false,
             ]);
 
             $forms[$product->id] = $form;

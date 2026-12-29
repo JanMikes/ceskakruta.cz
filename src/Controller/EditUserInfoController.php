@@ -8,9 +8,11 @@ use CeskaKruta\Web\FormData\UserInfoFormData;
 use CeskaKruta\Web\FormType\UserInfoFormType;
 use CeskaKruta\Web\Message\EditUserInfo;
 use CeskaKruta\Web\Message\LoadBillingInfoFromAres;
+use CeskaKruta\Web\Services\FormLimits;
 use CeskaKruta\Web\Value\User;
 use h4kuna\Ares\Exceptions\IdentificationNumberNotFoundException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -22,6 +24,7 @@ final class EditUserInfoController extends AbstractController
 {
     public function __construct(
         readonly private MessageBusInterface $bus,
+        readonly private FormLimits $formLimits,
     ) {
     }
 
@@ -32,9 +35,13 @@ final class EditUserInfoController extends AbstractController
         $form = $this->createForm(UserInfoFormType::class, $formData);
 
         $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
-            $action = $request->request->get('action', 'save');
+        $action = $request->request->get('action', 'save');
+        $isValid = $form->isSubmitted() && $form->isValid();
+        $refusal = $isValid && $action === 'load_ares' ? $this->formLimits->refusal('ares', $loggedUser->email) : null;
 
+        if ($refusal !== null) {
+            $form->addError(new FormError($refusal));
+        } elseif ($isValid) {
             if ($action === 'load_ares') {
                 try {
                     $this->bus->dispatch(

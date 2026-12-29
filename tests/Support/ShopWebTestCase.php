@@ -48,8 +48,16 @@ abstract class ShopWebTestCase extends WebTestCase
         parent::setUp();
 
         HttpMock::reset();
-        $this->client = self::createClient();
+        $this->client = self::createBrowser();
         self::forgetCoolBalikAreas();
+    }
+
+    /**
+     * With the header that every current browser sends.
+     */
+    protected static function createBrowser(): KernelBrowser
+    {
+        return self::createClient(server: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
     }
 
     protected function tearDown(): void
@@ -80,6 +88,27 @@ abstract class ShopWebTestCase extends WebTestCase
             '_username' => $email,
             '_password' => $password,
         ]);
+    }
+
+    /**
+     * What a button of a page sends.
+     *
+     * @param array<string, mixed> $fields
+     */
+    protected function post(string $url, array $fields = []): Crawler
+    {
+        return $this->client->request('POST', $url, $fields + ['_token' => 'csrf-token']);
+    }
+
+    protected function logout(): void
+    {
+        $this->post('/logout', ['_csrf_token' => 'csrf-token']);
+        $this->assertRedirectsTo('/');
+    }
+
+    protected function finishOrder(): void
+    {
+        $this->post('/objednat');
     }
 
     protected function assertLoggedInAs(string $email): void
@@ -146,7 +175,7 @@ abstract class ShopWebTestCase extends WebTestCase
     protected function addToCart(int $productId, string $quantity = '1', array $fields = []): void
     {
         $this->client->request('POST', '/nase-nabidka?productId=' . $productId, [
-            'add_to_cart_form' => ['productId' => (string) $productId, 'quantity' => $quantity] + $fields,
+            'add_to_cart_form' => ['productId' => (string) $productId, 'quantity' => $quantity] + $fields + ['_token' => 'csrf-token'],
         ]);
         $this->assertRedirectsTo('/nase-nabidka');
     }

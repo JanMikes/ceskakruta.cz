@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Shop\Newsletter;
 
+use CeskaKruta\Web\Services\NewsletterSubscriptionService;
 use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
 
 /**
@@ -12,6 +13,7 @@ use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
 final class NewsletterSubscriptionTest extends ShopWebTestCase
 {
     private const EMAIL = 'odberatel@newsletter.test';
+    private const UNSUBSCRIBED = 'Hotovo, na tuto adresu už novinky posílat nebudeme.';
 
     public function testSubscribes(): void
     {
@@ -40,7 +42,7 @@ final class NewsletterSubscriptionTest extends ShopWebTestCase
     {
         $count = $this->fetchInt('SELECT COUNT(*) FROM newsletter');
 
-        $this->client->request('POST', '/odber-aktualit', ['subscribe_newsletter_form' => ['email' => 'neplatny', 'agreement' => '1']]);
+        $this->client->request('POST', '/odber-aktualit', ['subscribe_newsletter_form' => ['email' => 'neplatny', 'agreement' => '1', '_token' => 'csrf-token']]);
         $this->assertRedirectsTo('/');
         $this->client->request('GET', '/odber-aktualit');
         $this->assertRedirectsTo('/');
@@ -55,7 +57,7 @@ final class NewsletterSubscriptionTest extends ShopWebTestCase
         $this->subscribe(self::EMAIL);
 
         $this->unsubscribe(self::EMAIL);
-        $this->assertFlash('success', 'Byli jste úspěšně odhlášeni z odběru novinek!');
+        $this->assertFlash('success', self::UNSUBSCRIBED);
         self::assertSame([[self::EMAIL, 1]], $this->subscriptions());
 
         // A new row is added, the old one stays
@@ -64,25 +66,38 @@ final class NewsletterSubscriptionTest extends ShopWebTestCase
         self::assertSame([[self::EMAIL, 1], [self::EMAIL, 0]], $this->subscriptions());
     }
 
-    /**
-     * The message follows the number of rows that the UPDATE matched, so rows already unsubscribed must not match.
-     */
-    public function testSecondUnsubscribeSaysTheEmailIsNotThere(): void
+    public function testAnswerIsTheSameForAnAddressThatIsNotSubscribed(): void
     {
         $this->subscribe(self::EMAIL);
-        $this->unsubscribe(self::EMAIL);
 
-        $this->unsubscribe(self::EMAIL);
-
-        $this->assertFlash('info', 'Váš e-mail se již v naší databázi nenachází!');
-        self::assertSame('', $this->flashes('success'));
+        foreach ([self::EMAIL, self::EMAIL, 'neznamy@newsletter.test'] as $email) {
+            $this->unsubscribe($email);
+            $this->assertFlash('success', self::UNSUBSCRIBED);
+            self::assertSame('', $this->flashes('info') . $this->flashes('warning'));
+        }
     }
 
-    public function testUnknownEmail(): void
+    /**
+     * Newsletters sent by the old web.
+     */
+    public function testOldLinksWorkUntilTheEndOf2027(): void
     {
-        $this->unsubscribe('neznamy@newsletter.test');
+        $url = sprintf('/odhlasit-newsletter/%s/%s', self::EMAIL, md5('unsubscribe' . self::EMAIL . 'email'));
+        $this->subscribe(self::EMAIL);
 
-        $this->assertFlash('info', 'Váš e-mail se již v naší databázi nenachází!');
+        $this->freezeTime('2028-01-01 00:00:00');
+        foreach (['GET', 'POST'] as $method) {
+            $this->client->request($method, $url);
+            $this->assertRedirectsTo('/');
+            $this->client->followRedirect();
+            $this->assertFlash('danger', 'odkaz pro odhlášení z odběru novinek není platný');
+        }
+        self::assertSame([[self::EMAIL, 0]], $this->subscriptions());
+
+        $this->freezeTime('2027-12-31 23:00:00');
+        $this->client->submit($this->client->request('GET', $url)->selectButton('Odhlásit odběr')->form());
+        $this->assertRedirectsTo('/');
+        self::assertSame([[self::EMAIL, 1]], $this->subscriptions());
     }
 
     /**
@@ -94,13 +109,13 @@ final class NewsletterSubscriptionTest extends ShopWebTestCase
         $this->insert('newsletter', ['email' => self::EMAIL]);
         $this->insert('newsletter', ['email' => 'ODBERATEL@newsletter.test']);
 
-        $this->client->request('GET', sprintf('/odhlasit-newsletter/%s/%s', 'Odberatel@newsletter.test', md5('unsubscribe' . self::EMAIL . 'email')));
+        $this->client->request('GET', sprintf('/odhlasit-newsletter/%s/%s', 'Odberatel@newsletter.test', $this->hash(self::EMAIL)));
         $this->client->followRedirect();
-        $this->assertFlash('danger', 'byl zadán chybný odkaz');
+        $this->assertFlash('danger', 'odkaz pro odhlášení z odběru novinek není platný');
         self::assertSame([[self::EMAIL, 0], ['ODBERATEL@newsletter.test', 0]], $this->subscriptions());
 
         $this->unsubscribe('Odberatel@newsletter.test');
-        $this->assertFlash('success', 'Byli jste úspěšně odhlášeni');
+        $this->assertFlash('success', self::UNSUBSCRIBED);
         self::assertSame([[self::EMAIL, 1], ['ODBERATEL@newsletter.test', 1]], $this->subscriptions());
     }
 
@@ -134,10 +149,18 @@ final class NewsletterSubscriptionTest extends ShopWebTestCase
 
     private function unsubscribe(string $email): void
     {
-        $this->client->request('GET', sprintf('/odhlasit-newsletter/%s/%s', $email, md5('unsubscribe' . $email . 'email')));
+        $crawler = $this->client->request('GET', sprintf('/odhlasit-newsletter/%s/%s', $email, $this->hash($email)));
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($email, self::text($crawler->filter('section.content-section')));
 
+        $this->client->submit($crawler->selectButton('Odhlásit odběr')->form());
         $this->assertRedirectsTo('/');
         $this->client->followRedirect();
+    }
+
+    private function hash(string $email): string
+    {
+        return self::getContainer()->get(NewsletterSubscriptionService::class)->unsubscribeHash($email);
     }
 
     /**

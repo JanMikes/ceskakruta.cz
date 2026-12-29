@@ -12,7 +12,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('framework', [
         'secret' => '%env(APP_SECRET)%',
         'http_method_override' => false,
-        'csrf_protection' => true,
+        // Checked by the origin of the request (Sec-Fetch-Site, Origin or Referer), so a form does not need a session
+        'csrf_protection' => ['stateless_token_ids' => ['submit', 'logout', 'authenticate']],
+        'form' => ['csrf_protection' => ['token_id' => 'submit', 'field_attr' => []]],
         'session' => [
             'cookie_secure' => 'auto',
             'cookie_samesite' => 'lax',

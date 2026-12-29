@@ -129,16 +129,16 @@ final class RegistrationTest extends ShopWebTestCase
     {
         $users = $this->usersCount();
 
-        $this->register('dlouhe-jmeno@account.test', 'heslo-123', name: str_repeat('ž', 101));
+        $this->register('dlouhe-jmeno@account.test', 'heslo-123', name: str_repeat('ž', 65));
         self::assertResponseStatusCodeSame(422);
 
-        $this->register(str_repeat('a', 60) . '@' . str_repeat('b', 45) . '.test', 'heslo-123');
+        $this->register(str_repeat('a', 60) . '@' . str_repeat('b', 33) . '.test', 'heslo-123');
         self::assertResponseStatusCodeSame(422);
 
         self::assertSame($users, $this->usersCount());
 
-        $this->register('dlouhe-jmeno@account.test', 'heslo-123', name: str_repeat('ž', 100));
-        self::assertSame(str_repeat('ž', 100), $this->fetchRow('user', $this->lastInsertedId('user'))['name']);
+        $this->register('dlouhe-jmeno@account.test', 'heslo-123', name: str_repeat('ž', 64));
+        self::assertSame(str_repeat('ž', 64), $this->fetchRow('user', $this->lastInsertedId('user'))['name']);
     }
 
     /**

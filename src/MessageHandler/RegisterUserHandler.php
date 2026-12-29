@@ -7,6 +7,7 @@ namespace CeskaKruta\Web\MessageHandler;
 use CeskaKruta\Web\Exceptions\UserAlreadyRegistered;
 use CeskaKruta\Web\Exceptions\UserNotRegistered;
 use CeskaKruta\Web\Message\RegisterUser;
+use CeskaKruta\Web\Services\AdvisoryLock;
 use CeskaKruta\Web\Services\Security\SignIn;
 use CeskaKruta\Web\Services\Security\UserProvider;
 use CeskaKruta\Web\Services\UserService;
@@ -22,6 +23,7 @@ readonly final class RegisterUserHandler
         private UserService $userService,
         private SignIn $signIn,
         private MailerInterface $mailer,
+        private AdvisoryLock $lock,
     ) {
     }
 
@@ -30,6 +32,9 @@ readonly final class RegisterUserHandler
      */
     public function __invoke(RegisterUser $message): void
     {
+        // The column is not unique: two registrations at the same time would both find the e-mail free
+        $this->lock->acquireForTransaction('registration ' . mb_strtolower($message->email));
+
         try {
             $this->userProvider->loadUserByIdentifier($message->email);
 
