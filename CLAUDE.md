@@ -34,7 +34,7 @@ docker compose exec web bin/console doctrine:migrations:migrate
 
 ### Database Schema Changes
 Every schema change is a Doctrine migration in `migrations/`. The web container runs new migrations at start
-(`.docker/on-startup.sh`), locally, on staging and in production; a failed migration means that the container does not start.
+(`.docker/on-startup.sh`), locally and in production; a failed migration means that the container does not start.
 - Most tables have no entity: write the SQL by hand (`doctrine:migrations:generate`). `doctrine:migrations:diff` sees only the
   tables of the ORM entities (`schema_filter` in `config/packages/doctrine.php`).
 - One statement per `addSql()`, PostgreSQL refuses more of them in a prepared statement.

@@ -3,7 +3,7 @@ name: Tests
 on:
     push:
     pull_request:
-    workflow_call: # required job of staging.yml
+    workflow_call: # required job of production.yml
 
 jobs:
   phpstan:

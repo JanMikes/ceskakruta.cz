@@ -1,19 +1,19 @@
-# Staging (https://ceskakruta.thedevs.cz, behind a password): tests, then image and deploy to lily.
-# Production is not touched: release.yml starts only after the workflow "Tests" ran on main.
+# Production (https://ceskakruta.cz): tests, then image and deploy to lily (repo lily.srv, apps/ceskakruta).
+# Replaces release.yml, which uploaded the app to the old hosting by FTP. Its FTP_* secrets are not used by any workflow here.
 
-name: Staging
+name: Production
 
 on:
     push:
         branches:
-            - lily-migration
+            - main
 
 permissions:
     contents: read
     packages: write
 
 concurrency:
-    group: staging
+    group: production
     cancel-in-progress: false
 
 jobs:
@@ -24,9 +24,9 @@ jobs:
         needs: tests
         uses: TheDevs-cz/ci/.github/workflows/_ship.yml@v1
         secrets:
-            DEPLOY_WEBHOOK_SECRET: ${{ secrets.DEPLOY_WEBHOOK_SECRET_STAGING }}
+            DEPLOY_WEBHOOK_SECRET: ${{ secrets.DEPLOY_WEBHOOK_SECRET }}
         with:
-            app: ceskakruta-staging
+            app: ceskakruta
             image: ghcr.io/janmikes/ceskakruta.cz
             deploy_host: lily.srv.thedevs.cz
             target: prod
