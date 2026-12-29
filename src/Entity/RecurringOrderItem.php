@@ -39,7 +39,7 @@ class RecurringOrderItem
         #[Column(options: ['default' => false])]
         public bool $isSliced,
 
-        #[Column(options: ['default' => false])]
+        #[Column]
         public bool $isPacked,
 
         #[Column]

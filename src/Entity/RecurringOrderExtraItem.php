@@ -9,12 +9,14 @@ use CeskaKruta\Web\Value\PackageAmount;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
+use Doctrine\ORM\Mapping\Index;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 
 #[Entity]
+#[Index(name: 'idx_recurring_order_extra_order', columns: ['order_id'])]
 class RecurringOrderExtraItem
 {
     public function __construct(
