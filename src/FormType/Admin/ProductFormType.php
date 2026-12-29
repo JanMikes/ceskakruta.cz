@@ -27,6 +27,7 @@ final class ProductFormType extends AbstractType
                 'label' => 'Typ produktu',
                 'choices' => ['Maso' => 1, 'Výrobky' => 2],
                 'placeholder' => '- Vyberte typ -',
+                'placeholder_attr' => [], // not hidden (Symfony default since 8.1)
                 'invalid_message' => 'Vyberte typ produktu.',
             ])
             ->add('unit', ChoiceType::class, [

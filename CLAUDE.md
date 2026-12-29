@@ -4,8 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-CeskaKruta.cz is a Symfony 7.4 e-commerce application for selling turkey meat products. It uses:
-- **Backend**: PHP 8.5 on FrankenPHP, Symfony 7.4, PostgreSQL 19 (Doctrine DBAL with plain SQL, ORM only for recurring orders)
+CeskaKruta.cz is a Symfony 8.2 e-commerce application for selling turkey meat products. It uses:
+- **Backend**: PHP 8.5 on FrankenPHP, Symfony 8.2, PostgreSQL 19 (Doctrine DBAL with plain SQL, ORM only for recurring orders)
 - **Frontend**: Symfony UX (Stimulus, Turbo), Bootstrap 5, Webpack Encore
 - **Architecture**: Domain-driven design with CQRS pattern (Commands/Queries, Message handlers)
 

@@ -21,6 +21,7 @@ public/build/
 public/bundles/
 public/upload/
 config/reference.php
+config/schema.json
 docs/
 tools/
 *.md

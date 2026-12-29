@@ -27,6 +27,7 @@ final class CalendarColdFormType extends AbstractType
             'property_path' => 'productTpId',
             'choices' => $options['product_types'],
             'placeholder' => '-- Vyberte --',
+            'placeholder_attr' => [], // not hidden (Symfony default since 8.1)
         ]);
 
         self::addWeekFields($builder);

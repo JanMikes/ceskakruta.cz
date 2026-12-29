@@ -132,13 +132,13 @@ final class SendNewsletterBatchHandlerTest extends AdminWebTestCase
             $this->sorted(array_keys($pending)),
             $this->sorted(array_merge($result['sent'], $result2['sent'])),
         );
-        self::assertEmailCount(2);
+        self::assertEmailCount(12); // of all runs
 
         // Run 3: nothing left
         $result3 = $this->runNewsletterCron();
 
         self::assertSame([], $result3['sent']);
-        self::assertEmailCount(0);
+        self::assertEmailCount(12);
 
         // Inactive / deleted queue rows are never sent
         self::assertSame(0, $this->fetchInt('SELECT "is_sent_flag" FROM "actuality_newsletter" WHERE id = :id', ['id' => $inactive]));

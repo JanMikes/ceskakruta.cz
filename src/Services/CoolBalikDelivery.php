@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Services;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -14,6 +15,7 @@ final class CoolBalikDelivery
     public const DELIVERY_PLACE_ID = 21;
 
     public function __construct(
+        #[Target('coolbalik.client')]
         readonly private HttpClientInterface $coolbalikClient,
         readonly private CacheInterface $cache,
         #[Autowire(env: 'COOLBALIK_TOKEN')]

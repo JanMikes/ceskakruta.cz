@@ -161,8 +161,9 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
 
         $this->freezeTime(self::AFTER_DEADLINE);
         self::assertSame([$id], $this->trigger());
+        self::assertCount(2, $this->sentEmails());
         self::assertSame([], $this->trigger());
-        self::assertCount(0, $this->sentEmails());
+        self::assertCount(2, $this->sentEmails(), 'No other e-mail (e-mails of all requests of the test are counted).');
         $this->freezeTime('2041-03-11 11:00:00');
         self::assertSame([], $this->trigger());
         self::assertCount(1, $this->ordersOfUser($userId));

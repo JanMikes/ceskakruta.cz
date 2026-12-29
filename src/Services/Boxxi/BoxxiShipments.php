@@ -7,6 +7,7 @@ namespace CeskaKruta\Web\Services\Boxxi;
 use CeskaKruta\Web\Exceptions\BoxxiRequestFailed;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -19,6 +20,7 @@ readonly final class BoxxiShipments
     public const CANCEL_REASON = 'Zrušeno v administraci ceskakruta.cz';
 
     public function __construct(
+        #[Target('coolbalik.client')]
         private HttpClientInterface $coolbalikClient,
         private LoggerInterface $logger,
         #[Autowire(env: 'COOLBALIK_TOKEN')]

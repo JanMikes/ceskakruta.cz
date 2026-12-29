@@ -39,11 +39,6 @@ readonly final class User implements UserInterface, PasswordAuthenticatedUserInt
         return $this->roles;
     }
 
-    #[\Deprecated]
-    public function eraseCredentials(): void
-    {
-    }
-
     public function getUserIdentifier(): string
     {
         // Must match what UserProvider::loadUserByIdentifier() looks up (remember-me reloads the user by it)

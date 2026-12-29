@@ -31,6 +31,7 @@ final class OrderEditFormType extends AbstractType
                 'property_path' => 'placeId',
                 'choices' => $options['places'],
                 'placeholder' => '– vyberte místo –',
+                'placeholder_attr' => [], // not hidden (Symfony default since 8.1)
             ])
             ->add('date', DateType::class, ['label' => 'Datum vyzvednutí / doručení', 'widget' => 'single_text', 'input' => 'datetime_immutable'])
             ->add('name', TextType::class, ['label' => 'Jméno a příjmení', 'empty_data' => ''])

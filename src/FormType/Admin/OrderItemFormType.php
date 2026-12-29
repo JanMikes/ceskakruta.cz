@@ -37,6 +37,7 @@ final class OrderItemFormType extends AbstractType
                 'property_path' => 'productId',
                 'choices' => $options['products'],
                 'placeholder' => '– vyberte produkt –',
+                'placeholder_attr' => [], // not hidden (Symfony default since 8.1)
                 'attr' => ['data-admin--order-items-target' => 'product', 'data-action' => 'admin--order-items#productChanged'],
             ])
             ->add('amount', NumberType::class, ['required' => true] + $number('Množství', 'amount'))
