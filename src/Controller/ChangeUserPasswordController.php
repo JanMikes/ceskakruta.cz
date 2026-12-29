@@ -32,6 +32,7 @@ final class ChangeUserPasswordController extends AbstractController
     {
         $formData = new ChangePasswordFormData();
         $form = $this->createForm(ChangePasswordFormType::class, $formData, [
+            'ask_current_password' => true,
             'min_length' => $this->userService->minPasswordLength($loggedUser->email),
         ]);
 

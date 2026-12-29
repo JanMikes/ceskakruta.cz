@@ -7,10 +7,10 @@ namespace CeskaKruta\Web\Controller\Admin;
 use CeskaKruta\Web\FormData\Admin\ChangePasswordFormData;
 use CeskaKruta\Web\FormType\Admin\ChangePasswordFormType;
 use CeskaKruta\Web\Message\Admin\ChangeAdminPassword;
+use CeskaKruta\Web\Services\Security\SignIn;
 use CeskaKruta\Web\Services\Security\UserProvider;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -22,7 +22,7 @@ final class AdminChangePasswordController extends AbstractController
     public function __construct(
         readonly private MessageBusInterface $bus,
         readonly private UserProvider $userProvider,
-        readonly private Security $security,
+        readonly private SignIn $signIn,
     ) {
     }
 
@@ -39,7 +39,7 @@ final class AdminChangePasswordController extends AbstractController
             );
 
             // The session token holds the old password hash, without a fresh login the admin would be logged out
-            $this->security->login($this->userProvider->loadUserByIdentifier($loggedUser->email), 'form_login', 'admin');
+            ($this->signIn)($this->userProvider->loadUserByIdentifier($loggedUser->email), 'admin');
 
             $this->addFlash('success', 'Heslo bylo úspěšně změněno!');
 

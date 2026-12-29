@@ -74,6 +74,14 @@ final class LoginTest extends ShopWebTestCase
         $this->assertNotLoggedIn();
     }
 
+    public function testFormNeedsItsToken(): void
+    {
+        $this->client->request('POST', '/prihlaseni', ['_username' => self::CUSTOMER_EMAIL, '_password' => self::CUSTOMER_PASSWORD]);
+
+        $this->assertRedirectsTo('/prihlaseni');
+        $this->assertNotLoggedIn();
+    }
+
     #[DataProvider('unusableAccounts')]
     public function testInactiveOrDeletedAccountCanNotLogIn(int $active, int $deleted): void
     {

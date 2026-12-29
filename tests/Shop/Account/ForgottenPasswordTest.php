@@ -168,6 +168,18 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         self::assertStringNotContainsString($token, $page->html());
     }
 
+    public function testSessionHasANewIdAfterTheReset(): void
+    {
+        $this->insertToken('platny', '+1 hour');
+        $this->client->request('GET', '/obnoveni-hesla/platny');
+        $before = $this->sessionId();
+
+        $this->setNewPassword('platny', 'nove-heslo');
+
+        self::assertNotSame($before, $this->sessionId());
+        $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
+    }
+
     public function testFormWithoutALinkIsRefused(): void
     {
         $this->client->request('GET', '/obnoveni-hesla');

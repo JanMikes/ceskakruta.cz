@@ -38,6 +38,18 @@ final class RegistrationTest extends ShopWebTestCase
         $this->assertLoggedInAs('Nova.Zakaznice@account.test');
     }
 
+    public function testSessionHasANewIdAndKeepsTheCart(): void
+    {
+        $this->addToCart(self::MEAT);
+        $before = $this->sessionId();
+
+        $this->register('kosik@account.test', 'heslo-123');
+
+        self::assertNotSame($before, $this->sessionId());
+        self::assertCount(1, $this->cartLines());
+        $this->assertLoggedInAs('kosik@account.test');
+    }
+
     public function testNameAndPhoneAreOptional(): void
     {
         $this->register('bezejmenna@account.test', 'heslo-123');

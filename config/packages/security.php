@@ -59,6 +59,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                     'login_path' => 'login',
                     'check_path' => 'login',
                     'default_target_path' => '/uzivatel/muj-ucet',
+                    'enable_csrf' => true,
                 ],
                 'logout' => [
                     'path' => 'logout',

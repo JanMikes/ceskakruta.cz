@@ -112,7 +112,10 @@ final class PasswordUpgradeTest extends WebTestCase
         $this->client->getCookieJar()->clear();
         $this->signIn(self::SHOP);
         $crawler = $this->client->request('GET', '/uzivatel/zmena-hesla');
-        $this->client->submit($crawler->filter('form[name="change_password_form"]')->form(), ['change_password_form[password]' => $newPassword]);
+        $this->client->submit($crawler->filter('form[name="change_password_form"]')->form(), [
+            'change_password_form[current_password]' => 'customer-password',
+            'change_password_form[password]' => $newPassword,
+        ]);
         self::assertResponseRedirects('/uzivatel/muj-ucet');
         $this->assertSignedIn(self::SHOP);
 

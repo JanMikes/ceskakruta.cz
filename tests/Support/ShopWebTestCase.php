@@ -95,6 +95,14 @@ abstract class ShopWebTestCase extends WebTestCase
         $this->assertRedirectsTo('/prihlaseni');
     }
 
+    protected function sessionId(): string
+    {
+        $cookie = $this->client->getCookieJar()->get('MOCKSESSID');
+        self::assertNotNull($cookie, 'No session.');
+
+        return $cookie->getValue();
+    }
+
     protected function assertRedirectsTo(string $path): void
     {
         self::assertResponseRedirects();
