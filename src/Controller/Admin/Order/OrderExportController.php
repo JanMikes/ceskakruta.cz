@@ -36,11 +36,11 @@ final class OrderExportController extends AbstractController
             fputcsv($csv, [
                 $order->id,
                 $order->insertedAt->format('d.m.Y H:i'),
-                sprintf('%s, %s, %s %s', $order->name, $order->deliveryStreet, $order->deliveryCity, $order->deliveryPostalCode),
+                $this->text(sprintf('%s, %s, %s %s', $order->name, $order->deliveryStreet, $order->deliveryCity, $order->deliveryPostalCode)),
                 (string) $record->priceTotal,
-                $order->place->name,
+                $this->text($order->place->name),
                 $order->date->format('d.m.Y'),
-                $order->note,
+                $this->text((string) $order->note),
             ], ',', '"', '\\');
         }
 
@@ -52,5 +52,14 @@ final class OrderExportController extends AbstractController
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, 'ceska-kruta-objednavky.csv'),
         ]);
+    }
+
+    /**
+     * Excel takes a cell with one of these characters at the beginning as a formula, an apostrophe makes it a text. Also after
+     * a semicolon and on a new line: the Czech Excel splits the cells there when the file is opened by a double click.
+     */
+    private function text(string $value): string
+    {
+        return (string) preg_replace('/(^|[;\r\n])(?=[=+\-@\t\r])/', "$1'", $value);
     }
 }

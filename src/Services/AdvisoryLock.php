@@ -25,6 +25,14 @@ readonly final class AdvisoryLock
         return $this->connection->fetchOne('SELECT pg_try_advisory_lock(:key)', ['key' => crc32($name)], ['key' => ParameterType::INTEGER]) === true;
     }
 
+    /**
+     * Waits for the others and holds the lock until the transaction ends.
+     */
+    public function acquireForTransaction(string $name): void
+    {
+        $this->connection->fetchOne('SELECT pg_advisory_xact_lock(:key)', ['key' => crc32($name)], ['key' => ParameterType::INTEGER]);
+    }
+
     public function release(string $name): void
     {
         $this->connection->fetchOne('SELECT pg_advisory_unlock(:key)', ['key' => crc32($name)], ['key' => ParameterType::INTEGER]);

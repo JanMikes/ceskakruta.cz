@@ -364,6 +364,12 @@ readonly final class CartService
             return false;
         }
 
+        $today = (new DateTimeImmutable())->setTime(0, 0, 0);
+
+        if ($date < $today) {
+            return false;
+        }
+
         $lockedWeek = $this->getLockedWeek();
 
         // Date is not available if cart contains cold turkey products and the weights does not match for locked and target week
@@ -387,7 +393,6 @@ readonly final class CartService
             }
         }
 
-        $today = (new DateTimeImmutable())->setTime(0, 0, 0);
         $weekDay = (int) $date->format('w'); // 0 = neděle, 1 = pondělí, ..., 6 = sobota
         $weekDay = $weekDay === 0 ? 7 : $weekDay; // Převedeme neděli na 7
 

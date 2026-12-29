@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Admin\Order;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 /**
  * CSV export `/admin/objednavky/export.csv` (old `OrderPresenter::actionExport`, League CSV defaults: `,` + `"`).
  * Extra (decided, PLAN §2.17): respects the list filter, always all pages.
@@ -39,6 +41,44 @@ final class OrderExportTest extends OrderAdminTestCase
         self::assertSame('Zvonit u "Černých" & nechat u dveří', $byId[5905][6], 'Quotes in the note must survive CSV quoting.');
         self::assertStringStartsWith('Jana Nováková, ', (string) $byId[5901][2]);
         self::assertSame('Rychvald - Prodejna', $byId[5901][4]);
+    }
+
+    /**
+     * @param array<int, null|string> $expected columns 2 = customer, 6 = note
+     */
+    #[DataProvider('texts')]
+    public function testTextsAreNotFormulas(string $name, string $note, array $expected): void
+    {
+        $this->connection()->update('"order"', ['name' => $name, 'note' => $note], ['id' => 5902]);
+
+        $this->client->request('GET', '/admin/objednavky/export.csv');
+
+        $row = $this->rowsById($this->csvRows($this->client->getInternalResponse()->getContent()))[5902];
+        self::assertSame($expected, [$row[2], $row[6]]);
+        self::assertSame('1728', $row[3]);
+    }
+
+    public function testNewLineOfATextIsNotAFormula(): void
+    {
+        $this->connection()->update('"order"', ['note' => "krájet\n=1+1"], ['id' => 5902]);
+
+        $this->client->request('GET', '/admin/objednavky/export.csv');
+
+        self::assertStringContainsString("\"krájet\n'=1+1\"", $this->client->getInternalResponse()->getContent());
+    }
+
+    /**
+     * @return \Generator<string, array{string, string, array{string, string}}>
+     */
+    public static function texts(): \Generator
+    {
+        $address = ', Hlavní 12, Přerov 75002';
+
+        yield 'equals sign' => ['=1+1', '=1+1', ["'=1+1" . $address, "'=1+1"]];
+        yield 'other signs' => ['+420 Petr', '- bez kosti', ["'+420 Petr" . $address, "'- bez kosti"]];
+        yield 'at sign and tab' => ['@petr', "\t=1+1", ["'@petr" . $address, "'\t=1+1"]];
+        yield 'after a semicolon' => ['Petr;=1+1', 'krájet;-1', ["Petr;'=1+1" . $address, "krájet;'-1"]];
+        yield 'common text' => ['Petr Svoboda-Malý', 'volat + po 16. hodině; v sobotu ne', ['Petr Svoboda-Malý' . $address, 'volat + po 16. hodině; v sobotu ne']];
     }
 
     public function testExportRespectsFilter(): void

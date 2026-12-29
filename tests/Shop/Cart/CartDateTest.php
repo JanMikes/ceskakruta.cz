@@ -96,17 +96,28 @@ final class CartDateTest extends ShopWebTestCase
         $this->chooseDate(new \DateTimeImmutable('+2 days'));
     }
 
-    /**
-     * SUSPECTED BUG: CartService::isDateAvailable() compares the absolute difference in days, so a date in the past
-     * passes (the calendar does not offer it, but the URL accepts it).
-     */
-    public function testDateInThePastIsAccepted(): void
+    public function testDateInThePastIsRefused(): void
     {
+        $this->addToCart(self::MEAT, '1');
         $this->choosePickupPlace();
 
-        $this->chooseDate(new \DateTimeImmutable('2020-01-07'));
+        // Tuesdays, the shop is open and orders are taken one day before
+        foreach (['2024-06-18', (new \DateTimeImmutable('last tuesday'))->format('Y-m-d')] as $date) {
+            $this->client->request('GET', '/objednavka/vybrat-datum/' . $date);
+            $this->assertRedirectsTo('/objednavka/datum-objednavky');
+        }
 
-        self::assertSame('07.01.2020', $this->chosenDate());
+        // A date chosen earlier that is over before the order is finished
+        $this->chooseDate(self::shopDay(2));
+        $this->submitContactInfo();
+        $session = $this->client->getRequest()->getSession();
+        $session->set('date', (new \DateTimeImmutable('last tuesday'))->format('Y-m-d'));
+        $session->save();
+        $orders = $this->ordersCount();
+
+        $this->finishOrder();
+        $this->assertRedirectsTo('/nakupni-kosik');
+        self::assertSame($orders, $this->ordersCount());
     }
 
     public function testTurkeyLocksTheWeekToTheSameWeights(): void
@@ -236,7 +247,8 @@ final class CartDateTest extends ShopWebTestCase
     private function addTurkey(int $productId, \DateTimeImmutable $date): void
     {
         $this->client->request('POST', '/nase-nabidka/kruty-a-krocani?productId=' . $productId, [
-            'add_to_cart_form' => ['_token' => 'csrf-token', 
+            'add_to_cart_form' => [
+                '_token' => 'csrf-token',
                 'productId' => (string) $productId,
                 'quantity' => '1',
                 'week' => $date->format('W'),

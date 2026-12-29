@@ -283,6 +283,42 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertSame([], $this->trigger());
     }
 
+    /**
+     * @param array<mixed> $values
+     */
+    #[DataProvider('otherShapesOfTheForm')]
+    public function testFormOfAnotherShapeIsRefused(array $values): void
+    {
+        $this->insertRecurringOrder($this->userId);
+        $before = $this->items();
+
+        foreach (['item', 'extra_item'] as $field) {
+            $this->post('/uzivatel/pravidelne-objednavky?day=2', [$field => $values]);
+            $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+            $this->client->followRedirect();
+            $this->assertFlash('danger', 'Objednávku jsme neuložili');
+        }
+
+        self::assertSame($before, $this->items());
+        self::assertSame([], $this->items('recurring_order_extra_item'));
+    }
+
+    /**
+     * @return \Generator<string, array{array<mixed>}>
+     */
+    public static function otherShapesOfTheForm(): \Generator
+    {
+        yield 'text instead of an item' => [[self::MEAT => 'x']];
+        yield 'without the amount' => [[self::MEAT => ['note' => '']]];
+        yield 'text instead of amounts' => [[self::MEAT => ['amount' => '2']]];
+        yield 'list instead of an amount' => [[self::MEAT => ['amount' => ['other' => ['2']]]]];
+        yield 'unknown size' => [[self::MEAT => ['amount' => ['velke' => '2']]]];
+        yield 'too big size' => [[self::MEAT => ['amount' => ['99999999999' => '2']]]];
+        yield 'list instead of a note' => [[self::MEAT => ['amount' => ['other' => '2'], 'note' => ['x']]]];
+        yield 'text instead of a product' => [['maso' => ['amount' => ['other' => '2'], 'note' => '']]];
+        yield 'too big product' => [['99999999999' => ['amount' => ['other' => '2'], 'note' => '']]];
+    }
+
     public function testCopiesToAnotherDay(): void
     {
         $this->insertRecurringOrder($this->userId, items: [
