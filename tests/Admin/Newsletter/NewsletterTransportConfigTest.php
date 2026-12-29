@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Admin\Newsletter;
 
-use CeskaKruta\Web\Services\Mailer\PhpMailTransport;
 use CeskaKruta\Web\Tests\Support\IntegrationTestCase;
+use Symfony\Component\Mailer\Transport\NullTransport;
+use Symfony\Component\Mailer\Transport\Smtp\SmtpTransport;
 use Symfony\Component\Mailer\Transport\Transports;
 
 /**
- * PLAN §3.8: mailer transport `newsletter` = env MAILER_NEWSLETTER_DSN, production value phpmail://default
- * handled by PhpMailTransportFactory (tag mailer.transport_factory). Nothing is sent here.
+ * PLAN §3.8: mailer transport `newsletter` = env MAILER_NEWSLETTER_DSN, separate from the other mails. Nothing is sent here.
  */
 final class NewsletterTransportConfigTest extends IntegrationTestCase
 {
@@ -38,11 +38,11 @@ final class NewsletterTransportConfigTest extends IntegrationTestCase
         parent::tearDown();
     }
 
-    public function testPhpmailDsnBuildsPhpMailTransportForNewsletter(): void
+    public function testNewsletterHasItsOwnTransport(): void
     {
         $this->original = ['env' => $_ENV['MAILER_NEWSLETTER_DSN'] ?? null, 'server' => $_SERVER['MAILER_NEWSLETTER_DSN'] ?? null];
-        $_ENV['MAILER_NEWSLETTER_DSN'] = 'phpmail://default';
-        $_SERVER['MAILER_NEWSLETTER_DSN'] = 'phpmail://default';
+        $_ENV['MAILER_NEWSLETTER_DSN'] = 'smtp://newsletter.test:2525';
+        $_SERVER['MAILER_NEWSLETTER_DSN'] = 'smtp://newsletter.test:2525';
 
         self::ensureKernelShutdown();
         self::bootKernel();
@@ -54,10 +54,11 @@ final class NewsletterTransportConfigTest extends IntegrationTestCase
         self::assertIsArray($configured);
 
         self::assertArrayHasKey('newsletter', $configured, 'Mailer transport "newsletter" is not configured.');
-        self::assertInstanceOf(PhpMailTransport::class, $configured['newsletter']);
+        self::assertInstanceOf(SmtpTransport::class, $configured['newsletter']);
+        self::assertSame('smtp://newsletter.test:2525', (string) $configured['newsletter']);
 
         // The other transports stay as they are
-        self::assertArrayHasKey('main', $configured);
-        self::assertArrayHasKey('orders', $configured);
+        self::assertInstanceOf(NullTransport::class, $configured['main'] ?? null);
+        self::assertInstanceOf(NullTransport::class, $configured['orders'] ?? null);
     }
 }
