@@ -235,10 +235,10 @@ final class CartCouponTest extends ShopWebTestCase
         $this->client->request('GET', '/objednavka/vybrat-datum/' . self::shopDay(2)->format('Y-m-d'));
 
         $this->assertRedirectsTo('/nakupni-kosik');
-        $this->client->followRedirect();
-        $this->assertFlash('danger', 'váš slevový kód již neplatí nebo byl vyčerpán');
+        $crawler = $this->client->followRedirect();
+        $this->assertFlash('danger', 'váš slevový kód již neplatí nebo byl vyčerpán. Odebrali jsme ho z košíku');
+        self::assertNull($crawler->filter('input[name="coupon_form[code]"]')->attr('value'));
 
-        $this->useCoupon('');
         $this->chooseDate(self::shopDay(2));
     }
 
