@@ -10,6 +10,7 @@
 
         <div class="my-3">
             <form method="post" action="{{ path('user_repeat_order', {'orderId': order.id}) }}" style="display: inline;">
+                {{ include('_action_token.html.twig') }}
                 <button type="submit" class="btn btn-sm btn-outline-primary">Zopakovat objednávku</button>
             </form>
         </div>

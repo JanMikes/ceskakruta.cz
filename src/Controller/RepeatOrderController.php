@@ -6,9 +6,11 @@ namespace CeskaKruta\Web\Controller;
 
 use CeskaKruta\Web\Message\RepeatOrder;
 use CeskaKruta\Web\Services\Cart\CartService;
+use CeskaKruta\Web\Services\Security\SentForm;
 use CeskaKruta\Web\Value\User;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -20,12 +22,17 @@ final class RepeatOrderController extends AbstractController
         readonly private MessageBusInterface $bus,
         private readonly LoggerInterface $logger,
         private readonly CartService $cartService,
+        private readonly SentForm $sentForm,
     ) {
     }
 
-    #[Route(path: '/uzivatel/objednavky/{orderId}/zopakovat', name: 'user_repeat_order', methods: ['POST'])]
-    public function __invoke(#[CurrentUser] User $loggedUser, int $orderId): Response
+    #[Route(path: '/uzivatel/objednavky/{orderId}/zopakovat', name: 'user_repeat_order')]
+    public function __invoke(#[CurrentUser] User $loggedUser, int $orderId, Request $request): Response
     {
+        if (!$this->sentForm->isValid($request)) {
+            return $this->redirectToRoute('user_my_orders');
+        }
+
         try {
             $this->bus->dispatch(
                 new RepeatOrder(

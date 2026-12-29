@@ -16,6 +16,7 @@ use CeskaKruta\Web\Query\GetColdProductsCalendar;
 use CeskaKruta\Web\Query\GetPlaces;
 use CeskaKruta\Web\Services\Cart\CartService;
 use CeskaKruta\Web\Services\Cart\CartStorage;
+use CeskaKruta\Web\Services\Security\SentForm;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Form;
@@ -35,6 +36,7 @@ final class CartController extends AbstractController
         private readonly GetPlaces $getPlaces,
         private readonly CartService $cartService,
         private readonly MessageBusInterface $bus,
+        private readonly SentForm $sentForm,
     ) {
     }
 
@@ -47,6 +49,10 @@ final class CartController extends AbstractController
         $routeName = $request->attributes->get('_route');
 
         if ($routeName === 'change_cart_item_quantity' && $request->isMethod(Request::METHOD_POST) === false) {
+            return $this->redirectToRoute('cart');
+        }
+
+        if ($routeName === 'remove_from_cart' && !$this->sentForm->isValid($request)) {
             return $this->redirectToRoute('cart');
         }
 

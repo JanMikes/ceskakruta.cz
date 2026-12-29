@@ -62,7 +62,7 @@ final class OrderHistoryTest extends ShopWebTestCase
         $this->insertItem($orderId, ['product_id' => self::HAM, 'amount' => -1]);
         $this->addToCart(self::HAM, '1');
 
-        $this->client->request('POST', '/uzivatel/objednavky/' . $orderId . '/zopakovat');
+        $this->post('/uzivatel/objednavky/' . $orderId . '/zopakovat');
 
         $this->assertRedirectsTo('/nakupni-kosik');
         $this->client->followRedirect();
@@ -82,7 +82,7 @@ final class OrderHistoryTest extends ShopWebTestCase
         $orderId = $this->insertOrder(['delivery_street' => 'Dlouhá 5', 'delivery_city' => 'Ostrava', 'delivery_postal_code' => '700 30']);
         $this->insertItem($orderId, []);
 
-        $this->client->request('POST', '/uzivatel/objednavky/' . $orderId . '/zopakovat');
+        $this->post('/uzivatel/objednavky/' . $orderId . '/zopakovat');
 
         self::assertSame(434 + 35 + 195, $this->cartTotal());
     }
@@ -122,7 +122,7 @@ final class OrderHistoryTest extends ShopWebTestCase
         $orderId = $this->insertOrder($columns);
         $this->insertItem($orderId, []);
 
-        $this->client->request('POST', '/uzivatel/objednavky/' . $orderId . '/zopakovat');
+        $this->post('/uzivatel/objednavky/' . $orderId . '/zopakovat');
 
         $this->assertRedirectsTo('/nakupni-kosik');
         $this->client->followRedirect();
@@ -151,7 +151,7 @@ final class OrderHistoryTest extends ShopWebTestCase
         $this->client->request('GET', '/uzivatel/objednavky/' . $orderId);
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('POST', '/uzivatel/objednavky/' . $orderId . '/zopakovat');
+        $this->post('/uzivatel/objednavky/' . $orderId . '/zopakovat');
         $this->assertRedirectsTo('/nakupni-kosik');
         $this->client->followRedirect();
         $this->assertFlash('danger', 'Při kopírování objednávky došlo k chybě.');

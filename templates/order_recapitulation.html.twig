@@ -128,7 +128,10 @@
                             </p>
                         </div>
 
-                        <a data-turbo-prefetch="false" href="{{ path('finish_order') }}" class="btn btn-primary btn-shadow d-block w-100 mt-3 btn-lg">Závazně objednat</a>
+                        <form method="post" action="{{ path('finish_order') }}">
+                            {{ include('_action_token.html.twig') }}
+                            <button type="submit" class="btn btn-primary btn-shadow d-block w-100 mt-3 btn-lg">Závazně objednat</button>
+                        </form>
 
                         <a href="{{ path('products') }}" class="d-inline-block mt-4 fs-sm text-muted"><i class="ci-arrow-left me-1 ms-n1"></i>Zpět na výběr zboží</a>
                     </div>

@@ -22,6 +22,8 @@ final class LoginTest extends ShopWebTestCase
         }
 
         $this->client->request('GET', '/logout');
+        $this->assertRedirectsTo('/uzivatel/muj-ucet');
+        $this->client->submit($this->client->followRedirect()->selectButton('Odhlásit se')->form());
         $this->assertRedirectsTo('/');
         $this->assertNotLoggedIn();
     }
@@ -128,7 +130,7 @@ final class LoginTest extends ShopWebTestCase
         $this->login('firma@account.test', 'heslo-123');
         self::assertStringContainsString('Fakturovat na společnost: Firma s.r.o. (12345678)', $this->accountPage());
 
-        $this->client->request('GET', '/logout');
+        $this->logout();
         $this->login('osoba@account.test', 'heslo-123');
         self::assertStringContainsString('Fakturovat na společnost: Ne', $this->accountPage());
     }

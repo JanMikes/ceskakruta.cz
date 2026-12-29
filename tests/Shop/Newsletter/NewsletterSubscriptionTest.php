@@ -40,7 +40,7 @@ final class NewsletterSubscriptionTest extends ShopWebTestCase
     {
         $count = $this->fetchInt('SELECT COUNT(*) FROM newsletter');
 
-        $this->client->request('POST', '/odber-aktualit', ['subscribe_newsletter_form' => ['email' => 'neplatny', 'agreement' => '1']]);
+        $this->client->request('POST', '/odber-aktualit', ['subscribe_newsletter_form' => ['email' => 'neplatny', 'agreement' => '1', '_token' => 'csrf-token']]);
         $this->assertRedirectsTo('/');
         $this->client->request('GET', '/odber-aktualit');
         $this->assertRedirectsTo('/');

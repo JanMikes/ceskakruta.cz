@@ -83,14 +83,14 @@ final class TrackingTest extends ShopWebTestCase
         if ($enabled !== null) {
             $this->setEnv('TRACKING_ENABLED', $enabled);
             self::ensureKernelShutdown();
-            $this->client = self::createClient();
+            $this->client = self::createBrowser();
         }
 
         $this->addToCart(self::MEAT);
         $this->choosePickupPlace();
         $this->chooseDate(self::shopDay(2));
         $this->submitContactInfo();
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
 
         return $this->client->followRedirect();

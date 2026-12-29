@@ -6,6 +6,7 @@ namespace CeskaKruta\Web\Controller;
 
 use CeskaKruta\Web\Exceptions\RecurringOrderDayWithoutDelivery;
 use CeskaKruta\Web\Message\CopyRecurringOrderToDay;
+use CeskaKruta\Web\Services\Security\SentForm;
 use CeskaKruta\Web\Value\User;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,14 +22,19 @@ final class CopyRecurringOrderController extends AbstractController
     public function __construct(
         readonly private MessageBusInterface $bus,
         private readonly LoggerInterface $logger,
+        private readonly SentForm $sentForm,
     ) {
     }
 
-    #[Route(path: '/uzivatel/kopirovat-pravidelnou-objednavku', name: 'user_copy_recurring_order', methods: ['POST'])]
+    #[Route(path: '/uzivatel/kopirovat-pravidelnou-objednavku', name: 'user_copy_recurring_order')]
     public function __invoke(#[CurrentUser] User $loggedUser, Request $request): Response
     {
         $sourceDay = (int) $request->request->get('source_day');
         $targetDay = (int) $request->request->get('target_day');
+
+        if (!$this->sentForm->isValid($request)) {
+            return $this->redirectToRoute('user_recurring_order');
+        }
 
         try {
             $this->bus->dispatch(

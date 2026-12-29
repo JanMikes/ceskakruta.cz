@@ -96,6 +96,8 @@ the themes that only repeat what 5.2 calculated (`$body-secondary-*`, `$table-*`
 - **Domain Services**: Business logic is encapsulated in service classes
 - **Value Objects**: Complex data structures are represented as immutable value objects
 - **Form Handling**: Dedicated FormData objects for form processing
+- **Buttons that change something** are POST forms with `_action_token.html.twig`, the controller asks `SentForm::isValid()` and redirects
+  to the page when it is not. CSRF tokens of forms are stateless (origin of the request): never `Referrer-Policy: no-referrer`
 
 ### Configuration
 - Standard Symfony configuration in `config/` directory

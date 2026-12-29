@@ -46,38 +46,12 @@
 
         {% if day %}
             {% if orders_by_day[day] ?? false %}
-                <a class="btn btn-sm btn-outline-primary"
-                   href="{{ path('user_cancel_recurring_order', {'day': day}) }}"
-                   data-controller="confirm"
-                   data-action="confirm#confirm"
-                   data-confirm-message-value="Opravdu chcete zrušit pravidelné objednávání?"><i class="ci ci-close-circle"></i> Zrušit pravidelné objednávání na: {{ days[day] }}</a>
+                <form method="post" id="recurring-order-action">
+                    {{ include('_action_token.html.twig') }}
+                    <input type="hidden" name="source_day" value="{{ day }}">
+                </form>
 
-                {% if active_skips[day] ?? false %}
-                    <a class="btn btn-sm btn-outline-warning"
-                       href="{{ path('user_unskip_recurring_order', {'day': day}) }}"><i class="ci ci-refresh"></i> Zrušit přeskočení</a>
-                {% elseif is_day_delivered %}
-                    <a class="btn btn-sm btn-outline-secondary"
-                       href="{{ path('user_skip_recurring_order', {'day': day}) }}"><i class="ci ci-skip-forward"></i> Přeskočit příští objednávku</a>
-                {% endif %}
-
-                <div class="btn-group">
-                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="ci ci-copy"></i> Zkopírovat pravidelnou objednávku na jiný den
-                    </button>
-                    <ul class="dropdown-menu">
-                        {% for target_day in allowed_days %}
-                            {% if target_day != day %}
-                                <li>
-                                    <form method="post" action="{{ path('user_copy_recurring_order') }}" class="d-inline">
-                                        <input type="hidden" name="source_day" value="{{ day }}">
-                                        <input type="hidden" name="target_day" value="{{ target_day }}">
-                                        <button type="submit" class="dropdown-item">{{ days[target_day] }}</button>
-                                    </form>
-                                </li>
-                            {% endif %}
-                        {% endfor %}
-                    </ul>
-                </div>
+                {{ include('_recurring_order_actions.html.twig') }}
             {% else %}
                 <p class="text-muted my-2">Na tento den nemáte žádnou pravidelnou objednávku</p>
             {% endif %}
@@ -105,6 +79,7 @@
             </p>
 
             <form method="post" action="{{ path('user_recurring_order', {'day': day}) }}">
+                {{ include('_action_token.html.twig') }}
 
                 <div class="mb-4" data-controller="toggle">
                     <button type="button" class="btn btn-outline-warning btn-sm" data-action="click->toggle#toggle">
@@ -349,38 +324,7 @@
                 <button type="submit" class="btn btn-primary me-2 mb-2">Uložit pravidelnou objednávku</button>
 
                 {% if day and (orders_by_day[day] ?? false) %}
-                    <a class="btn btn-sm btn-outline-primary"
-                       href="{{ path('user_cancel_recurring_order', {'day': day}) }}"
-                       data-controller="confirm"
-                       data-action="confirm#confirm"
-                       data-confirm-message-value="Opravdu chcete zrušit pravidelné objednávání?"><i class="ci ci-close-circle"></i> Zrušit pravidelné objednávání na: {{ days[day] }}</a>
-
-                    {% if active_skips[day] ?? false %}
-                        <a class="btn btn-sm btn-outline-warning"
-                           href="{{ path('user_unskip_recurring_order', {'day': day}) }}"><i class="ci ci-refresh"></i> Zrušit přeskočení</a>
-                    {% else %}
-                        <a class="btn btn-sm btn-outline-secondary"
-                           href="{{ path('user_skip_recurring_order', {'day': day}) }}"><i class="ci ci-skip-forward"></i> Přeskočit příští objednávku</a>
-                    {% endif %}
-
-                    <div class="btn-group">
-                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="ci ci-copy"></i> Zkopírovat pravidelnou objednávku na jiný den
-                        </button>
-                        <ul class="dropdown-menu">
-                            {% for target_day in allowed_days %}
-                                {% if target_day != day %}
-                                    <li>
-                                        <form method="post" action="{{ path('user_copy_recurring_order') }}" class="d-inline">
-                                            <input type="hidden" name="source_day" value="{{ day }}">
-                                            <input type="hidden" name="target_day" value="{{ target_day }}">
-                                            <button type="submit" class="dropdown-item">{{ days[target_day] }}</button>
-                                        </form>
-                                    </li>
-                                {% endif %}
-                            {% endfor %}
-                        </ul>
-                    </div><br>
+                    {{ include('_recurring_order_actions.html.twig') }}<br>
                 {% endif %}
             </form>
             {% endif %}

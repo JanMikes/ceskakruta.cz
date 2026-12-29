@@ -17,6 +17,7 @@ use CeskaKruta\Web\Query\GetProducts;
 use CeskaKruta\Web\Repository\RecurringOrderRepository;
 use CeskaKruta\Web\Repository\RecurringOrderSkipRepository;
 use CeskaKruta\Web\Services\CeskaKrutaDelivery;
+use CeskaKruta\Web\Services\Security\SentForm;
 use CeskaKruta\Web\Services\WholesaleDelivery;
 use CeskaKruta\Web\Services\CoolBalikDelivery;
 use CeskaKruta\Web\Services\OrderingDeadline;
@@ -47,6 +48,7 @@ final class RecurringOrderController extends AbstractController
         readonly private OrderingDeadline $orderingDeadline,
         readonly private GetPlaces $getPlaces,
         readonly private RecurringOrderDays $recurringOrderDays,
+        private readonly SentForm $sentForm,
     ) {
     }
 
@@ -115,6 +117,10 @@ final class RecurringOrderController extends AbstractController
         /** @var null|string $day */
         $day = $request->query->get('day');
         $isDayDelivered = $place->deliversOn((int) $day);
+
+        if ($day !== null && $request->isMethod('POST') && !$this->sentForm->isValid($request)) {
+            return $this->redirectToRoute('user_recurring_order', ['day' => $day]);
+        }
 
         if ($day !== null && !$isDayDelivered && $request->isMethod('POST')) {
             $this->addFlash('warning', RecurringOrderDayWithoutDelivery::MESSAGE_FOR_CUSTOMER);

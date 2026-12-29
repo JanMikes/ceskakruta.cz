@@ -124,7 +124,7 @@ final class ProfileTest extends ShopWebTestCase
         self::assertSame(md5('test1nove-heslotest2'), $this->fetchRow('user', self::CUSTOMER_ID)['password']);
         self::assertSame(0, $this->fetchRow('password_reset_token', $token)['active_flag'], 'The links from forgotten password stop working.');
 
-        $this->client->request('GET', '/logout');
+        $this->logout();
         $this->login(password: 'nove-heslo');
         $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
     }

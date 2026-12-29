@@ -140,7 +140,7 @@ final class CartDateTest extends ShopWebTestCase
 
         // Removing the turkey unlocks the week (and drops the chosen date)
         $this->addToCart(self::MEAT, '1');
-        $this->client->request('GET', '/odebrat-z-kosiku/0');
+        $this->post('/odebrat-z-kosiku/0');
         self::assertNull($this->chosenDate());
         $this->chooseDate($otherWeights);
     }
@@ -236,7 +236,7 @@ final class CartDateTest extends ShopWebTestCase
     private function addTurkey(int $productId, \DateTimeImmutable $date): void
     {
         $this->client->request('POST', '/nase-nabidka/kruty-a-krocani?productId=' . $productId, [
-            'add_to_cart_form' => [
+            'add_to_cart_form' => ['_token' => 'csrf-token', 
                 'productId' => (string) $productId,
                 'quantity' => '1',
                 'week' => $date->format('W'),

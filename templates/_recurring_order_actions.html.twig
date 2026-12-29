@@ -1,0 +1,30 @@
+{# Buttons of the form #recurring-order-action, they can be placed also in another form #}
+<button type="submit" form="recurring-order-action" formaction="{{ path('user_cancel_recurring_order', {'day': day}) }}"
+        class="btn btn-sm btn-outline-primary"
+        data-controller="confirm"
+        data-action="confirm#confirm"
+        data-confirm-message-value="Opravdu chcete zrušit pravidelné objednávání?"><i class="ci ci-close-circle"></i> Zrušit pravidelné objednávání na: {{ days[day] }}</button>
+
+{% if active_skips[day] ?? false %}
+    <button type="submit" form="recurring-order-action" formaction="{{ path('user_unskip_recurring_order', {'day': day}) }}"
+            class="btn btn-sm btn-outline-warning"><i class="ci ci-refresh"></i> Zrušit přeskočení</button>
+{% elseif is_day_delivered %}
+    <button type="submit" form="recurring-order-action" formaction="{{ path('user_skip_recurring_order', {'day': day}) }}"
+            class="btn btn-sm btn-outline-secondary"><i class="ci ci-skip-forward"></i> Přeskočit příští objednávku</button>
+{% endif %}
+
+<div class="btn-group">
+    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="ci ci-copy"></i> Zkopírovat pravidelnou objednávku na jiný den
+    </button>
+    <ul class="dropdown-menu">
+        {% for target_day in allowed_days %}
+            {% if target_day != day %}
+                <li>
+                    <button type="submit" form="recurring-order-action" formaction="{{ path('user_copy_recurring_order') }}"
+                            name="target_day" value="{{ target_day }}" class="dropdown-item">{{ days[target_day] }}</button>
+                </li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+</div>

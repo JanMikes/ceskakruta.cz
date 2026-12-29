@@ -36,7 +36,7 @@ final class DeliveryOrderTest extends ShopWebTestCase
             self::assertStringContainsString($expected, $recapitulation);
         }
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
 
         $order = $this->lastOrder();
@@ -67,7 +67,7 @@ final class DeliveryOrderTest extends ShopWebTestCase
         $this->chooseDate(self::shopDay(3));
         $this->submitContactInfo(['payByCard' => '0']);
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
 
         self::assertSame(0, $this->lastOrder()['pay_by_card']);
         self::assertStringContainsString('Platba hotově při předávce', self::mailText($this->sentEmails()[1]));
@@ -98,11 +98,11 @@ final class DeliveryOrderTest extends ShopWebTestCase
 
         $crawler = $this->client->request('GET', '/nakupni-kosik');
         self::assertStringContainsString('Minimální hodnota objednávky pro rozvoz je 1 000 Kč.', self::text($crawler->filter('section.content-section')));
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/nakupni-kosik');
 
         $this->connection()->update('product', ['price' => 770], ['id' => self::HAM]);
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
         self::assertSame(1000.0, $this->lastOrder()['price_total']);
     }
@@ -134,7 +134,7 @@ final class DeliveryOrderTest extends ShopWebTestCase
         $this->submitContactInfo();
         $this->assertLiveRedirect('/objednavka/rekapitulace');
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
 
         $order = $this->lastOrder();
@@ -279,7 +279,7 @@ final class DeliveryOrderTest extends ShopWebTestCase
         $this->assertLiveRedirect('/objednavka/rekapitulace');
         $this->client->request('GET', '/objednavka/rekapitulace');
         self::assertResponseIsSuccessful();
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
 
         self::assertSame(
@@ -301,7 +301,7 @@ final class DeliveryOrderTest extends ShopWebTestCase
         $this->chooseDate(self::shopDay(2));
         $this->submitContactInfo(['payByCard' => '1']);
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
 
         self::assertSame([
             'place_id' => self::PLACE_SHOP,
@@ -322,7 +322,7 @@ final class DeliveryOrderTest extends ShopWebTestCase
         $this->chooseDate(self::shopDay(3));
         $this->submitContactInfo(['payByCard' => '0']);
 
-        $this->client->request('GET', '/objednat');
+        $this->finishOrder();
 
         self::assertSame(
             ['price_total' => 1270.0, 'price_total_before_discount' => 1386.0], // 4 * 260 + 230, 4 * 289 + 230

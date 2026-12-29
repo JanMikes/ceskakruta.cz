@@ -75,7 +75,7 @@ final class CartItemsTest extends ShopWebTestCase
     {
         foreach ([102, 999999] as $productId) {
             $this->client->request('POST', '/nase-nabidka?productId=' . $productId, [
-                'add_to_cart_form' => ['productId' => (string) $productId, 'quantity' => '1'],
+                'add_to_cart_form' => ['_token' => 'csrf-token', 'productId' => (string) $productId, 'quantity' => '1'],
             ]);
             self::assertResponseIsSuccessful();
         }
@@ -92,7 +92,7 @@ final class CartItemsTest extends ShopWebTestCase
         $this->connection()->update('product', ['type' => 1], ['id' => 1]); // a turkey would need weights in the calendar
 
         $this->client->request('POST', '/product/' . self::MEAT, [
-            'add_to_cart_form' => ['productId' => (string) self::MEAT, 'quantity' => '3'],
+            'add_to_cart_form' => ['_token' => 'csrf-token', 'productId' => (string) self::MEAT, 'quantity' => '3'],
         ]);
 
         $this->assertRedirectsTo('/product/' . self::MEAT);
@@ -106,7 +106,7 @@ final class CartItemsTest extends ShopWebTestCase
 
         foreach (['/nase-nabidka', '/nase-nabidka/kruty-a-krocani', '/nase-nabidka/kruty-a-krocani/vahovy-kalendar'] as $page) {
             $this->client->request('POST', $page . '?productId=' . self::MEAT, [
-                'add_to_cart_form' => ['productId' => (string) self::MEAT, 'quantity' => $quantity],
+                'add_to_cart_form' => ['_token' => 'csrf-token', 'productId' => (string) self::MEAT, 'quantity' => $quantity],
             ]);
             $this->assertRedirectsTo($page);
             $this->client->followRedirect();
@@ -175,18 +175,18 @@ final class CartItemsTest extends ShopWebTestCase
         $this->addToCart(self::HAM, '1');
         $this->addToCart(3001, '1');
 
-        $this->client->request('GET', '/odebrat-z-kosiku/1');
+        $this->post('/odebrat-z-kosiku/1');
         $this->assertRedirectsTo('/nakupni-kosik');
         $this->client->followRedirect();
         $this->assertFlash('success', 'Odstraněno z košíku');
         self::assertSame(['Krůtí prsa', 'Krůtí stehno test'], array_column($this->cartLines(), 'title'));
 
         // Positions are renumbered
-        $this->client->request('GET', '/odebrat-z-kosiku/1');
+        $this->post('/odebrat-z-kosiku/1');
         self::assertSame(['Krůtí prsa'], array_column($this->cartLines(), 'title'));
 
         // Unknown position does nothing (and says it did)
-        $this->client->request('GET', '/odebrat-z-kosiku/7');
+        $this->post('/odebrat-z-kosiku/7');
         $this->assertRedirectsTo('/nakupni-kosik');
         self::assertSame(['Krůtí prsa'], array_column($this->cartLines(), 'title'));
     }
@@ -198,7 +198,7 @@ final class CartItemsTest extends ShopWebTestCase
         $this->useCoupon('SLEVA10');
         self::assertSame(260, $this->cartTotal());
 
-        $this->client->request('GET', '/vyprazdnit-kosik');
+        $this->post('/vyprazdnit-kosik');
 
         $this->assertRedirectsTo('/nakupni-kosik');
         $crawler = $this->client->followRedirect();

@@ -58,6 +58,11 @@
                     </div>
                 {% endif %}
 
+                {# Buttons in the forms of the items #}
+                <form method="post" id="remove-from-cart">
+                    {{ include('_action_token.html.twig') }}
+                </form>
+
                 {% for item in cart.items %}
                     {{ form_start(change_quantity_forms[loop.index0]) }}
                     <div class="p-3 my-2 shadow" data-controller="note-toggle">
@@ -130,11 +135,10 @@
                                     <button class="btn btn-primary btn-sm ms-2 " type="submit">Přepočítat</button>
                                 </div>
 
-                                <a data-turbo-prefetch="false" href="{{ path('remove_from_cart', {cartItem: loop.index0}) }}">
-                                    <span class="btn btn-sm btn-icon btn-outline-danger py-1 px-2 fs-xs mt-1" style="position: absolute;right: 0;top: 0;">
-                                        <i class="ci-trash me-1"></i><span class="d-none d-md-inline"> Odebrat</span>
-                                    </span>
-                                </a>
+                                <button type="submit" form="remove-from-cart" formaction="{{ path('remove_from_cart', {cartItem: loop.index0}) }}"
+                                        class="btn btn-sm btn-icon btn-outline-danger py-1 px-2 fs-xs mt-1" style="position: absolute;right: 0;top: 0;">
+                                    <i class="ci-trash me-1"></i><span class="d-none d-md-inline"> Odebrat</span>
+                                </button>
                             </div>
                         </div>
                     </div>

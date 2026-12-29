@@ -6,8 +6,10 @@ namespace CeskaKruta\Web\Controller;
 
 use CeskaKruta\Web\Exceptions\PlaceNotAvailable;
 use CeskaKruta\Web\Message\SkipRecurringOrder;
+use CeskaKruta\Web\Services\Security\SentForm;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -18,12 +20,17 @@ final class SkipRecurringOrderController extends AbstractController
 {
     public function __construct(
         readonly private MessageBusInterface $bus,
+        private readonly SentForm $sentForm,
     ) {
     }
 
     #[Route(path: '/uzivatel/preskocit-pravidelnou-objednavku/{day}', name: 'user_skip_recurring_order')]
-    public function __invoke(#[CurrentUser] User $loggedUser, int $day): Response
+    public function __invoke(#[CurrentUser] User $loggedUser, int $day, Request $request): Response
     {
+        if (!$this->sentForm->isValid($request)) {
+            return $this->redirectToRoute('user_recurring_order', ['day' => $day]);
+        }
+
         try {
             $this->bus->dispatch(
                 new SkipRecurringOrder(userId: $loggedUser->id, dayOfWeek: $day),

@@ -86,7 +86,7 @@ final class OrderEditTest extends OrderAdminTestCase
         $crawler = $this->submit(self::SHOP_ORDER, $values);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('není v kalendáři chlazených krůt váha', $crawler->filter('form')->text());
+        self::assertStringContainsString('není v kalendáři chlazených krůt váha', $crawler->filter('form[name="order_edit"]')->text());
         self::assertCount(2, $this->activeItems(self::SHOP_ORDER), 'Nothing saved.');
     }
 
@@ -98,7 +98,7 @@ final class OrderEditTest extends OrderAdminTestCase
         $crawler = $this->submit(self::SHOP_ORDER, $values);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('Pro rozvoz je adresa povinná.', $crawler->filter('form')->text());
+        self::assertStringContainsString('Pro rozvoz je adresa povinná.', $crawler->filter('form[name="order_edit"]')->text());
         self::assertSame(1.0, $this->numeric($this->fetchRow('order', self::SHOP_ORDER), 'place_id'));
     }
 

@@ -35,7 +35,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
 
     public function testRequiresLogin(): void
     {
-        $this->client->request('GET', '/logout');
+        $this->logout();
 
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
 
@@ -240,7 +240,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $friday = $this->insertRecurringOrder($this->userId, self::FRIDAY);
         $foreign = $this->insertRecurringOrder($this->insertUser('jiny'), self::TUESDAY);
 
-        $this->client->request('GET', '/uzivatel/zrusit-pravidelnou-objednavku/2');
+        $this->post('/uzivatel/zrusit-pravidelnou-objednavku/2');
 
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
         $this->client->followRedirect();
@@ -253,16 +253,16 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
     {
         $this->insertRecurringOrder($this->userId);
 
-        $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
+        $this->post('/uzivatel/preskocit-pravidelnou-objednavku/2');
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
-        $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
+        $this->post('/uzivatel/preskocit-pravidelnou-objednavku/2');
         self::assertSame(['2041-03-12 00:00:00'], $this->skips(), 'Skipping twice skips one delivery.');
 
         $page = self::text($this->openDay()->filter('section.content-section'));
         self::assertStringContainsString('bude přeskočena', $page);
         self::assertStringContainsString('Zrušit přeskočení', $page);
 
-        $this->client->request('GET', '/uzivatel/zrusit-preskoceni-pravidelne-objednavky/2');
+        $this->post('/uzivatel/zrusit-preskoceni-pravidelne-objednavky/2');
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
         self::assertSame([], $this->skips());
         self::assertStringContainsString('Přeskočit příští objednávku', self::text($this->openDay()->filter('section.content-section')));
@@ -277,7 +277,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $this->insertRecurringOrder($this->userId);
         $this->freezeTime('2041-03-10 12:05:00');
 
-        $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
+        $this->post('/uzivatel/preskocit-pravidelnou-objednavku/2');
         self::assertSame(['2041-03-19 00:00:00'], $this->skips());
 
         self::assertSame([], $this->trigger());
@@ -289,10 +289,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
             self::MEAT => ['packages' => '[{"sizeG":500,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => true, 'is_packed' => true],
         ]);
 
-        $form = $this->openDay()->filter('form[action="/uzivatel/kopirovat-pravidelnou-objednavku"]')
-            ->reduce(static fn (Crawler $form): bool => $form->filter('input[name="target_day"]')->attr('value') === '5')
-            ->form();
-        $this->client->submit($form);
+        $this->client->submit($this->openDay()->filter('button[name="target_day"][value="5"]')->form());
 
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
         $this->client->followRedirect();
@@ -314,7 +311,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertSame(['2', '5'], $crawler->filter('.calendars-picking a')->each(
             static fn (Crawler $link): string => substr((string) $link->attr('href'), -1),
         ));
-        self::assertSame(['5'], array_values(array_unique($crawler->filter('input[name="target_day"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')))));
+        self::assertSame(['5'], array_values(array_unique($crawler->filter('button[name="target_day"]')->each(static fn (Crawler $button): string => (string) $button->attr('value')))));
 
         $page = $this->openDay(3);
         self::assertStringContainsString('V tento den k vám nerozvážíme', self::text($page->filter('section.content-section')));
@@ -323,7 +320,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $items = [self::MEAT => ['amount' => ['other' => '2'], 'note' => '']];
         foreach ([['item' => $items], ['extra_item' => $items]] as $values) {
             foreach (['3', '9'] as $day) {
-                $this->client->request('POST', '/uzivatel/pravidelne-objednavky?day=' . $day, $values);
+                $this->post('/uzivatel/pravidelne-objednavky?day=' . $day, $values);
                 $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky');
                 $this->client->followRedirect();
                 $this->assertFlash('warning', 'v tento den k vám nerozvážíme');
@@ -331,7 +328,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
             }
         }
 
-        $this->client->request('POST', '/uzivatel/kopirovat-pravidelnou-objednavku', ['source_day' => '2', 'target_day' => '3']);
+        $this->post('/uzivatel/kopirovat-pravidelnou-objednavku', ['source_day' => '2', 'target_day' => '3']);
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
         $this->client->followRedirect();
         $this->assertFlash('warning', 'v tento den k vám nerozvážíme');
@@ -386,10 +383,10 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $crawler = $this->client->click($warning->filter('a')->link());
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Přeskočit příští objednávku', self::text($crawler->filter('section.content-section')));
-        $this->client->submit($crawler->filter('form[action="/uzivatel/kopirovat-pravidelnou-objednavku"]')->first()->form());
+        $this->client->submit($crawler->filter('button[name="target_day"]')->first()->form());
         $this->client->followRedirect();
         $this->assertFlash('success', 'Pravidelná objednávka byla úspěšně zkopírována.');
-        $this->client->request('GET', '/uzivatel/zrusit-pravidelnou-objednavku/3');
+        $this->post('/uzivatel/zrusit-pravidelnou-objednavku/3');
 
         self::assertSame([self::TUESDAY], $this->savedDays());
         self::assertStringNotContainsString('nerozvážíme', self::text($this->openDay()->filter('section.content-section')));
@@ -486,7 +483,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertResponseIsSuccessful();
         $this->assertFlash('warning', 'Váš způsob dodání teď není v provozu');
 
-        $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
+        $this->post('/uzivatel/preskocit-pravidelnou-objednavku/2');
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky');
         self::assertSame(self::PLACE_OWN_DELIVERY, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
     }

@@ -93,8 +93,11 @@
             <span class="admin-account-avatar" aria-hidden="true">{{ icons.icon('user') }}</span>
             <span class="admin-account-name">{{ app.user.email }}</span>
         </a>
-        <a class="admin-account-logout" href="{{ path('admin_logout') }}" title="Odhlásit se">
-            {{ icons.icon('logout') }}<span>Odhlásit</span>
-        </a>
+        <form method="post" action="{{ path('admin_logout') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+            <button type="submit" class="admin-account-logout" title="Odhlásit se">
+                {{ icons.icon('logout') }}<span>Odhlásit</span>
+            </button>
+        </form>
     </nav>
 </aside>
