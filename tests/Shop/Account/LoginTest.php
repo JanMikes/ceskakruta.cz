@@ -109,12 +109,15 @@ final class LoginTest extends ShopWebTestCase
      */
     public function testTheOldestOfDuplicateAccountsIsUsed(): void
     {
-        $this->insertUser('dvojity@account.test', md5('test1prvni-hesloTest2'), ['name' => 'První']);
+        $this->insertUser('dvojity@account.test', md5('test1prvni-heslotest2'), ['name' => 'První']);
         $this->insertUser('Dvojity@account.test', columns: ['name' => 'Druhý']);
 
         $this->login('dvojity@account.test', 'heslo-123');
-
         $this->assertNotLoggedIn();
+
+        $this->login('dvojity@account.test', 'prvni-heslo');
+        $this->assertLoggedInAs('dvojity@account.test');
+        self::assertStringContainsString('Jméno: První', $this->accountPage());
     }
 
     public function testCompanyInvoicingFlagIsRead(): void
