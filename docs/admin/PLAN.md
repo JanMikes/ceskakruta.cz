@@ -1,5 +1,8 @@
 # Admin migration: Nette `BackendModule` → Symfony `/admin`
 
+> Historical plan of the new administration (2026). Since then the application moved from the FTP hosting and MariaDB to
+> Docker and PostgreSQL; what it says about them no longer applies, see [CLAUDE.md](../../CLAUDE.md).
+
 Goal: rebuild every feature of the old Nette admin (`~/www/ceska-kruta/app/BackendModule`) in this Symfony app,
 with a new design, CQRS (form submit → controller → Messenger command → sync handler), and PHPUnit coverage,
 so the Nette app (old.ceskakruta.cz) can be switched off completely.

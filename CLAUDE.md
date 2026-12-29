@@ -4,8 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-CeskaKruta.cz is a Symfony 7 e-commerce application for selling turkey meat products. It uses:
-- **Backend**: Symfony 7 with Doctrine ORM, MySQL/MariaDB database
+CeskaKruta.cz is a Symfony 7.4 e-commerce application for selling turkey meat products. It uses:
+- **Backend**: PHP 8.5 on FrankenPHP, Symfony 7.4, PostgreSQL 19 (Doctrine DBAL with plain SQL, ORM only for recurring orders)
 - **Frontend**: Symfony UX (Stimulus, Turbo), Bootstrap 5, Webpack Encore
 - **Architecture**: Domain-driven design with CQRS pattern (Commands/Queries, Message handlers)
 
@@ -27,22 +27,31 @@ docker compose exec web vendor/bin/phpstan --memory-limit=-1 analyse
 docker compose exec web bin/console cache:clear
 docker compose exec web bin/console cache:warmup --env=dev
 
-# Database operations (local only, see "Database Schema Changes")
+# Database migrations (run also at every container start)
+docker compose exec web bin/console doctrine:migrations:generate
 docker compose exec web bin/console doctrine:migrations:migrate
-docker compose exec web bin/console doctrine:schema:update --force
 ```
 
 ### Database Schema Changes
-There is no CLI access to production, so migrations cannot be run there. A schema change is done like this:
-1. Write the plain SQL (`ALTER TABLE …`) and hand it to the owner, who runs it **manually on production before the deploy**
-   (the code must not go live before the column exists – e.g. `GetAdminOrders` selects `o.*`).
-2. Apply the same change to `tests/database/schema.sql` (the production schema the test DB is built from).
-3. Keep changes additive and backwards compatible (new nullable columns/tables) – the DB is shared with the old Nette app.
+Every schema change is a Doctrine migration in `migrations/`. The web container runs new migrations at start
+(`.docker/on-startup.sh`), locally, on staging and in production; a failed migration means that the container does not start.
+- Most tables have no entity: write the SQL by hand (`doctrine:migrations:generate`). `doctrine:migrations:diff` sees only the
+  tables of the ORM entities (`schema_filter` in `config/packages/doctrine.php`).
+- One statement per `addSql()`, PostgreSQL refuses more of them in a prepared statement.
+- The first migration is the schema of the old database. It skips itself (and is recorded) when the table `order` exists,
+  because the production data were imported together with the schema.
+- During a deploy the old version still runs for a moment: prefer additive changes (new nullable column first, drop later).
 
-Gotcha: old production tables can still be `ROW_FORMAT=COMPACT` (created on old MariaDB, local/test tables are `DYNAMIC`),
-so `ADD COLUMN` fails there with error 1118 "Row size too large" whatever the column type. Check with
-`SELECT TABLE_NAME, ROW_FORMAT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE();` and convert in the same
-statement: `ALTER TABLE … ROW_FORMAT=DYNAMIC, ADD COLUMN …;` (`order` was converted 2026-10-28).
+### PostgreSQL Gotchas
+- `"user"` and `"order"` (table and column) must be quoted; `FROM user` is valid SQL and returns the database role.
+- Position of NULL: say `NULLS FIRST/LAST` in every `ORDER BY` of a nullable column.
+- Text is compared exactly. Seven columns have the collation `ci_ai` (ignores case and accents; `=`, `LIKE` and unique indexes,
+  but not `ILIKE`), elsewhere write `COLLATE "ci_ai"`. Names sort in the Czech order (database locale `cs-CZ`),
+  computed text needs `COLLATE "cs-x-icu"`.
+- Flags are `smallint` 0/1 (PHP int), only `is_sliced`/`is_packed` of recurring orders are `boolean`.
+  `numeric` and `SUM()` of `bigint` arrive in PHP as strings.
+- Too long text and numbers out of range are errors: every form field needs a `Length`/range constraint matching its column.
+- Rounding of prices: `Crowns::round()`, not `round()` (PHP 8.4 changed the result for some prices) and not a cast in SQL.
 
 ### Frontend Asset Commands
 Frontend assets are automatically built by the `js-watch` service in docker-compose.
@@ -84,10 +93,12 @@ docker compose exec web npm run build
 
 ### Tests
 ```bash
-# PHPUnit; tests/bootstrap.php recreates the `ceskakruta_test` database from tests/database/schema.sql + fixtures.sql
+# PHPUnit; tests/bootstrap.php recreates the `ceskakruta_test` database: migrations, then tests/database/fixtures*.sql
 docker compose exec web composer run-script test
+
+# Parts in parallel: each needs its own database (name ends with _test). Never two runs of tests/Shop at once, they share a cache
+docker compose exec -e DATABASE_URL='postgresql://postgres:postgres@postgres:5432/<name>_test?serverVersion=19&charset=utf8' web bin/phpunit tests/Admin
 ```
-- `tests/database/schema.sql` is the production schema (DB is shared with the old Nette app — only additive changes, see "Database Schema Changes")
 - Extend `tests/Support/IntegrationTestCase` / `tests/Support/WebTestCase`; each test runs in a rolled-back transaction (DAMA)
 
 ### Static Analysis
@@ -99,10 +110,18 @@ docker compose exec web composer run-script phpstan
 ### Environment Setup
 - Uses Docker for development (see `docker-compose.yml`)
 - Host ports are configurable when defaults are taken by another project:
-  `WEB_PORT` (8080), `DB_PORT` (3306), `ADMINER_PORT` (8000), `MAILER_SMTP_PORT` (1025), `MAILER_UI_PORT` (8025),
+  `WEB_PORT` (8080), `DB_PORT` (5432), `ADMINER_PORT` (8000), `MAILER_SMTP_PORT` (1025), `MAILER_UI_PORT` (8025),
   e.g. `WEB_PORT=8180 ADMINER_PORT=8100 docker compose up -d`. Containers always talk to each other on the internal ports.
-- MariaDB database on port 3306
+- PostgreSQL 19 on port 5432
 - Mailer service for development on port 1025
+
+### Production
+- Docker image from `Dockerfile` (target `prod`), FrankenPHP on port 80 behind a reverse proxy that terminates HTTPS.
+- FrankenPHP worker mode stays off: services remember data of a request (`GetProducts`, `CoolBalikDelivery`, …).
+- Health check `GET /-/health-check/liveness`: no database, no session.
+- Sessions are in the table `sessions`, uploads in `/app/public/upload` (volume). Nothing else in the container is kept.
+- Links in e-mails start with `DEFAULT_URI`. Settings are described in `.env`; without the Boxxi or Pohoda settings
+  nothing is sent there.
 
 ## Important Notes
 - PHPStan runs at maximum level with Symfony and Doctrine extensions
