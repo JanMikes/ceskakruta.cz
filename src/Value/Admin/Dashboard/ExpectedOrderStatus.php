@@ -16,6 +16,8 @@ enum ExpectedOrderStatus: string
     case Processing = 'processing';
     /** Deadline passed and there is no order – needs attention */
     case Missing = 'missing';
+    /** The place does not deliver that weekday, so there will never be an order – the day or the place has to be changed */
+    case NeverCreated = 'never_created';
 
     public function label(): string
     {
@@ -25,6 +27,7 @@ enum ExpectedOrderStatus: string
             self::Waiting => 'Čeká na uzávěrku',
             self::Processing => 'Vytváří se',
             self::Missing => 'Chybí',
+            self::NeverCreated => 'Nikdy nevznikne',
         };
     }
 
@@ -34,7 +37,12 @@ enum ExpectedOrderStatus: string
             self::Created => 'is-success',
             self::Skipped => 'is-muted',
             self::Waiting, self::Processing => 'is-info',
-            self::Missing => 'is-danger',
+            self::Missing, self::NeverCreated => 'is-danger',
         };
+    }
+
+    public function needsAttention(): bool
+    {
+        return $this === self::Missing || $this === self::NeverCreated;
     }
 }

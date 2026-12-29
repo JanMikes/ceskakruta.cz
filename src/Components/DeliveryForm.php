@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Components;
 
+use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
 use CeskaKruta\Web\Exceptions\UnsupportedDeliveryToPostalCode;
 use CeskaKruta\Web\FormData\DeliveryFormData;
 use CeskaKruta\Web\FormType\DeliveryFormType;
@@ -71,6 +72,11 @@ final class DeliveryForm extends AbstractController
 
             if ($realException instanceof UnsupportedDeliveryToPostalCode) {
                 $this->error = 'Je nám líto, na tuto adresu aktuálně nerozvážíme. Máte-li zájem o doručení, napište nám na <a class="text-decoration-underline" href="mailto:info@ceskakruta.cz">info@ceskakruta.cz</a>.';
+                return;
+            }
+
+            if ($realException instanceof CoolBalikUnavailable) {
+                $this->error = CoolBalikUnavailable::MESSAGE_FOR_CUSTOMER;
                 return;
             }
 

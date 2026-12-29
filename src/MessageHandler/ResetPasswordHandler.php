@@ -36,7 +36,7 @@ readonly final class ResetPasswordHandler
 
         $this->userService->changePassword($email, $message->newPlainTextPassword);
 
-        $this->passwordResetTokenService->useToken($message->token);
+        $this->passwordResetTokenService->invalidateAll($userId);
 
         // Manually log in the user
         $user = $this->userProvider->loadUserByIdentifier($email);

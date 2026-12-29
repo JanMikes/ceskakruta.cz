@@ -29,7 +29,7 @@
                         </thead>
                         <tbody>
                             {% for expected in expected_orders %}
-                                <tr class="{{ expected.status.value == 'missing' ? 'admin-dash-row-danger' }}">
+                                <tr class="{{ expected.status.needsAttention ? 'admin-dash-row-danger' }}">
                                     <td class="text-nowrap" data-label="Den">{{ dashboard.weekday(expected.date) }} {{ expected.date|date('j. n.', false) }}</td>
                                     <td class="admin-cell-primary" data-label="Zákazník">
                                         <a class="admin-link-plain" href="{{ path('admin_user_edit', {id: expected.userId}) }}"><strong>{{ expected.customerName }}</strong></a>

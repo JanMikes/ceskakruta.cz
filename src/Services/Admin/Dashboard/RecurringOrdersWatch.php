@@ -60,9 +60,12 @@ readonly final class RecurringOrdersWatch
                 $deadline = $place !== null ? self::deadline($place, $day) : null;
                 $userKey = $recurringOrder['user_id'] . '_' . $key;
 
+                // Shown also next to an order made by hand, the next weeks have the same problem
+                $permanentProblem = $place !== null && !$place->deliversOn($dayOfWeek) ? self::dayWithoutDelivery($place) : null;
+
                 [$status, $problem] = match (true) {
-                    isset($existing[$userKey]) => [ExpectedOrderStatus::Created, null],
-                    isset($skipped[$userKey]) => [ExpectedOrderStatus::Skipped, null],
+                    isset($existing[$userKey]) => [ExpectedOrderStatus::Created, $permanentProblem],
+                    isset($skipped[$userKey]) => [ExpectedOrderStatus::Skipped, $permanentProblem],
                     default => self::pendingStatus($now, $deadline, $place, $recurringOrder['has_delivery_address']),
                 };
 
@@ -117,7 +120,7 @@ readonly final class RecurringOrdersWatch
         }
 
         if ($deadline === null) {
-            return [ExpectedOrderStatus::Missing, sprintf('Místo „%s“ v tento den neobjednává, cron objednávku nevytvoří.', $place->name)];
+            return [ExpectedOrderStatus::NeverCreated, self::dayWithoutDelivery($place)];
         }
 
         $problem = $hasDeliveryAddress ? null : 'Zákazník nemá vyplněné jméno, telefon a doručovací adresu, cron objednávku přeskočí.';
@@ -137,5 +140,10 @@ readonly final class RecurringOrdersWatch
         }
 
         return [ExpectedOrderStatus::Missing, $problem];
+    }
+
+    private static function dayWithoutDelivery(Place $place): string
+    {
+        return sprintf('Místo „%s“ v tento den nerozváží, objednávka se nevytvoří žádný týden – změňte zákazníkovi den, nebo místo.', $place->name);
     }
 }

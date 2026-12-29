@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Services;
 
+use CeskaKruta\Web\Exceptions\CouponExpired;
+use CeskaKruta\Web\Exceptions\CouponOrderDateExceeded;
+use CeskaKruta\Web\Exceptions\CouponUsageLimitReached;
 use CeskaKruta\Web\FormData\OrderFormData;
 use CeskaKruta\Web\Services\Cart\CartService;
 use CeskaKruta\Web\Value\Address;
@@ -19,14 +22,26 @@ readonly final class OrderService
     public function __construct(
         private Connection $connection,
         private CartService $cartService,
+        private CouponUsage $couponUsage,
+        private CouponChecker $couponChecker,
     ) {
     }
 
+    /**
+     * @throws CouponExpired
+     * @throws CouponOrderDateExceeded
+     * @throws CouponUsageLimitReached
+     */
     public function createOrderFromCart(null|int $userId): int
     {
         $this->connection->beginTransaction();
         try {
             $coupon = $this->cartService->getCoupon();
+
+            if ($coupon !== null) {
+                $this->couponUsage->lock($coupon);
+                $this->couponChecker->check($coupon);
+            }
 
             $date = $this->cartService->getDate();
             assert($date !== null);

@@ -49,9 +49,22 @@ final class RecurringOrdersWatchTest extends IntegrationTestCase
 
         // Place 7 does not take orders for Friday
         $friday = $expected[self::DELIVERY_USER . '_2030-03-15'];
-        self::assertSame(ExpectedOrderStatus::Missing, $friday->status);
+        self::assertSame(ExpectedOrderStatus::NeverCreated, $friday->status);
+        self::assertTrue($friday->status->needsAttention());
         self::assertNull($friday->deadline);
-        self::assertStringContainsString('neobjednává', (string) $friday->problem);
+        self::assertStringContainsString('v tento den nerozváží', (string) $friday->problem);
+    }
+
+    public function testDayWithoutDeliveryIsShownAlsoNextToAnOrderMadeByHand(): void
+    {
+        $this->insertOrder('2030-03-15');
+        $this->insertOrder('2030-03-12');
+
+        $expected = $this->expected('2030-03-11 10:00:00');
+
+        self::assertSame(ExpectedOrderStatus::Created, $expected[self::DELIVERY_USER . '_2030-03-15']->status);
+        self::assertStringContainsString('v tento den nerozváží', (string) $expected[self::DELIVERY_USER . '_2030-03-15']->problem);
+        self::assertNull($expected[self::DELIVERY_USER . '_2030-03-12']->problem);
     }
 
     public function testJustAfterTheDeadlineTheCronStillHasTime(): void
@@ -70,18 +83,7 @@ final class RecurringOrdersWatchTest extends IntegrationTestCase
 
     public function testExistingOrderOfTheDayCounts(): void
     {
-        $this->connection()->insert('"order"', [
-            'user_id' => self::DELIVERY_USER,
-            'place_id' => 7,
-            'date' => '2030-03-12',
-            'email' => 'pu-edit@places-users.test',
-            'phone' => '+420600000005',
-            'name' => 'PU Editovaný',
-            'note' => '',
-            'price_total' => 100,
-            'ins_dt' => '2030-03-11 00:05:00',
-        ]);
-        $orderId = (int) $this->connection()->lastInsertId();
+        $orderId = $this->insertOrder('2030-03-12');
 
         $delivery = $this->expected('2030-03-11 10:00:00')[self::DELIVERY_USER . '_2030-03-12'];
 
@@ -113,6 +115,23 @@ final class RecurringOrdersWatchTest extends IntegrationTestCase
         }
 
         return $expected;
+    }
+
+    private function insertOrder(string $date): int
+    {
+        $this->connection()->insert('"order"', [
+            'user_id' => self::DELIVERY_USER,
+            'place_id' => 7,
+            'date' => $date,
+            'email' => 'pu-edit@places-users.test',
+            'phone' => '+420600000005',
+            'name' => 'PU Editovaný',
+            'note' => '',
+            'price_total' => 100,
+            'ins_dt' => '2030-03-11 00:05:00',
+        ]);
+
+        return (int) $this->connection()->lastInsertId();
     }
 
     private function recurringOrder(int $userId, int $dayOfWeek): void

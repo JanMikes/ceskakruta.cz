@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Tests\Admin\User;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use Symfony\Component\DomCrawler\Crawler;
 
 final class EditUserTest extends UserTestCase
@@ -69,6 +70,35 @@ final class EditUserTest extends UserTestCase
 
         $this->client->followRedirect();
         $this->assertFlash('Záznam byl úspěšně uložen!');
+    }
+
+    /**
+     * Place 7 delivers on Tuesday but not on Friday, place 22 on both.
+     */
+    public function testWarnsAboutRecurringOrderOnADayWithoutDeliveryOfTheNewPlace(): void
+    {
+        $id = Uuid::uuid7()->toString();
+        $this->connection()->insert('recurring_order', ['id' => $id, 'user_id' => self::USER_EDIT, 'day_of_week' => 5]);
+        $this->connection()->insert('recurring_order_item', [
+            'id' => Uuid::uuid7()->toString(), 'order_id' => $id, 'product_id' => 100, 'packages' => '[]',
+            'other_package_size_amount' => 2, 'note' => '', 'is_sliced' => 0, 'is_packed' => 0,
+        ]);
+        $this->loginAsAdmin();
+
+        foreach (['22' => false, '7' => true] as $placeId => $warned) {
+            $form = $this->formByButton($this->client->request('GET', self::EDIT_URL));
+            $this->setField($form, 'user[preferred_place_id]', (string) $placeId);
+            $this->client->submit($form);
+            $crawler = $this->client->followRedirect();
+
+            self::assertSame($warned, str_contains($crawler->filter('.admin-flashes')->text(), 'na den, kdy jeho místo nerozváží'));
+        }
+
+        // Recurring orders of the next 7 days contain every weekday once
+        $row = $this->client->request('GET', '/admin/pravidelne-objednavky')->filter('tr.admin-dash-row-danger');
+        self::assertCount(1, $row);
+        self::assertStringContainsString('Nikdy nevznikne', $row->text());
+        self::assertStringContainsString('v tento den nerozváží', $row->text());
     }
 
     public function testEmptyPreferredPlaceAndUncheckedFlagsAreStored(): void

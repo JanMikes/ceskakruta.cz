@@ -138,7 +138,7 @@ Run them with `docker compose exec` in the running web container: `run` starts t
 `cache.app` forgets which problems were already reported.
 - `app:recurring-orders:process` (every 2 minutes, hours 2-20): creates orders from the recurring ones within 24 hours after
   the ordering deadline, at most 5 per run, each in its own transaction. A second run at the same time does nothing (advisory lock).
-  - Broken customer record (deactivated, no place, no address, invalid e-mail) = skipped, exit code 0, warning in Sentry once a week
+  - Broken customer record (deactivated, no place, day without delivery, no address, invalid e-mail) = skipped, exit code 0, warning in Sentry once a week
     (and after a deploy).
   - Unexpected error = exit code 1 in every run until the order succeeds or its 24 hours end, error in Sentry once an hour.
   - Order created but its mail failed = exit code 1 once, the mail is not sent again.

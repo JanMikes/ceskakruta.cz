@@ -95,6 +95,12 @@ final class ProductsController extends AbstractController
 
                     return $this->redirectToRoute($routeName);
                 }
+
+                if ($requestForm->isSubmitted()) {
+                    $this->addFlash('danger', 'Do košíku nic nepřibylo, množství musí být číslo větší než nula.');
+
+                    return $this->redirectToRoute($routeName);
+                }
             }
         }
 

@@ -208,18 +208,49 @@ final class PickupOrderTest extends ShopWebTestCase
     }
 
     /**
-     * SUSPECTED BUG: the checkbox "Chci zasílat informace a novinky" (checked by default) is saved in the session only,
-     * nothing subscribes the customer.
+     * Consent has to be given by the customer, so the box must not be ticked in advance.
      */
-    public function testNewsletterCheckboxDoesNotSubscribe(): void
+    public function testNewsletterCheckboxStartsUnticked(): void
     {
         $this->prepareOrder(contactInfo: false);
-        $this->submitContactInfo(['subscribeToNewsletter' => '1']);
+        $crawler = $this->client->request('GET', '/objednavka/kontaktni-udaje');
+
+        self::assertCount(1, $crawler->filter('input[name="order_form[subscribeToNewsletter]"]'));
+        self::assertCount(0, $crawler->filter('input[name="order_form[subscribeToNewsletter]"][checked]'));
+    }
+
+    public function testTickedNewsletterCheckboxSubscribesOnce(): void
+    {
+        foreach (['jana@example.test', 'JANA@example.test'] as $email) {
+            $this->prepareOrder(contactInfo: false);
+            $crawler = $this->client->request('GET', '/objednavka/kontaktni-udaje');
+            self::assertCount(0, $crawler->filter('input[name="order_form[subscribeToNewsletter]"][checked]'), 'The choice of the previous order is not kept.');
+            $this->submitContactInfo(['email' => $email, 'subscribeToNewsletter' => '1']);
+            self::assertSame($email === 'jana@example.test' ? [] : ['jana@example.test'], $this->newsletterEmails(), 'Subscribed by the order, not by the form.');
+
+            $this->client->request('GET', '/objednat');
+            $this->assertRedirectsTo('/dekujeme-za-objednavku');
+        }
+
+        self::assertSame(['jana@example.test'], $this->newsletterEmails());
+    }
+
+    public function testUntickedNewsletterCheckboxDoesNotSubscribe(): void
+    {
+        $this->prepareOrder();
 
         $this->client->request('GET', '/objednat');
 
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
-        self::assertSame(0, $this->fetchInt('SELECT COUNT(*) FROM newsletter WHERE email = :email', ['email' => 'jana@example.test']));
+        self::assertSame([], $this->newsletterEmails());
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function newsletterEmails(): array
+    {
+        return $this->connection()->fetchFirstColumn('SELECT email FROM newsletter WHERE email = \'jana@example.test\' AND active_flag = 1 AND del_flag = 0');
     }
 
     public function testLoggedCustomerGetsTheOrderInTheirHistory(): void
@@ -283,24 +314,43 @@ final class PickupOrderTest extends ShopWebTestCase
     }
 
     /**
-     * SUSPECTED BUG: the coupon is checked again only on the recapitulation page, /objednat itself takes an expired one.
+     * @param array<string, scalar> $change
      */
-    public function testExpiredCouponIsRefusedByRecapitulationButNotByTheOrder(): void
+    #[DataProvider('invalidatedCoupons')]
+    public function testInvalidatedCouponIsRefusedByTheRecapitulationAndByTheOrder(array $change, string $type, string $message): void
     {
         $couponId = $this->insertCoupon('SLEVA10', 10);
         $this->addToCart(self::MEAT, '1');
         $this->useCoupon('SLEVA10');
         $this->prepareOrder(product: null);
-        $this->connection()->update('coupon', ['until_date' => '2020-01-01'], ['id' => $couponId]);
-
-        $this->client->request('GET', '/objednavka/rekapitulace');
-        $this->assertRedirectsTo('/nakupni-kosik');
-        $this->client->followRedirect();
-        $this->assertFlash('danger', 'tento slevový kód již neplatí');
+        $this->connection()->update('coupon', $change, ['id' => $couponId]);
+        $this->connection()->update('"order"', ['coupon_id' => $couponId], ['id' => 1]);
+        $orders = $this->ordersCount();
 
         $this->client->request('GET', '/objednat');
+        self::assertCount(0, $this->sentEmails());
+        $this->assertRedirectsTo('/objednavka/rekapitulace');
+        $this->client->followRedirect();
+        $this->assertRedirectsTo('/nakupni-kosik');
+        $this->client->followRedirect();
+        $this->assertFlash($type, $message);
+        self::assertSame($orders, $this->ordersCount());
+
+        // The cart is kept, the order can be finished without the coupon
+        $this->useCoupon('');
+        $this->client->request('GET', '/objednat');
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
-        self::assertSame(260.0, $this->lastOrder()['price_total']);
+        self::assertSame(['price_total' => 289.0, 'coupon_id' => null], self::only($this->lastOrder(), 'price_total', 'coupon_id'));
+    }
+
+    /**
+     * @return \Generator<string, array{array<string, scalar>, string, string}>
+     */
+    public static function invalidatedCoupons(): \Generator
+    {
+        yield 'expired' => [['until_date' => '2020-01-01'], 'danger', 'tento slevový kód již neplatí'];
+        yield 'only for earlier deliveries' => [['delivery_until_date' => '2020-01-01'], 'warning', 'lze použít pouze na objednávky do 01.01.2020'];
+        yield 'used up' => [['usage_limit' => 1], 'danger', 'tento slevový kód byl již použit/vyčerpán'];
     }
 
     public function testTurkeyIsSavedWithItsWeights(): void

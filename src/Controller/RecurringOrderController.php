@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Controller;
 
+use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
+use CeskaKruta\Web\Exceptions\RecurringOrderDayWithoutDelivery;
 use CeskaKruta\Web\Exceptions\UnsupportedDeliveryToPostalCode;
 use CeskaKruta\Web\Message\DetectUserDeliveryPlace;
 use CeskaKruta\Web\Message\SaveRecurringOrder;
@@ -17,6 +19,7 @@ use CeskaKruta\Web\Services\CeskaKrutaDelivery;
 use CeskaKruta\Web\Services\WholesaleDelivery;
 use CeskaKruta\Web\Services\CoolBalikDelivery;
 use CeskaKruta\Web\Services\OrderingDeadline;
+use CeskaKruta\Web\Services\RecurringOrderDays;
 use CeskaKruta\Web\Value\Product;
 use CeskaKruta\Web\Value\User;
 use CeskaKruta\Web\Value\Week;
@@ -41,6 +44,7 @@ final class RecurringOrderController extends AbstractController
         readonly private CoolBalikDelivery $coolBalikDelivery,
         readonly private OrderingDeadline $orderingDeadline,
         readonly private GetPlaces $getPlaces,
+        readonly private RecurringOrderDays $recurringOrderDays,
     ) {
     }
 
@@ -60,18 +64,9 @@ final class RecurringOrderController extends AbstractController
 
         $placeId = $loggedUser->preferredPlaceId;
 
-        if ($placeId === null) {
-            $this->bus->dispatch(
-                new DetectUserDeliveryPlace($loggedUser->id),
-            );
+        $place = $placeId !== null ? $this->getPlaces->oneById($placeId) : null;
 
-            return $this->redirectToRoute('user_recurring_order');
-        }
-
-
-        $place = $this->getPlaces->oneById($placeId);
-
-        if ($place->allowOnlyWholesale === false && in_array($placeId, $deliveryPlacesIds, true) === false) {
+        if ($place === null || ($place->allowOnlyWholesale === false && in_array($placeId, $deliveryPlacesIds, true) === false)) {
             try {
                 $this->bus->dispatch(
                     new DetectUserDeliveryPlace($loggedUser->id),
@@ -85,6 +80,10 @@ final class RecurringOrderController extends AbstractController
                     $this->addFlash('warning', 'Na vámi vyplněnou doručovací adresu bohužel nerozvážíme, prosím, vyberte jinou adresu!');
 
                     return $this->redirectToRoute('edit_user_info');
+                } elseif ($previousException instanceof CoolBalikUnavailable) {
+                    $this->addFlash('warning', CoolBalikUnavailable::MESSAGE_FOR_CUSTOMER);
+
+                    return $this->redirectToRoute('user_my_account');
                 } else {
                     throw $handlerFailedException;
                 }
@@ -105,6 +104,13 @@ final class RecurringOrderController extends AbstractController
 
         /** @var null|string $day */
         $day = $request->query->get('day');
+        $isDayDelivered = $place->deliversOn((int) $day);
+
+        if ($day !== null && !$isDayDelivered && $request->isMethod('POST')) {
+            $this->addFlash('warning', RecurringOrderDayWithoutDelivery::MESSAGE_FOR_CUSTOMER);
+
+            return $this->redirectToRoute('user_recurring_order');
+        }
 
         if ($day !== null && $request->isMethod('POST')) {
             // Handle regular recurring order items
@@ -152,14 +158,19 @@ final class RecurringOrderController extends AbstractController
         }
 
         if ($placeId === CoolBalikDelivery::DELIVERY_PLACE_ID) {
-            $allowedDays = $this->coolBalikDelivery->getAllowedDaysForPostalCode($postalCode);
+            try {
+                $allowedDays = $this->coolBalikDelivery->getAllowedDaysForPostalCode($postalCode);
+            } catch (CoolBalikUnavailable) {
+                // Existing orders can be opened and changed, only a new day can not be offered
+                $this->addFlash('warning', CoolBalikUnavailable::MESSAGE_FOR_CUSTOMER);
+            }
         }
 
         $nextDeadline = null;
         $nextOrderingDay = null;
         $productsForExtras = [];
 
-        if ($day !== null) {
+        if ($day !== null && $isDayDelivered) {
             $nextDeadline = $this->orderingDeadline->nextDeadline((int) $day, $placeId);
             $nextOrderingDay = $this->orderingDeadline->nextOrderDay((int) $day, $placeId);
 
@@ -180,7 +191,9 @@ final class RecurringOrderController extends AbstractController
             'day' => $day,
             'orders_by_day' => $ordersByDay,
             'active_skips' => $activeSkips,
-            'allowed_days' => $allowedDays,
+            'allowed_days' => array_filter($allowedDays, $place->deliversOn(...)),
+            'is_day_delivered' => $isDayDelivered,
+            'days_without_delivery' => $this->recurringOrderDays->withoutDelivery($loggedUser->id),
             'next_deadline' => $nextDeadline,
             'next_ordering_day' => $nextOrderingDay,
             'days_short' => [

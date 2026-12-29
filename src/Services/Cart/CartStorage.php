@@ -36,6 +36,11 @@ final class CartStorage
 
     public function addItem(CartItem $item): void
     {
+        // The forms refuse it with a message, but also an old order with such an item can be repeated
+        if ($item->quantity <= 0) {
+            return;
+        }
+
         $session = $this->requestStack->getSession();
         $addNew = true;
 

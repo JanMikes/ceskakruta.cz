@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\MessageHandler\Admin;
 
 use CeskaKruta\Web\Message\Admin\ChangeAdminPassword;
+use CeskaKruta\Web\Services\PasswordResetTokenService;
 use CeskaKruta\Web\Services\Security\PasswordHasher;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -18,6 +19,7 @@ readonly final class ChangeAdminPasswordHandler
     public function __construct(
         private Connection $connection,
         private PasswordHasher $passwordHasher,
+        private PasswordResetTokenService $passwordResetTokenService,
     ) {
     }
 
@@ -34,5 +36,7 @@ readonly final class ChangeAdminPasswordHandler
                 'id' => $message->userId,
             ],
         );
+
+        $this->passwordResetTokenService->invalidateAll($message->userId);
     }
 }

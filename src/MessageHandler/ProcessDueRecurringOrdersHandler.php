@@ -89,7 +89,7 @@ readonly final class ProcessDueRecurringOrdersHandler
             try {
                 $problem = $this->problemOfCustomer($order);
 
-                // Without a customer and a place there is no deadline
+                // Without a customer, a place and its delivery day there is no deadline
                 if ($problem === null && !$this->isDue($order)) {
                     continue;
                 }
@@ -126,8 +126,14 @@ readonly final class ProcessDueRecurringOrdersHandler
             return RecurringOrderProblem::CustomerInactive;
         }
 
-        if (!isset($this->getPlaces->all()[$order->preferredPlaceId ?? 0])) {
+        $place = $this->getPlaces->all()[$order->preferredPlaceId ?? 0] ?? null;
+
+        if ($place === null) {
             return RecurringOrderProblem::NoPlace;
+        }
+
+        if (!$place->deliversOn($order->dayOfWeek)) {
+            return RecurringOrderProblem::DayWithoutDelivery;
         }
 
         return null;

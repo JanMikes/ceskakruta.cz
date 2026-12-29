@@ -339,7 +339,7 @@ abstract class ShopWebTestCase extends WebTestCase
     /**
      * The areas are kept in a private static property and for one day in the app cache, both would leak between tests.
      */
-    private static function forgetCoolBalikAreas(): void
+    protected static function forgetCoolBalikAreas(): void
     {
         (new \ReflectionProperty(CoolBalikDelivery::class, 'mapping'))->setValue(null, null);
         self::getContainer()->get(CacheInterface::class)->delete('coolbalik_postal_codes');
