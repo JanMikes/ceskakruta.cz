@@ -93,6 +93,8 @@ the themes that only repeat what 5.2 calculated (`$body-secondary-*`, `$table-*`
 - **CQRS**: Commands and queries are separated into distinct message classes with dedicated handlers
 - **Message buses**: `command_bus` (default) runs every message in one transaction. `batch_bus` has none, for handlers that
   dispatch many commands. A mail that must not go out when the transaction is rolled back is an `AfterCommitEmail`
+- **Orders do not depend on the mail server**: an order is saved first, its two mails follow. When they fail, the customer is told that the order
+  is valid and Sentry gets an error with its number; the mails are not sent again
 - **Domain Services**: Business logic is encapsulated in service classes
 - **Value Objects**: Complex data structures are represented as immutable value objects
 - **Form Handling**: Dedicated FormData objects for form processing
