@@ -25,6 +25,7 @@ readonly final class PohodaClient
 {
     // Seconds to connect: a turned off Pohoda must not block the administration
     private const int CONNECT_TIMEOUT = 10;
+    private const int RESPONSE_TIMEOUT = 60;
 
     public function __construct(
         private HttpClientInterface $httpClient,
@@ -93,6 +94,7 @@ readonly final class PohodaClient
         try {
             $content = $this->apiRequest->send($this->httpClient, 'pohoda', 'POST', $this->url, [
                 'max_connect_duration' => self::CONNECT_TIMEOUT,
+                'timeout' => self::RESPONSE_TIMEOUT,
                 'headers' => [
                     'Content-Type' => 'text/xml',
                     'STW-Authorization' => $this->authorization,

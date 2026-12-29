@@ -12,7 +12,11 @@
                     {% if last_order %}
                         Vaše objednávka dostala <strong>číslo {{ last_order.id }}</strong>.<br>
                     {% endif %}
-                    Rekapitulaci jsme Vám poslali na e-mail.
+                    {% if is_email_sent %}
+                        Rekapitulaci jsme Vám poslali na e-mail.
+                    {% else %}
+                        Objednávku máme uloženou, ale e-mail s rekapitulací se možná nepodařilo odeslat. Poznamenejte si prosím její číslo, objednávat znovu není potřeba.
+                    {% endif %}
                 </p>
 
                 {% set place = last_order ? (places[last_order.placeId] ?? null) : null %}

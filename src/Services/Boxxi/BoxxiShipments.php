@@ -79,6 +79,7 @@ readonly final class BoxxiShipments
 
         try {
             return $this->apiRequest->send($this->coolbalikClient, 'boxxi', 'POST', $path, [
+                'timeout' => 60,
                 'headers' => ['Content-Type' => 'application/json'],
                 // Plain json_encode like the old app (HttpClient's `json` option would send 22.0 instead of 22)
                 'body' => json_encode($payload, JSON_THROW_ON_ERROR),

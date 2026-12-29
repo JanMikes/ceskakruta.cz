@@ -21,6 +21,7 @@ final class CartStorage
     private const DATE_SESSION_NAME = 'date';
     private const CUSTOMER_SESSION_NAME = 'customer';
     private const ORDER_ID_SESSION_NAME = 'order_id';
+    private const ORDER_WITHOUT_EMAIL_SESSION_NAME = 'order_without_email';
     private const COUPON_SESSION_NAME = 'coupon';
     private const UNAVAILABLE_REMOVED_SESSION_NAME = 'unavailable_items_removed';
 
@@ -360,6 +361,20 @@ final class CartStorage
             ->get(self::ORDER_ID_SESSION_NAME);
 
         return $lastOrderId;
+    }
+
+    public function storeOrderWithoutEmail(null|int $orderId): void
+    {
+        $this->requestStack->getSession()
+            ->set(self::ORDER_WITHOUT_EMAIL_SESSION_NAME, $orderId);
+    }
+
+    public function isLastOrderWithoutEmail(): bool
+    {
+        $orderId = $this->requestStack->getSession()
+            ->get(self::ORDER_WITHOUT_EMAIL_SESSION_NAME);
+
+        return $orderId !== null && $orderId === $this->getLastOrderId();
     }
 
     public function getWeek(): Week

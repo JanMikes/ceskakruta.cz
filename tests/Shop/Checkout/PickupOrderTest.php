@@ -249,7 +249,8 @@ final class PickupOrderTest extends ShopWebTestCase
         self::assertSame([], $this->newsletterEmails());
     }
 
-    public function testNewsletterChoiceIsKeptWhenTheMailToTheCustomerFails(): void
+    #[DataProvider('undeliveredMails')]
+    public function testOrderIsSavedAlsoWhenItsMailIsNotSent(string $recipient): void
     {
         $this->prepareOrder(contactInfo: false);
         $this->submitContactInfo(['subscribeToNewsletter' => '1']);
@@ -257,23 +258,40 @@ final class PickupOrderTest extends ShopWebTestCase
 
         // The listener would not survive a reboot of the kernel before the request
         $this->client->disableReboot();
-        self::getContainer()->get('event_dispatcher')->addListener(MessageEvent::class, static function (MessageEvent $event): void {
-            if ($event->getEnvelope()->getRecipients()[0]->getAddress() === 'jana@example.test') {
+        self::getContainer()->get('event_dispatcher')->addListener(MessageEvent::class, static function (MessageEvent $event) use ($recipient): void {
+            if (!$event->isQueued() && str_ends_with($event->getEnvelope()->getRecipients()[0]->getAddress(), $recipient)) {
                 throw new TransportException('The mail server does not answer');
             }
         });
         $this->finishOrder();
         $this->client->enableReboot();
 
-        self::assertResponseStatusCodeSame(500);
-        self::assertSame($orders, $this->ordersCount());
-        self::assertSame([], $this->newsletterEmails());
-        $crawler = $this->client->request('GET', '/objednavka/kontaktni-udaje');
-        self::assertCount(1, $crawler->filter('input[name="order_form[subscribeToNewsletter]"][checked]'));
-
-        $this->finishOrder();
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
+        self::assertSame($orders + 1, $this->ordersCount());
         self::assertSame(['jana@example.test'], $this->newsletterEmails());
+
+        $page = self::text($this->client->request('GET', '/dekujeme-za-objednavku')->filter('section.content-section'));
+        self::assertStringContainsString('číslo ' . self::intValue($this->lastOrder()['id']), $page);
+        self::assertStringContainsString('objednávat znovu není potřeba', $page);
+        self::assertStringNotContainsString('Rekapitulaci jsme Vám poslali', $page);
+
+        // The cart is empty, the order can not be sent again
+        $this->finishOrder();
+        self::assertSame($orders + 1, $this->ordersCount());
+
+        // The message belongs to that order only
+        $this->prepareOrder();
+        $this->finishOrder();
+        self::assertStringContainsString('Rekapitulaci jsme Vám poslali', self::text($this->client->request('GET', '/dekujeme-za-objednavku')->filter('section.content-section')));
+    }
+
+    /**
+     * @return \Generator<string, array{string}>
+     */
+    public static function undeliveredMails(): \Generator
+    {
+        yield 'to the customer' => ['jana@example.test'];
+        yield 'none is sent' => [''];
     }
 
     /**

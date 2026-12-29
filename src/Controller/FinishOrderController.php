@@ -12,9 +12,11 @@ use CeskaKruta\Web\Services\Cart\CartStorage;
 use CeskaKruta\Web\Services\FormLimits;
 use CeskaKruta\Web\Services\Security\SentForm;
 use CeskaKruta\Web\Value\User;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\DelayedMessageHandlingException;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -28,6 +30,7 @@ final class FinishOrderController extends AbstractController
         private readonly MessageBusInterface $bus,
         private readonly SentForm $sentForm,
         private readonly FormLimits $formLimits,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -68,6 +71,14 @@ final class FinishOrderController extends AbstractController
             $this->bus->dispatch(
                 new CreateOrder($user?->id), // TODO: pass arguments here
             );
+        } catch (DelayedMessageHandlingException $exception) {
+            // The order is saved, only its mails were not sent. Without the message of the exception, it quotes addresses.
+            $orderId = $this->cartStorage->getLastOrderId();
+            $this->logger->error('Order {orderId} created, but its e-mail was not sent ({reason})', [
+                'orderId' => $orderId,
+                'reason' => implode(', ', array_unique(array_map(get_class(...), $exception->getWrappedExceptions(recursive: true)))),
+            ]);
+            $this->cartStorage->storeOrderWithoutEmail($orderId);
         } catch (HandlerFailedException $handlerFailedException) {
             $previousException = $handlerFailedException->getPrevious();
 

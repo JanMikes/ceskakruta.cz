@@ -11,11 +11,14 @@ use CeskaKruta\Web\Services\NewsletterSubscriptionService;
 use CeskaKruta\Web\Services\OrderPriceCalculator;
 use CeskaKruta\Web\Services\OrderService;
 use CeskaKruta\Web\Services\ProductTypesSorter;
+use CeskaKruta\Web\Value\AfterCommitEmail;
 use CeskaKruta\Web\Value\ProductInCart;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
+/**
+ * The mails go out after the order is saved: it is valid also when the mail server does not work (FinishOrderController).
+ */
 #[AsMessageHandler]
 readonly final class CreateOrderHandler
 {
@@ -70,7 +73,7 @@ readonly final class CreateOrderHandler
         ];
 
         // Email for the admin
-        $email = (new TemplatedEmail())
+        $email = (new AfterCommitEmail())
             ->from('objednavky@ceskakruta.cz')
             ->to('info@ceskakruta.cz')
             ->subject('Rekapitulace objednávky č. ' . $orderId)
@@ -82,7 +85,7 @@ readonly final class CreateOrderHandler
         $this->mailer->send($email);
 
         // Email for the user
-        $email = (new TemplatedEmail())
+        $email = (new AfterCommitEmail())
             ->from('objednavky@ceskakruta.cz')
             ->to($address)
             ->subject('Rekapitulace objednávky č. ' . $orderId)
@@ -94,7 +97,7 @@ readonly final class CreateOrderHandler
         $this->mailer->send($email);
 
         // The next order starts with these data, but its box must not be ticked in advance. Only now: the session is not
-        // rolled back when a mail fails, the customer then tries again
+        // rolled back when something above fails, the customer then tries again
         $orderData->subscribeToNewsletter = false;
         $this->cartStorage->storeOrderData($orderData);
         $this->cartStorage->clear();

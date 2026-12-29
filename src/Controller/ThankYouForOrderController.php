@@ -40,6 +40,7 @@ final class ThankYouForOrderController extends AbstractController
 
         return $this->render('thank_you_for_order.html.twig', [
             'last_order' => $order,
+            'is_email_sent' => !$this->cartStorage->isLastOrderWithoutEmail(),
             'places' => $this->getPlaces->all(),
         ]);
     }
