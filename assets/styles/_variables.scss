@@ -58,7 +58,6 @@ $theme-colors: (
 // Modifying Bootstrap global options
 
 $enable-shadows:          true !default;
-$enable-dark-mode:        false !default;
 $enable-negative-margins: true !default;
 $enable-smooth-scroll:    false !default;
 
@@ -89,12 +88,6 @@ $body-color:            $gray-700 !default;
 // Lists
 
 $list-style-color:      var(--#{$prefix}accent) !default;
-
-
-// Muted texts and backgrounds, Bootstrap 5.3 derives them from $body-color
-$body-secondary-color:  $gray-600 !default;
-$body-secondary-bg:     $gray-200 !default;
-$body-tertiary-color:   $gray-500 !default;
 
 
 // Links
@@ -236,9 +229,6 @@ $icons-font-path:             '../../fonts' !default;
 
 // Tables
 
-$table-color:                 var(--#{$prefix}body-color) !default;
-$table-bg:                    transparent !default;
-$table-border-factor:         .1 !default;
 $table-cell-padding-y:        .75rem !default;
 $table-cell-padding-x:        .75rem !default;
 $table-cell-padding-y-sm:     .375rem !default;
@@ -265,7 +255,7 @@ $input-btn-padding-y-sm:            .425rem !default;
 $input-btn-padding-x-sm:            .75rem !default;
 $input-btn-padding-y-lg:            .75rem !default;
 $input-btn-padding-x-lg:            1.25rem !default;
-$focus-ring-width:                  0 !default; // also $input-btn-focus-width
+$input-btn-focus-width:             0 !default;
 
 $input-btn-font-size:               ($font-size-base * .9375) !default;
 $input-btn-font-size-sm:            ($font-size-base * .8125) !default;
@@ -365,10 +355,8 @@ $form-label-font-size:              $font-size-sm !default;
 $form-label-font-weight:            $font-weight-medium !default;
 $form-label-color:                  $headings-color !default;
 
-$input-border-width:                $border-width !default; // a number, the theme calculates with it
 $input-border-color:                $gray-400 !default;
 $input-disabled-bg:                 $gray-100 !default;
-$form-select-disabled-bg:           $gray-200 !default;
 $input-focus-border-color:          rgba(var(--#{$prefix}primary-rgb), .35) !default;
 $input-focus-box-shadow:            0 .375rem .625rem -.3125rem rgba(var(--#{$prefix}primary-rgb), .15) !default;
 
@@ -614,7 +602,6 @@ $pagination-color:                  $gray-700 !default;
 $pagination-border-color:           transparent;
 $pagination-transition:             color .25s ease-in-out, border-color .25s ease-in-out, background-color .25s ease-in-out !default;
 
-$pagination-disabled-bg:            $white !default;
 $pagination-hover-color:            $gray-700 !default;
 $pagination-hover-bg:               $gray-200 !default;
 $pagination-hover-border-color:     $pagination-hover-bg !default;
@@ -688,14 +675,12 @@ $card-spacer-x:                       $spacer * 1.25 !default;
 $card-title-spacer-y:                 $spacer * .75 !default;
 $card-border-color:                   rgba($black, .085) !default;
 $card-border-radius:                  $border-radius-lg !default;
-$card-title-color:                    $headings-color !default;
 $card-cap-bg:                         transparent !default;
 
 
 // Accordion
 
 $accordion-bg:                        transparent !default;
-$accordion-border-width:              $border-width !default; // a number, the theme calculates with it
 $accordion-border-color:              color.adjust($border-color, $lightness: -2%) !default;
 $accordion-border-radius:             $border-radius-lg !default;
 $accordion-body-padding-y:            $card-spacer-y !default;

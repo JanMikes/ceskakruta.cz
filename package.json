@@ -22,7 +22,7 @@
         "@tiptap/extension-text-align": "^3.35.3",
         "@tiptap/pm": "^3.35.3",
         "@tiptap/starter-kit": "^3.35.3",
-        "bootstrap": "^5.3.9",
+        "bootstrap": "5.2.*",
         "flatpickr": "^4.6.13",
         "simplebar": "^5.3.9"
     },
