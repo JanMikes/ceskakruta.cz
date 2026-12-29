@@ -56,6 +56,10 @@ final class OrderDateController extends AbstractController
                         $this->addFlash('warning', sprintf('Je nám líto, ale váš slevový kód lze použít pouze na objednávky do %s. Vyberte si prosím jiný datum, abyste mohli kód použít.', $previousException->coupon->deliveryUntilDate?->format('d.m.Y')));
 
                         return $this->redirectToRoute('order_available_dates');
+                    } elseif ($previousException instanceof CouponExpired || $previousException instanceof CouponUsageLimitReached) {
+                        $this->addFlash('danger', 'Je nám líto, ale váš slevový kód již neplatí nebo byl vyčerpán. Odeberte ho prosím z košíku, poté si můžete vybrat datum.');
+
+                        return $this->redirectToRoute('cart');
                     } elseif ($previousException instanceof UnavailableDate) {
                         $this->addFlash('warning', 'Něco se pokazilo, vámi vybraný den již není k dispozici. Vyberte prosím jiný.');
 

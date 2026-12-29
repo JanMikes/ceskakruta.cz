@@ -15,6 +15,7 @@ readonly final class CouponChecker
 {
     public function __construct(
         private CartService $cartService,
+        private CouponUsage $couponUsage,
     ) {
     }
 
@@ -46,5 +47,7 @@ readonly final class CouponChecker
                 throw new CouponExpired();
             }
         }
+
+        $this->couponUsage->assertNotExhausted($coupon);
     }
 }

@@ -71,12 +71,7 @@ final class CartCouponTest extends ShopWebTestCase
         self::assertSame(434, $this->cartTotal());
     }
 
-    /**
-     * SUSPECTED BUG: GetCoupon::oneByCode() remembers the first result of the request whatever the code is. With a coupon
-     * already in the cart the new code is therefore not checked at all: an unknown one is saved without any message
-     * (and silently gives no discount).
-     */
-    public function testUnknownCodeAfterAnotherCouponIsNotReported(): void
+    public function testUnknownCodeAfterAnotherCouponIsRefused(): void
     {
         $this->insertCoupon('SLEVA10');
         $this->useCoupon('SLEVA10');
@@ -84,14 +79,11 @@ final class CartCouponTest extends ShopWebTestCase
         $this->useCoupon('NEEXISTUJE');
         $this->client->followRedirect();
 
-        self::assertSame('', $this->flashes('danger'));
+        $this->assertFlash('danger', 'takový slevový kód u nás nemůžeme najít');
         self::assertSame(434, $this->cartTotal());
     }
 
-    /**
-     * SUSPECTED BUG: same cause, an expired coupon gives its discount in the cart when a valid one was used before it.
-     */
-    public function testExpiredCouponAfterAnotherCouponIsAccepted(): void
+    public function testExpiredCouponAfterAnotherCouponIsRefused(): void
     {
         $this->insertCoupon('SLEVA10');
         $this->insertCoupon('STARY50', 50, ['until_date' => '2020-01-01']);
@@ -100,7 +92,18 @@ final class CartCouponTest extends ShopWebTestCase
         $this->useCoupon('STARY50');
         $this->client->followRedirect();
 
-        self::assertSame('', $this->flashes('danger'));
+        $this->assertFlash('danger', 'tento slevový kód již neplatí');
+        self::assertSame(434, $this->cartTotal());
+    }
+
+    public function testCouponIsReplacedByAnotherOne(): void
+    {
+        $this->insertCoupon('SLEVA10');
+        $this->insertCoupon('SLEVA50', 50);
+        $this->useCoupon('SLEVA10');
+
+        $this->useCoupon('SLEVA50');
+
         self::assertSame(218, $this->cartTotal());
     }
 
@@ -198,16 +201,62 @@ final class CartCouponTest extends ShopWebTestCase
     }
 
     /**
-     * SUSPECTED BUG: `coupon.usage_limit` is loaded, but CouponChecker never throws CouponUsageLimitReached.
+     * The limit is common for all customers, orders deleted in the admin do not count.
      */
-    public function testUsageLimitIsIgnored(): void
+    public function testUsageLimit(): void
     {
-        $couponId = $this->insertCoupon('JEDNOU', 10, ['usage_limit' => 1]);
-        $this->connection()->update('"order"', ['coupon_id' => $couponId, 'coupon_code' => 'JEDNOU'], ['id' => 1]);
+        $couponId = $this->insertCoupon('DVAKRAT', 10, ['usage_limit' => 2]);
+        $this->connection()->executeStatement('UPDATE "order" SET coupon_id = :id, del_flag = CASE WHEN id = 1 THEN 0 ELSE 1 END', ['id' => $couponId]);
+        self::assertGreaterThan(2, $this->ordersCount());
 
-        $this->useCoupon('JEDNOU');
-
+        $this->useCoupon('DVAKRAT');
         self::assertSame(390, $this->cartTotal());
+
+        $this->insertOrderWithCoupon($couponId);
+        $this->useCoupon('DVAKRAT');
+        $this->client->followRedirect();
+
+        $this->assertFlash('danger', 'tento slevový kód byl již použit/vyčerpán');
+        self::assertSame(434, $this->cartTotal());
+    }
+
+    /**
+     * @param array<string, scalar> $change
+     */
+    #[DataProvider('invalidatingChanges')]
+    public function testDateIsNotChosenWithACouponThatIsNotValidAnyMore(array $change): void
+    {
+        $couponId = $this->insertCoupon('SLEVA10');
+        $this->choosePickupPlace();
+        $this->useCoupon('SLEVA10');
+        $this->connection()->update('coupon', $change, ['id' => $couponId]);
+        $this->insertOrderWithCoupon($couponId);
+
+        $this->client->request('GET', '/objednavka/vybrat-datum/' . self::shopDay(2)->format('Y-m-d'));
+
+        $this->assertRedirectsTo('/nakupni-kosik');
+        $this->client->followRedirect();
+        $this->assertFlash('danger', 'váš slevový kód již neplatí nebo byl vyčerpán');
+
+        $this->useCoupon('');
+        $this->chooseDate(self::shopDay(2));
+    }
+
+    /**
+     * @return \Generator<string, array{array<string, scalar>}>
+     */
+    public static function invalidatingChanges(): \Generator
+    {
+        yield 'expired' => [['until_date' => '2020-01-01']];
+        yield 'used up' => [['usage_limit' => 1]];
+    }
+
+    private function insertOrderWithCoupon(int $couponId): void
+    {
+        $this->insert('order', [
+            'place_id' => self::PLACE_SHOP, 'date' => '2026-01-09', 'email' => 'jiny@example.test', 'name' => 'Jiný', 'phone' => '+420600000000',
+            'note' => '', 'price_total' => 100, 'coupon_id' => $couponId,
+        ]);
     }
 
     public function testCouponWithoutPercentDoesNotChangeThePrice(): void

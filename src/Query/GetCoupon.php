@@ -9,7 +9,8 @@ use Doctrine\DBAL\Connection;
 
 final class GetCoupon
 {
-    private null|false|Coupon $coupon = null;
+    /** @var array<string, null|Coupon> */
+    private array $couponsByCode = [];
 
     /** @var array<Coupon>|null  */
     private null|array $coupons = null;
@@ -78,7 +79,7 @@ final class GetCoupon
             strtolower($code)
         );
 
-        if ($this->coupon === null) {
+        if (!array_key_exists($code, $this->couponsByCode)) {
             // `ci_ai`: case- and accent-insensitive, the replacement above misses capital accented letters
             $row = $this->connection
                 ->executeQuery('SELECT * FROM coupon WHERE active_flag = 1 AND del_flag = 0 AND RTRIM(code) COLLATE "ci_ai" = RTRIM(:code) ORDER BY id', [
@@ -98,9 +99,7 @@ final class GetCoupon
              */
 
             if ($row === false) {
-                $this->coupon = false;
-
-                return null;
+                return $this->couponsByCode[$code] = null;
             }
 
             $untilDate = $row['until_date'];
@@ -124,9 +123,9 @@ final class GetCoupon
                 percentValue: $row['percent_value'],
             );
 
-            $this->coupon = $coupon;
+            $this->couponsByCode[$code] = $coupon;
         }
 
-        return $this->coupon === false ? null : $this->coupon;
+        return $this->couponsByCode[$code];
     }
 }
