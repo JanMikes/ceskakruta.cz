@@ -17,11 +17,11 @@
         "@symfony/stimulus-bridge": "^4.0.3",
         "@symfony/stimulus-bundle": "file:vendor/symfony/stimulus-bundle/assets",
         "@symfony/ux-turbo": "file:vendor/symfony/ux-turbo/assets",
-        "@tiptap/core": "3.31.4",
-        "@tiptap/extension-image": "3.31.4",
-        "@tiptap/extension-text-align": "3.31.4",
-        "@tiptap/pm": "3.31.4",
-        "@tiptap/starter-kit": "3.31.4",
+        "@tiptap/core": "^3.35.3",
+        "@tiptap/extension-image": "^3.35.3",
+        "@tiptap/extension-text-align": "^3.35.3",
+        "@tiptap/pm": "^3.35.3",
+        "@tiptap/starter-kit": "^3.35.3",
         "bootstrap": "5.2.*",
         "flatpickr": "^4.6.13",
         "simplebar": "^5.3.9"
@@ -32,9 +32,10 @@
         "@symfony/ux-chartjs": "file:vendor/symfony/ux-chartjs/assets",
         "@symfony/ux-live-component": "file:vendor/symfony/ux-live-component/assets",
         "@symfony/webpack-encore": "^7.2.1",
-        "@tiptap/html": "3.31.4",
+        "@tiptap/html": "^3.35.3",
         "chart.js": "^3.4.1 || ^4.0",
         "cssnano": "^10.3.0",
+        "happy-dom": "^21.0.4",
         "postcss": "^8.5.35",
         "sass": "^1.109.0",
         "sass-loader": "^17.2.0",
@@ -44,6 +45,10 @@
     "overrides": {
         "@symfony/webpack-encore": {
             "webpack-cli": "$webpack-cli"
+        },
+        "renderkid": {
+            "css-select": "^7.0.0",
+            "htmlparser2": "^12.0.0"
         }
     }
 }

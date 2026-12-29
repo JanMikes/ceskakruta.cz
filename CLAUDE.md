@@ -61,6 +61,11 @@ docker compose exec web npm install
 docker compose exec web npm run dev
 docker compose exec web npm run build
 ```
+`package.json` has `overrides` of version limits that our packages did not raise yet. After every update of the package try
+to remove its override (`npm install` and `npm audit` must then pass without it):
+- `@symfony/webpack-encore` → `webpack-cli`: Encore 7.2 allows only 6 and 7. Remove when it allows 8 (symfony/webpack-encore#1588).
+- `renderkid` → `css-select`, `htmlparser2`: old versions with security advisories, used only to print build errors
+  (`pretty-error` of Encore). Remove when `npm audit` is clean without it.
 
 ## Architecture Overview
 
