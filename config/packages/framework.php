@@ -7,6 +7,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
+    $containerConfigurator->parameters()->set('boxxi_api_url_fallback', 'https://boxxi.invalid');
+
     $containerConfigurator->extension('framework', [
         'secret' => '%env(APP_SECRET)%',
         'http_method_override' => false,
@@ -36,7 +38,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         'http_client' => [
             'scoped_clients' => [
                 'coolbalik.client' => [
-                    'base_uri' => env('BOXXI_API_URL'),
+                    // The client can not be created without an address, .invalid never resolves (and BoxxiShipments sends nothing then)
+                    'base_uri' => '%env(default:boxxi_api_url_fallback:BOXXI_API_URL)%',
                     'headers' => [
                         'x-api-key' => env('COOLBALIK_TOKEN'),
                         'accept' => 'application/json',

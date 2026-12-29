@@ -77,6 +77,47 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         ], $this->items());
     }
 
+    /**
+     * `recurring_order_item.note` is NOT NULL: MariaDB saved '' for a missing note, PostgreSQL refuses NULL.
+     */
+    public function testRequestWithoutNotes(): void
+    {
+        $this->insertRecurringOrder($this->userId, items: [self::MEAT => ['packages' => '[]', 'other_package_size_amount' => 1.0, 'note' => 'stará']]);
+        $form = $this->dayForm();
+        $values = $form->getPhpValues();
+        self::assertIsArray($values['item']);
+        $values['item'] = [
+            self::MEAT => ['amount' => ['other' => '2']],
+            self::HAM => ['amount' => ['other' => '3']],
+        ];
+        $values['extra_item'] = [self::HAM => ['amount' => ['other' => '4']]];
+
+        $this->client->request($form->getMethod(), $form->getUri(), $values);
+
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        self::assertSame([[self::MEAT, 2.0, ''], [self::HAM, 3.0, '']], array_map(
+            static fn (array $item): array => [$item['product_id'], $item['other_package_size_amount'], $item['note']],
+            $this->items(),
+        ));
+        self::assertSame([null], array_column($this->items('recurring_order_extra_item'), 'note'));
+    }
+
+    /**
+     * The textarea has a maxlength, a longer text can come only from a request made by hand. MariaDB cut it as well.
+     */
+    public function testTooLongNotesAreCutToTheColumn(): void
+    {
+        $form = $this->dayForm();
+        $form['item[100][amount][other]'] = '1';
+        $form['item[100][note]'] = str_repeat('ž', 300);
+        $form['extra_item[101][amount][other]'] = '1';
+        $form['extra_item[101][note]'] = str_repeat('ž', 300);
+        $this->client->submit($form);
+
+        self::assertSame([str_repeat('ž', 255)], array_column($this->items(), 'note'));
+        self::assertSame([str_repeat('ž', 255)], array_column($this->items('recurring_order_extra_item'), 'note'));
+    }
+
     public function testEditsExistingOrder(): void
     {
         $id = $this->insertRecurringOrder($this->userId, items: [self::MEAT => ['packages' => '[{"sizeG":500,"amount":2}]', 'note' => 'stará'], self::HAM => 1.0]);

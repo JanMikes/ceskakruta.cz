@@ -65,8 +65,7 @@ final class NewsletterSubscriptionTest extends ShopWebTestCase
     }
 
     /**
-     * MariaDB reports the number of *changed* rows, so the second UPDATE of the same row returns 0. PostgreSQL reports the
-     * number of matching rows and would say "unsubscribed" again.
+     * The message follows the number of rows that the UPDATE matched, so rows already unsubscribed must not match.
      */
     public function testSecondUnsubscribeSaysTheEmailIsNotThere(): void
     {

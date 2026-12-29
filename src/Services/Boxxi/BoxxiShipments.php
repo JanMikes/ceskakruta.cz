@@ -23,6 +23,8 @@ readonly final class BoxxiShipments
         private LoggerInterface $logger,
         #[Autowire(env: 'COOLBALIK_TOKEN')]
         private string $token,
+        #[Autowire(env: 'BOXXI_API_URL')]
+        private string $apiUrl,
     ) {
     }
 
@@ -65,7 +67,7 @@ readonly final class BoxxiShipments
      */
     private function request(string $path, array $payload): string
     {
-        if ($this->token === '') {
+        if ($this->token === '' || $this->apiUrl === '') {
             $this->logger->warning('Boxxi is not configured, the request {path} was not sent.', ['path' => $path]);
 
             throw new BoxxiRequestFailed('Boxxi is not configured.');

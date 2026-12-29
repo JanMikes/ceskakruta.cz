@@ -32,7 +32,8 @@ readonly final class LoadBillingInfoFromAresHandler
             try {
                 $aresInfo = $this->ares->loadBasic($message->companyId);
 
-                $companyName = $aresInfo->company;
+                // Names of some public institutions are longer than the column
+                $companyName = $aresInfo->company === null ? null : mb_substr($aresInfo->company, 0, 255);
                 $companyVatId = $aresInfo->tin;
                 $invoicingStreet = $aresInfo->street . ' ' . $aresInfo->house_number;
                 $invoicingZip = $aresInfo->zip;

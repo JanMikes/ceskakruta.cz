@@ -42,7 +42,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
     }
 
     /**
-     * The account is found by the collation of MariaDB. The mail goes to the address as typed, not to the one of the account.
+     * The account is found by the collation ci_ai of the column. The mail goes to the address as typed, not to the one of the account.
      */
     public function testEmailInAnotherLetterCase(): void
     {
@@ -90,7 +90,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
     }
 
     /**
-     * The token is compared by the collation of MariaDB, PostgreSQL would refuse the other letter case.
+     * The query compares the token with the collation ci_ai, as MariaDB did.
      */
     public function testTokenIsCaseInsensitive(): void
     {

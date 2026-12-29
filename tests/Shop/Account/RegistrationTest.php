@@ -47,7 +47,7 @@ final class RegistrationTest extends ShopWebTestCase
     }
 
     /**
-     * Duplicates in another letter case are recognised only by the collation of MariaDB.
+     * Duplicates in another letter case are recognised only by the collation ci_ai of the column.
      */
     #[DataProvider('existingEmails')]
     public function testExistingEmailIsRefused(string $email): void
@@ -107,6 +107,25 @@ final class RegistrationTest extends ShopWebTestCase
     {
         yield 'bad e-mail' => ['neplatny', 'heslo-123', 'Tato hodnota není platná e-mailová adresa.'];
         yield 'short password' => ['kratke@account.test', '12345', 'Tato hodnota je příliš krátká.'];
+    }
+
+    /**
+     * Longer than the column: MariaDB cut the value, PostgreSQL would end with an error 500.
+     */
+    public function testTooLongNameAndEmailAreRefused(): void
+    {
+        $users = $this->usersCount();
+
+        $this->register('dlouhe-jmeno@account.test', 'heslo-123', name: str_repeat('ž', 101));
+        self::assertResponseStatusCodeSame(422);
+
+        $this->register(str_repeat('a', 60) . '@' . str_repeat('b', 45) . '.test', 'heslo-123');
+        self::assertResponseStatusCodeSame(422);
+
+        self::assertSame($users, $this->usersCount());
+
+        $this->register('dlouhe-jmeno@account.test', 'heslo-123', name: str_repeat('ž', 100));
+        self::assertSame(str_repeat('ž', 100), $this->fetchRow('user', $this->lastInsertedId('user'))['name']);
     }
 
     /**

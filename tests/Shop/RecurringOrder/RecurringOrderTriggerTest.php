@@ -174,7 +174,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
     }
 
     /**
-     * `ORDER BY last_ordered_at ASC`: MariaDB puts NULL first, PostgreSQL last.
+     * PostgreSQL would put NULL last in `ORDER BY last_ordered_at ASC`, so the query says it explicitly.
      */
     public function testAtMostFivePerRunNeverOrderedFirstThenTheOldest(): void
     {

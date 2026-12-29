@@ -39,7 +39,7 @@ final class LoginTest extends ShopWebTestCase
     }
 
     /**
-     * The e-mail is matched by the case- and accent-insensitive collation of MariaDB, PostgreSQL would compare it exactly.
+     * The e-mail is matched by the case- and accent-insensitive collation ci_ai of the column.
      */
     #[DataProvider('equalEmails')]
     public function testEmailIsCaseInsensitive(string $stored, string $typed): void
@@ -105,7 +105,7 @@ final class LoginTest extends ShopWebTestCase
     }
 
     /**
-     * The e-mail is not unique in the database. The query has no ORDER BY, MariaDB returns the row with the lowest id.
+     * The e-mail is not unique in the database. The account with the lowest id is used.
      */
     public function testTheOldestOfDuplicateAccountsIsUsed(): void
     {

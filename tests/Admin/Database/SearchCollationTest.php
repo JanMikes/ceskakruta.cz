@@ -8,7 +8,7 @@ use CeskaKruta\Web\Tests\Support\AdminWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Characterization for the migration to PostgreSQL: LIKE of MariaDB ignores letter case and accents (utf8mb3_general_ci).
+ * LIKE ignores letter case and accents thanks to the collation ci_ai of the searched columns.
  */
 final class SearchCollationTest extends AdminWebTestCase
 {

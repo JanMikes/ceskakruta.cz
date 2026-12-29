@@ -18,6 +18,8 @@ final class CoolBalikDelivery
         readonly private CacheInterface $cache,
         #[Autowire(env: 'COOLBALIK_TOKEN')]
         readonly private string $token,
+        #[Autowire(env: 'BOXXI_API_URL')]
+        readonly private string $apiUrl,
     ) {
     }
 
@@ -44,8 +46,8 @@ final class CoolBalikDelivery
      */
     public function getMapping(): array
     {
-        // Without the token no request is sent: CoolBalík delivers nowhere
-        if ($this->token === '') {
+        // Without the settings no request is sent: CoolBalík delivers nowhere
+        if ($this->token === '' || $this->apiUrl === '') {
             return [];
         }
 

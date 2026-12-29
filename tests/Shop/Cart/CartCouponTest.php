@@ -35,7 +35,7 @@ final class CartCouponTest extends ShopWebTestCase
 
     /**
      * The code is compared in SQL with an accent- and case-insensitive collation. PHP removes only lower case accents
-     * (`strtolower` does not touch the multibyte capitals), so the accented capitals below match thanks to MariaDB only.
+     * (`strtolower` does not touch the multibyte capitals), so the accented capitals below match thanks to the database only.
      */
     #[DataProvider('equalCodes')]
     public function testCodeIsCaseAndAccentInsensitive(string $storedCode, string $typedCode): void

@@ -332,12 +332,11 @@ final class PickupOrderTest extends ShopWebTestCase
     }
 
     /**
-     * `order_item.price_total` is INT and OrderService inserts the unrounded `price * quantity` (a PHP float bound as a string),
-     * MariaDB rounds it half away from zero without a warning, even in strict mode. PostgreSQL would refuse '433.5' for an
-     * integer column (as text) or round a float8 half to even (44.5 → 44, 144.5 → 144).
+     * `order_item.price_total` is an integer, OrderService rounds `price * quantity` half away from zero (as MariaDB did).
+     * PostgreSQL would refuse '433.5' for an integer column or round a float8 half to even (44.5 → 44, 144.5 → 144).
      */
     #[DataProvider('fractionalLines')]
-    public function testFractionalLineTotalIsRoundedByTheDatabase(int $productId, string $quantity, float $amount, float $exact, int $stored): void
+    public function testFractionalLineTotalIsRoundedHalfUp(int $productId, string $quantity, float $amount, float $exact, int $stored): void
     {
         $this->addToCart($productId, $quantity);
         $this->prepareOrder(product: null);
@@ -350,7 +349,6 @@ final class PickupOrderTest extends ShopWebTestCase
         self::assertSame($amount, $item['amount']);
         self::assertEqualsWithDelta($exact, self::intValue($item['price_per_unit']) * $amount, 0.0001);
         self::assertSame($stored, $item['price_total']);
-        // Rounded by PHP, half away from zero too
         self::assertSame((float) $stored, $order['price_total']);
     }
 
