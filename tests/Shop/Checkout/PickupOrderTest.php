@@ -7,6 +7,8 @@ namespace CeskaKruta\Web\Tests\Shop\Checkout;
 use CeskaKruta\Web\Tests\Support\HttpMock;
 use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 /**
  * Checkout with pickup in a shop: cart → place → date → contact info → recapitulation → /objednat.
@@ -192,6 +194,8 @@ final class PickupOrderTest extends ShopWebTestCase
     {
         yield 'no name' => [['name' => ''], 'Tato hodnota nesmí být prázdná.'];
         yield 'bad e-mail' => [['email' => 'jana(at)example.test'], 'Tato hodnota není platná e-mailová adresa.'];
+        yield 'e-mail refused by the mailer' => [['email' => 'jan.@seznam.cz'], 'Tato hodnota není platná e-mailová adresa.'];
+        yield 'e-mail with accents' => [['email' => 'jaňa@example.test'], 'Tato hodnota není platná e-mailová adresa.'];
         yield 'bad phone' => [['phone' => '777-123-456'], 'Telefonní číslo musí mít formát "+420123456789".'];
     }
 
@@ -243,6 +247,33 @@ final class PickupOrderTest extends ShopWebTestCase
 
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
         self::assertSame([], $this->newsletterEmails());
+    }
+
+    public function testNewsletterChoiceIsKeptWhenTheMailToTheCustomerFails(): void
+    {
+        $this->prepareOrder(contactInfo: false);
+        $this->submitContactInfo(['subscribeToNewsletter' => '1']);
+        $orders = $this->ordersCount();
+
+        // The listener would not survive a reboot of the kernel before the request
+        $this->client->disableReboot();
+        self::getContainer()->get('event_dispatcher')->addListener(MessageEvent::class, static function (MessageEvent $event): void {
+            if ($event->getEnvelope()->getRecipients()[0]->getAddress() === 'jana@example.test') {
+                throw new TransportException('The mail server does not answer');
+            }
+        });
+        $this->client->request('GET', '/objednat');
+        $this->client->enableReboot();
+
+        self::assertResponseStatusCodeSame(500);
+        self::assertSame($orders, $this->ordersCount());
+        self::assertSame([], $this->newsletterEmails());
+        $crawler = $this->client->request('GET', '/objednavka/kontaktni-udaje');
+        self::assertCount(1, $crawler->filter('input[name="order_form[subscribeToNewsletter]"][checked]'));
+
+        $this->client->request('GET', '/objednat');
+        $this->assertRedirectsTo('/dekujeme-za-objednavku');
+        self::assertSame(['jana@example.test'], $this->newsletterEmails());
     }
 
     /**
@@ -317,7 +348,7 @@ final class PickupOrderTest extends ShopWebTestCase
      * @param array<string, scalar> $change
      */
     #[DataProvider('invalidatedCoupons')]
-    public function testInvalidatedCouponIsRefusedByTheRecapitulationAndByTheOrder(array $change, string $type, string $message): void
+    public function testInvalidatedCouponIsRefusedByTheRecapitulationAndByTheOrder(array $change, string $type, string $message, bool $isRemoved): void
     {
         $couponId = $this->insertCoupon('SLEVA10', 10);
         $this->addToCart(self::MEAT, '1');
@@ -332,25 +363,31 @@ final class PickupOrderTest extends ShopWebTestCase
         $this->assertRedirectsTo('/objednavka/rekapitulace');
         $this->client->followRedirect();
         $this->assertRedirectsTo('/nakupni-kosik');
-        $this->client->followRedirect();
+        $crawler = $this->client->followRedirect();
         $this->assertFlash($type, $message);
         self::assertSame($orders, $this->ordersCount());
+        self::assertSame($isRemoved ? null : 'SLEVA10', $crawler->filter('input[name="coupon_form[code]"]')->attr('value'));
 
         // The cart is kept, the order can be finished without the coupon
-        $this->useCoupon('');
+        if (!$isRemoved) {
+            $this->useCoupon('');
+        }
+
+        $this->client->request('GET', '/objednavka/rekapitulace');
+        self::assertResponseIsSuccessful();
         $this->client->request('GET', '/objednat');
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
         self::assertSame(['price_total' => 289.0, 'coupon_id' => null], self::only($this->lastOrder(), 'price_total', 'coupon_id'));
     }
 
     /**
-     * @return \Generator<string, array{array<string, scalar>, string, string}>
+     * @return \Generator<string, array{array<string, scalar>, string, string, bool}>
      */
     public static function invalidatedCoupons(): \Generator
     {
-        yield 'expired' => [['until_date' => '2020-01-01'], 'danger', 'tento slevový kód již neplatí'];
-        yield 'only for earlier deliveries' => [['delivery_until_date' => '2020-01-01'], 'warning', 'lze použít pouze na objednávky do 01.01.2020'];
-        yield 'used up' => [['usage_limit' => 1], 'danger', 'tento slevový kód byl již použit/vyčerpán'];
+        yield 'expired' => [['until_date' => '2020-01-01'], 'danger', 'tento slevový kód již neplatí. Odebrali jsme ho z košíku', true];
+        yield 'only for earlier deliveries' => [['delivery_until_date' => '2020-01-01'], 'warning', 'lze použít pouze na objednávky do 01.01.2020', false];
+        yield 'used up' => [['usage_limit' => 1], 'danger', 'tento slevový kód byl již použit/vyčerpán. Odebrali jsme ho z košíku', true];
     }
 
     public function testTurkeyIsSavedWithItsWeights(): void

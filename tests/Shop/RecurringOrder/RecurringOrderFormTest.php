@@ -146,16 +146,60 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertSame($this->userId, $this->recurringOrder($id)['user_id'], 'The same order is kept.');
     }
 
-    /**
-     * SUSPECTED BUG: the amount is cast with `(float)`, a decimal comma (common in Czech) silently cuts the decimal part.
-     */
-    public function testDecimalCommaIsCut(): void
+    #[DataProvider('validAmounts')]
+    public function testAmountAcceptsDecimalPointAndComma(string $typed, float $saved): void
     {
         $form = $this->dayForm();
-        $form['item[100][amount][other]'] = '1,5';
+        $form['item[100][amount][other]'] = $typed;
+        $form['extra_item[101][amount][other]'] = $typed;
         $this->client->submit($form);
 
-        self::assertSame([1.0], array_column($this->items(), 'other_package_size_amount'));
+        self::assertSame([$saved], array_column($this->items(), 'other_package_size_amount'));
+        self::assertSame([$saved], array_column($this->items('recurring_order_extra_item'), 'other_package_size_amount'));
+    }
+
+    /**
+     * @return \Generator<string, array{string, float}>
+     */
+    public static function validAmounts(): \Generator
+    {
+        yield 'comma' => ['1,5', 1.5];
+        yield 'less than one' => ['0,5', 0.5];
+        yield 'without the zero' => [',5', 0.5];
+        yield 'point' => ['1.5', 1.5];
+        yield 'spaces around' => [' 2 ', 2.0];
+    }
+
+    #[DataProvider('invalidAmounts')]
+    public function testInvalidAmountIsRefusedAndNothingIsSaved(string $field, string $typed): void
+    {
+        $this->insertRecurringOrder($this->userId, items: [self::MEAT => 2.0]);
+
+        $form = $this->dayForm();
+        $form['item[101][amount][other]'] = '4';
+        $form[$field] = $typed;
+        $this->client->submit($form);
+
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        $this->client->followRedirect();
+        $this->assertFlash('danger', 'Objednávku jsme neuložili, některé množství není platné číslo.');
+        self::assertSame('', $this->flashes('success'));
+        self::assertSame([[self::MEAT, 2.0]], array_map(static fn (array $item): array => [$item['product_id'], $item['other_package_size_amount']], $this->items()));
+        self::assertSame([], $this->items('recurring_order_extra_item'));
+    }
+
+    /**
+     * @return \Generator<string, array{string, string}>
+     */
+    public static function invalidAmounts(): \Generator
+    {
+        yield 'text' => ['item[100][amount][other]', 'dva'];
+        yield 'with a unit' => ['item[100][amount][other]', '2 kg'];
+        yield 'two commas' => ['item[100][amount][other]', '1,5,0'];
+        yield 'negative' => ['item[100][amount][other]', '-1'];
+        yield 'half of a package' => ['item[100][amount][500]', '0,5'];
+        yield 'one-time item' => ['extra_item[100][amount][other]', 'dva'];
+        yield 'package of a one-time item' => ['extra_item[100][amount][500]', 'x'];
     }
 
     public function testClearingEverythingRemovesTheOrder(): void
@@ -239,9 +283,6 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertSame([], $this->trigger());
     }
 
-    /**
-     * SUSPECTED BUG: `is_packed` is not copied (CopyRecurringOrderToDayHandler), the copy is not vacuum packed.
-     */
     public function testCopiesToAnotherDay(): void
     {
         $this->insertRecurringOrder($this->userId, items: [
@@ -256,7 +297,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
         $this->client->followRedirect();
         $this->assertFlash('success', 'Pravidelná objednávka byla úspěšně zkopírována.');
-        $item = ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => true, 'is_packed' => false];
+        $item = ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => true, 'is_packed' => true];
         self::assertSame([$item], $this->items(day: self::FRIDAY));
         self::assertSame([true], array_column($this->items(day: self::TUESDAY), 'is_packed'));
     }
@@ -339,6 +380,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
 
         self::assertSame(self::PLACE_COOL_BALIK, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
         self::assertStringContainsString('na den, kdy k vám nerozvážíme: Středa. Tato objednávka se nevytvoří.', self::text($warning));
+        self::assertStringContainsString('Jednorázové položky se nekopírují, zadejte je prosím u nového dne znovu.', self::text($warning));
 
         // The customer can move it to another day and cancel it
         $crawler = $this->client->click($warning->filter('a')->link());
@@ -414,19 +456,25 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
     }
 
     /**
-     * SUSPECTED BUG: "602 00" with a space, accepted by the profile form, counts as an address without delivery although
-     * 60200 is served.
+     * "602 00" is accepted by the profile form and saved with the space
      */
-    public function testAddressWithoutDelivery(): void
+    public function testPostalCodeWithASpaceIsServed(): void
     {
         $this->queueCoolBalikAreas();
         $this->connection()->update('"user"', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '602 00'], ['id' => $this->userId]);
 
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
-        $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');
-        $this->client->followRedirect();
-        $this->assertFlash('warning', 'Na vámi vyplněnou doručovací adresu bohužel nerozvážíme');
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky');
+        self::assertSame(self::PLACE_COOL_BALIK, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
 
+        self::assertSame(['2', '5'], $this->openDay()->filter('.calendars-picking a')->each(
+            static fn (Crawler $link): string => substr((string) $link->attr('href'), -1),
+        ));
+    }
+
+    public function testAddressWithoutDelivery(): void
+    {
+        $this->queueCoolBalikAreas();
         $this->connection()->update('"user"', ['preferred_place_id' => null, 'delivery_zip' => '11000'], ['id' => $this->userId]);
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
         $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');

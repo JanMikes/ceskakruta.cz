@@ -36,6 +36,7 @@
                 Pravidelnou objednávku máte na den, kdy k vám nerozvážíme:
                 {% for day_number in days_without_delivery %}<a class="alert-link" href="{{ path('user_recurring_order', {'day': day_number}) }}">{{ days[day_number] }}</a>{{ loop.last ? '.' : ', ' }}{% endfor %}
                 Tato objednávka se nevytvoří. Otevřete ji, zkopírujte na jiný den a původní prosím zrušte.
+                Jednorázové položky se nekopírují, zadejte je prosím u nového dne znovu.
             </div>
         {% endif %}
 

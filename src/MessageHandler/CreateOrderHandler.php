@@ -38,14 +38,8 @@ readonly final class CreateOrderHandler
         assert($orderData !== null);
         $address = $orderData->email;
 
-        if ($orderData->subscribeToNewsletter) {
-            if (!$this->newsletterSubscriptionService->isSubscribed($address)) {
-                $this->newsletterSubscriptionService->subscribe($address);
-            }
-
-            // The next order starts with these data, but its box must not be ticked in advance
-            $orderData->subscribeToNewsletter = false;
-            $this->cartStorage->storeOrderData($orderData);
+        if ($orderData->subscribeToNewsletter && !$this->newsletterSubscriptionService->isSubscribed($address)) {
+            $this->newsletterSubscriptionService->subscribe($address);
         }
 
         $items = $this->cartService->getItems();
@@ -99,6 +93,10 @@ readonly final class CreateOrderHandler
 
         $this->mailer->send($email);
 
+        // The next order starts with these data, but its box must not be ticked in advance. Only now: the session is not
+        // rolled back when a mail fails, the customer then tries again
+        $orderData->subscribeToNewsletter = false;
+        $this->cartStorage->storeOrderData($orderData);
         $this->cartStorage->clear();
     }
 }

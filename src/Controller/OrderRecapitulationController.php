@@ -24,6 +24,7 @@ final class OrderRecapitulationController extends AbstractController
         private readonly GetPlaces $getPlaces,
         private readonly GetColdProductsCalendar $getColdProductsCalendar,
         private readonly CouponChecker $couponChecker,
+        private readonly CartStorage $cartStorage,
     ) {
     }
 
@@ -39,13 +40,16 @@ final class OrderRecapitulationController extends AbstractController
             try {
                 $this->couponChecker->check($coupon);
             } catch (CouponExpired) {
-                $this->addFlash('danger', 'Je nám líto, ale tento slevový kód již neplatí.');
+                // It would come back here again and again with a coupon that can not be used any more
+                $this->cartStorage->storeCoupon(null);
+                $this->addFlash('danger', 'Je nám líto, ale tento slevový kód již neplatí. Odebrali jsme ho z košíku, objednávku můžete dokončit bez něj.');
                 return $this->redirectToRoute('cart');
             } catch (CouponOrderDateExceeded $exception) {
                 $this->addFlash('warning', sprintf('Je nám líto, ale tento slevový kód lze použít pouze na objednávky do %s. Upravte si prosím datum, na který objednáváte, abyste mohli kód použít.', $exception->coupon->deliveryUntilDate?->format('d.m.Y')));
                 return $this->redirectToRoute('cart');
             } catch (CouponUsageLimitReached) {
-                $this->addFlash('danger', 'Je nám líto, ale tento slevový kód byl již použit/vyčerpán.');
+                $this->cartStorage->storeCoupon(null);
+                $this->addFlash('danger', 'Je nám líto, ale tento slevový kód byl již použit/vyčerpán. Odebrali jsme ho z košíku, objednávku můžete dokončit bez něj.');
                 return $this->redirectToRoute('cart');
             }
         }
