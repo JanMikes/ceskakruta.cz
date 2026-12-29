@@ -19,7 +19,7 @@ final class CoolBalikDelivery
     }
 
     /**
-     * @return array<int, int|null>
+     * @return array<int, int>
      */
     public function getAllowedDaysForPostalCode(string $postalCode): array
     {
@@ -32,12 +32,12 @@ final class CoolBalikDelivery
     }
 
     /**
-     * @var null|array<int, array<int>>
+     * @var null|array<int, array<int, int>>
      */
     private static null|array $mapping = null;
 
     /**
-     * @return array<int, array<int>>
+     * @return array<int, array<int, int>>
      */
     public function getMapping(): array
     {
@@ -70,7 +70,7 @@ final class CoolBalikDelivery
      *     Days: array<string>,
      *     CodesArray: array<int>
      *  }> $data
-     * @return array<int, array<int>>
+     * @return array<int, array<int, int>>
      */
     private function parseResponseToPostalCodesAllowedDays(array $data): array
     {
@@ -84,7 +84,7 @@ final class CoolBalikDelivery
             'Sunday' => 7,
         ];
 
-        /** @var array<int, array<int>> $postalCodes */
+        /** @var array<int, array<int, int>> $postalCodes */
         $postalCodes = [];
 
         foreach ($data as $area) {

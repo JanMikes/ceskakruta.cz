@@ -86,7 +86,6 @@ final class CartController extends AbstractController
 
             if ($requestForm->isSubmitted() && $requestForm->isValid()) {
                 $changeItemData = $requestForm->getData();
-                assert($changeItemData instanceof ChangeCartItemFormData);
 
                 $this->cartStorage->changeItem(
                     keyToChange: $changeItemData->cartKey,

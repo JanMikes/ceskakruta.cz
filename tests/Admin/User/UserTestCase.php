@@ -58,7 +58,7 @@ abstract class UserTestCase extends AdminWebTestCase
      */
     protected function cellTexts(Crawler $row): array
     {
-        return array_values($row->filter('td')->each(static fn (Crawler $cell): string => self::normalize($cell->text())));
+        return $row->filter('td')->each(static fn (Crawler $cell): string => self::normalize($cell->text()));
     }
 
     protected static function normalize(string $text): string

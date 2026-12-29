@@ -161,7 +161,7 @@ final class DashboardOperations
         }
 
         if ($week !== []) {
-            $weeks[] = array_values(array_pad($week, 7, null));
+            $weeks[] = array_pad($week, 7, null);
         }
 
         return $weeks;

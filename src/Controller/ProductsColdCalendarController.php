@@ -62,7 +62,6 @@ final class ProductsColdCalendarController extends AbstractController
 
             if ($requestForm->isSubmitted() && $requestForm->isValid()) {
                 $data = $requestForm->getData();
-                assert($data instanceof AddToCartFormData);
 
                 if ($data->week !== null && $data->year !== null) {
                     if ($this->cartService->removeUnavailableTurkeysAtWeek($data->week, $data->year) === true) {

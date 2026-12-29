@@ -153,14 +153,14 @@ abstract class ShopWebTestCase extends WebTestCase
         $crawler = $this->client->request('GET', '/nakupni-kosik');
         self::assertResponseIsSuccessful();
 
-        return array_values($crawler->filter('form[action^="/prepocitat-kosik"]')->each(static fn (Crawler $form): array => [
+        return $crawler->filter('form[action^="/prepocitat-kosik"]')->each(static fn (Crawler $form): array => [
             'title' => self::text($form->filter('h3')),
             'quantity' => (string) $form->filter('input[name="change_cart_item_form[quantity]"]')->attr('value'),
             'note' => (string) $form->filter('input[name="change_cart_item_form[note]"]')->attr('value'),
             'slice' => $form->filter('input[type="checkbox"][name="change_cart_item_form[slice]"][checked]')->count() > 0,
             // Forced packing is rendered as a disabled checkbox without a name
             'pack' => $form->filter('input[type="checkbox"][name="change_cart_item_form[pack]"][checked], input[type="checkbox"][disabled][checked]')->count() > 0,
-        ]));
+        ]);
     }
 
     /**

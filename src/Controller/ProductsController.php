@@ -69,7 +69,6 @@ final class ProductsController extends AbstractController
 
                 if ($requestForm->isSubmitted() && $requestForm->isValid()) {
                     $data = $requestForm->getData();
-                    assert($data instanceof AddToCartFormData);
 
                     $this->bus->dispatch(
                         new AddItemToCart(

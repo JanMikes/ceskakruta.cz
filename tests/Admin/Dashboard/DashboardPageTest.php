@@ -201,9 +201,11 @@ final class DashboardPageTest extends AdminWebTestCase
         self::assertInstanceOf(DoctrineDataCollector::class, $collector);
 
         // The collector also sees the arrange inserts of this test (same kernel), count only the page reads
+        $queries = $collector->getQueries()['default'] ?? [];
+        self::assertIsArray($queries);
         $reads = array_filter(
-            $collector->getQueries()['default'] ?? [],
-            static fn (array $query): bool => preg_match('/^\s*SELECT (?!UUID\(\))/i', (string) $query['sql']) === 1,
+            $queries,
+            static fn (mixed $query): bool => is_array($query) && is_string($query['sql'] ?? null) && preg_match('/^\s*SELECT (?!UUID\(\))/i', $query['sql']) === 1,
         );
 
         return count($reads);

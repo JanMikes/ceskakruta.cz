@@ -64,7 +64,7 @@ final class AdminLayoutTest extends AdminWebTestCase
     public function testShowsLoggedAdminLinkingToPasswordChangeAndLogout(): void
     {
         $this->loginAsAdmin();
-        $crawler = $this->client->request('GET', '/admin');
+        $this->client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('nav a[href="/admin/zmena-hesla"]', self::ADMIN_EMAIL);

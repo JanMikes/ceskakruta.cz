@@ -195,7 +195,7 @@ readonly final class GetDashboardOrders
     }
 
     /**
-     * @param array{place_id: null|int, place_name: null|string, is_cool_balik: null|int, force_delivery_address: null|int} $row
+     * @param array{place_id: null|int, place_name: null|string, is_cool_balik: null|int, force_delivery_address: null|int, ...} $row
      */
     private static function place(array $row): AdminOrderPlace
     {

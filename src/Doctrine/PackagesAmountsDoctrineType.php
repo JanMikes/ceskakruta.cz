@@ -47,7 +47,7 @@ final class PackagesAmountsDoctrineType extends JsonType
     }
 
     /**
-     * @param null|array<PackageAmount> $value
+     * @param null|array<mixed> $value
      * @throws ConversionException
      */
     public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): ?string
@@ -59,7 +59,7 @@ final class PackagesAmountsDoctrineType extends JsonType
         $data = [];
 
         foreach ($value as $input) {
-            if (!is_a($input, PackageAmount::class)) {
+            if (!$input instanceof PackageAmount) {
                 throw InvalidType::new($value, self::NAME, [PackageAmount::class]);
             }
 

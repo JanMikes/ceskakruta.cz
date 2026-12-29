@@ -74,6 +74,10 @@ trait HandlesRecipeUploads
         self::assertSame([], array_values(array_diff($this->currentUploadedFiles(), $this->uploadedFilesBefore)), 'No file must be stored.');
     }
 
+    /**
+     * @param int<1, max> $width
+     * @param int<1, max> $height
+     */
     protected function createPngUpload(int $width, int $height, string $clientName = 'foto.png'): UploadedFile
     {
         $image = imagecreatetruecolor($width, $height);

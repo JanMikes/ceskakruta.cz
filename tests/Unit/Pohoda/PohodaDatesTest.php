@@ -140,7 +140,8 @@ final class PohodaDatesTest extends TestCase
         $dates = new PohodaDates();
 
         $dateTo = $dates->dateTo($orderDate, GoldenOrders::coolBalikPlace());
-        $dates->dateFrom($dateTo, GoldenOrders::coolBalikPlace(), true);
+        $dateFrom = $dates->dateFrom($dateTo, GoldenOrders::coolBalikPlace(), true);
+        self::assertNotSame($dateTo, $dateFrom);
 
         self::assertSame('2024-06-21', $orderDate->format('Y-m-d'));
         self::assertSame('2024-06-20', $dateTo->format('Y-m-d'));

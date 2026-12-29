@@ -80,10 +80,10 @@ abstract class AdminWebTestCase extends WebTestCase
      */
     protected function listedIds(Crawler $crawler): array
     {
-        return array_values(array_map(
+        return array_map(
             static fn (string $id): int => (int) substr($id, 5),
             $crawler->filter('[id^="item-"]')->each(static fn (Crawler $node): string => (string) $node->attr('id')),
-        ));
+        );
     }
 
     /**

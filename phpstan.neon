@@ -13,12 +13,15 @@ parameters:
         - src
         - bin
         - tests
-    scanDirectories:
-      - var/cache/dev/Symfony
     symfony:
-        container_xml_path: var/cache/dev/CeskaKruta_Web_CeskaKrutaKernelDevDebugContainer.xml
+        containerXmlPath: var/cache/dev/CeskaKruta_Web_CeskaKrutaKernelDevDebugContainer.xml
     checkUninitializedProperties: true
     ignoreErrors:
         -
             message: '#has no return type specified#'
             path: src/Components/*
+        -
+            # The only public way to the values of the checkboxes of a form
+            identifier: method.internal
+            message: '#ChoiceFormField::availableOptionValues\(\)#'
+            path: tests/*

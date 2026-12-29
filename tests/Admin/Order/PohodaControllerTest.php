@@ -109,6 +109,7 @@ final class PohodaControllerTest extends OrderAdminTestCase
         foreach (is_array($fields) ? $fields : [$fields] as $field) {
             self::assertInstanceOf(ChoiceFormField::class, $field);
             $value = $field->availableOptionValues()[0] ?? null;
+            self::assertIsNumeric($value);
 
             if (in_array((int) $value, $orderIds, true)) {
                 $field->tick();

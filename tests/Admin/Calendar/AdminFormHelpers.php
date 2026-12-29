@@ -137,9 +137,9 @@ trait AdminFormHelpers
         $row = $crawler->filter('#item-' . $id);
         self::assertCount(1, $row, sprintf('Row #item-%d not found.', $id));
 
-        return array_values($row->filter('td')->each(
+        return $row->filter('td')->each(
             static fn (Crawler $cell): string => trim((string) preg_replace('/\s+/u', ' ', $cell->text(''))),
-        ));
+        );
     }
 
     /**

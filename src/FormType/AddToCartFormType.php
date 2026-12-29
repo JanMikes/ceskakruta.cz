@@ -11,7 +11,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * @extends AbstractType<AddToCartFormType>
+ * @extends AbstractType<AddToCartFormData>
  */
 final class AddToCartFormType extends AbstractType
 {

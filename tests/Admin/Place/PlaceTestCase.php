@@ -48,10 +48,10 @@ abstract class PlaceTestCase extends AdminWebTestCase
      */
     protected function closedDayIds(Crawler $crawler): array
     {
-        return array_values(array_map(
+        return array_map(
             static fn (string $id): int => (int) substr($id, strlen('closed-day-')),
             $crawler->filter('[id^="closed-day-"]')->each(static fn (Crawler $node): string => (string) $node->attr('id')),
-        ));
+        );
     }
 
     protected function closedDayRow(Crawler $crawler, int $id): Crawler
@@ -77,7 +77,7 @@ abstract class PlaceTestCase extends AdminWebTestCase
      */
     protected function cellTexts(Crawler $row): array
     {
-        return array_values($row->filter('td')->each(static fn (Crawler $cell): string => self::normalize($cell->text())));
+        return $row->filter('td')->each(static fn (Crawler $cell): string => self::normalize($cell->text()));
     }
 
     protected static function normalize(string $text): string

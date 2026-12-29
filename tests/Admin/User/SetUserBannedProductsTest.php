@@ -81,6 +81,7 @@ final class SetUserBannedProductsTest extends UserTestCase
 
         $form = $this->formByButton($crawler);
         $values = $form->getPhpValues();
+        self::assertIsArray($values['banned_products']);
         unset($values['banned_products']['products']);
         $this->submitValues($form, $values);
 
@@ -100,10 +101,10 @@ final class SetUserBannedProductsTest extends UserTestCase
         $inputs = $crawler->filter(sprintf('input[type="checkbox"][name="%s"]', self::FIELD));
         self::assertGreaterThan(0, $inputs->count(), 'Banned products checkboxes not found.');
 
-        return array_values($inputs->each(static fn (Crawler $input): array => [
+        return $inputs->each(static fn (Crawler $input): array => [
             'id' => (int) $input->attr('value'),
             'checked' => $input->attr('checked') !== null,
-        ]));
+        ]);
     }
 
     private function checkboxDomId(Crawler $crawler, int $productId): string

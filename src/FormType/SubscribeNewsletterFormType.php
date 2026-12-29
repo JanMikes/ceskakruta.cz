@@ -12,7 +12,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * @extends AbstractType<SubscribeNewsletterFormType>
+ * @extends AbstractType<SubscribeNewsletterFormData>
  */
 final class SubscribeNewsletterFormType extends AbstractType
 {

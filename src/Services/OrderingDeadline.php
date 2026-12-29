@@ -29,6 +29,8 @@ readonly final class OrderingDeadline
             $daysUntilOrder = 7;
         }
 
+        assert($daysUntilOrder >= 0);
+
         return $nextDeadline
             ->add(new DateInterval("P{$daysUntilOrder}D"))
             ->setTime(0, 0, 0);
@@ -70,6 +72,8 @@ readonly final class OrderingDeadline
             }
         }
 
+        assert($daysUntil >= 0);
+
         // Vracíme datum deadline v zadaném čase
         return $now
             ->add(new DateInterval("P{$daysUntil}D"))
@@ -104,6 +108,7 @@ readonly final class OrderingDeadline
             $daysUntilPickup = 7;
         }
 
+        assert($daysUntilPickup >= 0);
         $nextPickupDate = $now->add(new DateInterval("P{$daysUntilPickup}D"));
 
         // Calculate the deadline for that pickup (X days before)

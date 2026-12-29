@@ -8,7 +8,7 @@ use Doctrine\DBAL\Connection;
 
 final class GetPlaces
 {
-    /** @var array<Place>|null  */
+    /** @var array<int, Place>|null  */
     private null|array $places = null;
 
     public function __construct(

@@ -92,7 +92,8 @@ readonly final class PohodaClient
         }
 
         $nodes = $domXpath->query($xpath);
-        $value = $nodes !== false ? trim((string) $nodes->item(0)?->textContent) : '';
+        $node = $nodes !== false ? $nodes->item(0) : null;
+        $value = $node instanceof \DOMNode ? trim($node->textContent) : '';
 
         return $value !== '' ? $value : null;
     }

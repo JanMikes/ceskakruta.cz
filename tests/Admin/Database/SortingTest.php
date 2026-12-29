@@ -107,7 +107,7 @@ final class SortingTest extends AdminWebTestCase
         $crawler = $this->client->request('GET', '/admin/uzivatele/' . self::CUSTOMER_ID . '/zakazane-produkty');
 
         $ids = $crawler->filter('form input[type="checkbox"]')->each(static fn (Crawler $input): int => (int) $input->attr('value'));
-        self::assertSame(self::SORTED_NAMES, $this->names('product', array_values($ids)));
+        self::assertSame(self::SORTED_NAMES, $this->names('product', $ids));
     }
 
     /**

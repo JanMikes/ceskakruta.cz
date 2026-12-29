@@ -26,7 +26,7 @@ final class XmlAssert
         $document = new \DOMDocument();
         $document->preserveWhiteSpace = false;
 
-        if (!@$document->loadXML($xml)) {
+        if ($xml === '' || !@$document->loadXML($xml)) {
             Assert::fail("Not a well-formed XML document:\n" . $xml);
         }
 
@@ -42,6 +42,7 @@ final class XmlAssert
     public static function text(string $xml, string $xpath): null|string
     {
         $document = new \DOMDocument();
+        Assert::assertNotSame('', $xml);
         $document->loadXML($xml);
 
         $domXpath = new \DOMXPath($document);
@@ -62,6 +63,8 @@ final class XmlAssert
             return null;
         }
 
-        return $nodes->item(0)?->textContent;
+        $node = $nodes->item(0);
+
+        return $node instanceof \DOMNode ? $node->textContent : null;
     }
 }

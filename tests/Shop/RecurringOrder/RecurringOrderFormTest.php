@@ -296,9 +296,9 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
      */
     private function offeredProducts(Crawler $crawler, string $prefix): array
     {
-        return array_values($crawler->filter('input[name^="' . $prefix . '["][name$="[amount][other]"]')->each(
+        return $crawler->filter('input[name^="' . $prefix . '["][name$="[amount][other]"]')->each(
             static fn (Crawler $input): string => (string) preg_replace('/^\w+\[(\d+)].*$/', '$1', (string) $input->attr('name')),
-        ));
+        );
     }
 
     /**
