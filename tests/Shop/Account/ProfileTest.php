@@ -129,6 +129,18 @@ final class ProfileTest extends ShopWebTestCase
         $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
     }
 
+    public function testAdminNeedsALongerPasswordAlsoInTheShop(): void
+    {
+        $this->insert('user', ['email' => 'Customer@example.test', 'password' => 'x', 'is_admin' => 1]);
+
+        $this->changePassword('jedenact-11');
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Musí obsahovat minimálně 12 znaků.', self::text($this->client->getCrawler()->filter('form[name="change_password_form"]')));
+
+        $this->changePassword('dvanact-1212');
+        $this->assertRedirectsTo('/uzivatel/muj-ucet');
+    }
+
     /**
      * The "load from ARES" button saves the form and replaces the company name and address by those of the register.
      *

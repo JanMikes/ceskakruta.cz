@@ -10,6 +10,7 @@ use CeskaKruta\Web\FormType\ChangePasswordFormType;
 use CeskaKruta\Web\FormType\UserInfoFormType;
 use CeskaKruta\Web\Message\ChangePassword;
 use CeskaKruta\Web\Message\EditUserInfo;
+use CeskaKruta\Web\Services\UserService;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,6 +23,7 @@ final class ChangeUserPasswordController extends AbstractController
 {
     public function __construct(
         readonly private MessageBusInterface $bus,
+        readonly private UserService $userService,
     ) {
     }
 
@@ -29,7 +31,9 @@ final class ChangeUserPasswordController extends AbstractController
     public function __invoke(#[CurrentUser] User $loggedUser, Request $request): Response
     {
         $formData = new ChangePasswordFormData();
-        $form = $this->createForm(ChangePasswordFormType::class, $formData);
+        $form = $this->createForm(ChangePasswordFormType::class, $formData, [
+            'min_length' => $this->userService->minPasswordLength($loggedUser->email),
+        ]);
 
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {

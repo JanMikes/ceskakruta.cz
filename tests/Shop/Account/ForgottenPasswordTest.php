@@ -115,6 +115,22 @@ final class ForgottenPasswordTest extends ShopWebTestCase
     }
 
     /**
+     * The password is changed in all accounts with the e-mail, one of an admin among them is enough.
+     */
+    public function testAdminNeedsALongerPassword(): void
+    {
+        $this->insert('user', ['email' => 'CUSTOMER@example.test', 'password' => 'x', 'is_admin' => 1]);
+        $this->insertToken('platny', '+1 hour');
+
+        $this->setNewPassword('platny', 'jedenact-11');
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Musí obsahovat minimálně 12 znaků.', self::text($this->client->getCrawler()->filter('form[name="change_password_form"]')));
+
+        $this->setNewPassword('platny', 'dvanact-1212');
+        $this->assertRedirectsTo('/uzivatel/muj-ucet');
+    }
+
+    /**
      * Also the links of another account with the same e-mail, its password was changed too.
      */
     public function testResetInvalidatesAllOtherLinks(): void
@@ -135,16 +151,12 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testTokenOfADeactivatedAccountIsAnError(): void
+    public function testLinkOfADeactivatedAccountIsRefused(): void
     {
         $this->insertToken('zruseny', '+1 hour');
         $this->connection()->update('"user"', ['active_flag' => 0], ['id' => self::CUSTOMER_ID]);
 
-        $this->setNewPassword('zruseny', 'nove-heslo');
-
-        // UserNotRegistered is a security exception, so the firewall redirects instead of an error page
-        $this->assertRedirectsTo('/prihlaseni');
-        self::assertNotSame(md5('test1nove-heslotest2'), $this->fetchRow('user', self::CUSTOMER_ID)['password']);
+        $this->assertTokenRefused('zruseny');
     }
 
     /**

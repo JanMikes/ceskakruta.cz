@@ -120,7 +120,7 @@ Common behaviour in the old grids (`TRecordHandlers` + `Entity`), referred to be
 - [ ] **New**: only `ROLE_ADMIN` may log in / access; non-admin gets refused.
 
 ### 2.2 Change own password (`User:changePassword`)
-- [ ] Fields: old password (required, min 4), new password (required, min 4, max 20), new password again (must equal).
+- [ ] Fields: old password (required, min 4), new password (required, min 4, max 20; since 12/2026 at least 12, see `PasswordLength`), new password again (must equal).
 - [ ] Wrong old password → error on field "Bylo zadáno chybné staré heslo!".
 - [ ] Success → hash stored (same MD5 hasher, constraint 2), user stays logged in, flash "Heslo bylo úspěšně změněno!".
 
