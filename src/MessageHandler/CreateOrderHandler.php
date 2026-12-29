@@ -7,6 +7,7 @@ namespace CeskaKruta\Web\MessageHandler;
 use CeskaKruta\Web\Message\CreateOrder;
 use CeskaKruta\Web\Services\Cart\CartService;
 use CeskaKruta\Web\Services\Cart\CartStorage;
+use CeskaKruta\Web\Services\NewsletterSubscriptionService;
 use CeskaKruta\Web\Services\OrderPriceCalculator;
 use CeskaKruta\Web\Services\OrderService;
 use CeskaKruta\Web\Services\ProductTypesSorter;
@@ -23,6 +24,7 @@ readonly final class CreateOrderHandler
         private CartStorage $cartStorage,
         private MailerInterface $mailer,
         private CartService $cartService,
+        private NewsletterSubscriptionService $newsletterSubscriptionService,
     ) {
     }
 
@@ -32,8 +34,19 @@ readonly final class CreateOrderHandler
 
         $this->cartStorage->storeLastOrderId($orderId);
 
-        $address = $this->cartService->getOrderData()?->email;
-        assert($address !== null);
+        $orderData = $this->cartService->getOrderData();
+        assert($orderData !== null);
+        $address = $orderData->email;
+
+        if ($orderData->subscribeToNewsletter) {
+            if (!$this->newsletterSubscriptionService->isSubscribed($address)) {
+                $this->newsletterSubscriptionService->subscribe($address);
+            }
+
+            // The next order starts with these data, but its box must not be ticked in advance
+            $orderData->subscribeToNewsletter = false;
+            $this->cartStorage->storeOrderData($orderData);
+        }
 
         $items = $this->cartService->getItems();
         $items = ProductInCart::sortItemsByType($items);

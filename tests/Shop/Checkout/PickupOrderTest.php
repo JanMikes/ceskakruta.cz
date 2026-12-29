@@ -219,19 +219,38 @@ final class PickupOrderTest extends ShopWebTestCase
         self::assertCount(0, $crawler->filter('input[name="order_form[subscribeToNewsletter]"][checked]'));
     }
 
-    /**
-     * SUSPECTED BUG: the checkbox "Chci zasílat informace a novinky" is saved in the session only, nothing subscribes the
-     * customer.
-     */
-    public function testNewsletterCheckboxDoesNotSubscribe(): void
+    public function testTickedNewsletterCheckboxSubscribesOnce(): void
     {
-        $this->prepareOrder(contactInfo: false);
-        $this->submitContactInfo(['subscribeToNewsletter' => '1']);
+        foreach (['jana@example.test', 'JANA@example.test'] as $email) {
+            $this->prepareOrder(contactInfo: false);
+            $crawler = $this->client->request('GET', '/objednavka/kontaktni-udaje');
+            self::assertCount(0, $crawler->filter('input[name="order_form[subscribeToNewsletter]"][checked]'), 'The choice of the previous order is not kept.');
+            $this->submitContactInfo(['email' => $email, 'subscribeToNewsletter' => '1']);
+            self::assertSame($email === 'jana@example.test' ? [] : ['jana@example.test'], $this->newsletterEmails(), 'Subscribed by the order, not by the form.');
+
+            $this->client->request('GET', '/objednat');
+            $this->assertRedirectsTo('/dekujeme-za-objednavku');
+        }
+
+        self::assertSame(['jana@example.test'], $this->newsletterEmails());
+    }
+
+    public function testUntickedNewsletterCheckboxDoesNotSubscribe(): void
+    {
+        $this->prepareOrder();
 
         $this->client->request('GET', '/objednat');
 
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
-        self::assertSame(0, $this->fetchInt('SELECT COUNT(*) FROM newsletter WHERE email = :email', ['email' => 'jana@example.test']));
+        self::assertSame([], $this->newsletterEmails());
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function newsletterEmails(): array
+    {
+        return $this->connection()->fetchFirstColumn('SELECT email FROM newsletter WHERE email = \'jana@example.test\' AND active_flag = 1 AND del_flag = 0');
     }
 
     public function testLoggedCustomerGetsTheOrderInTheirHistory(): void
