@@ -6,6 +6,7 @@ use Monolog\Level;
 use Sentry\Monolog\ExceptionToSentryIssueHandler;
 use Sentry\Monolog\LogToSentryIssueHandler;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
@@ -36,6 +37,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
             'ignore_exceptions' => [
                 AccessDeniedException::class,
+                // Bots: foreign Host header, invalid characters
+                BadRequestHttpException::class,
                 NotFoundHttpException::class,
             ],
             'traces_sample_rate' => env('SENTRY_TRACES_SAMPLE_RATE')->float(),

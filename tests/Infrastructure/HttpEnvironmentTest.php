@@ -67,6 +67,30 @@ final class HttpEnvironmentTest extends WebTestCase
         yield 'not set' => ['', 'anything.example', 200];
     }
 
+    /**
+     * The layout needs a session (cart), which does not exist yet when these requests are refused.
+     */
+    #[DataProvider('refusedRequests')]
+    public function testRefusedRequestHasAnErrorPageInProduction(string $host, string $uri): void
+    {
+        $this->setEnv('TRUSTED_HOSTS', '^web\.test$');
+        $client = self::createClient(['debug' => false], ['HTTP_HOST' => $host]);
+
+        $client->request('GET', $uri);
+
+        self::assertResponseStatusCodeSame(400);
+        self::assertSelectorTextSame('h1', 'Neplatný požadavek');
+    }
+
+    /**
+     * @return \Generator<string, array{string, string}>
+     */
+    public static function refusedRequests(): \Generator
+    {
+        yield 'foreign host' => ['evil.example', '/'];
+        yield 'invalid UTF-8' => ['web.test', '/?a=%C3%28'];
+    }
+
     public function testTrustedProxyGivesAddressAndSchemeButNotTheHost(): void
     {
         $this->setEnv('TRUSTED_PROXIES', 'PRIVATE_SUBNETS');
