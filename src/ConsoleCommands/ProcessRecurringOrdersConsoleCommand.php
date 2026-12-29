@@ -10,6 +10,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Messenger\HandleTrait;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -18,7 +19,7 @@ final class ProcessRecurringOrdersConsoleCommand extends Command
 {
     use HandleTrait;
 
-    public function __construct(MessageBusInterface $batchBus)
+    public function __construct(#[Target('batch_bus')] MessageBusInterface $batchBus)
     {
         $this->messageBus = $batchBus;
 
