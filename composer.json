@@ -16,6 +16,7 @@
         "ext-iconv": "*",
         "ext-uuid": "*",
         "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
         "h4kuna/ares": "^3.0",
         "knplabs/knp-time-bundle": "^2.5",

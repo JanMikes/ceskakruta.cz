@@ -10,6 +10,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('doctrine', [
         'dbal' => [
             'url' => '%env(resolve:DATABASE_URL)%',
+            // Only the tables of ORM entities (+ the one of Doctrine Migrations): the other tables have no entity and
+            // `doctrine:migrations:diff` would want to drop them
+            'schema_filter' => '~^(recurring_order(_item|_extra_item|_skip)?|doctrine_migration_versions)$~',
             'types' => [
                 UuidType::NAME => UuidType::class,
                 PackagesAmountsDoctrineType::NAME => PackagesAmountsDoctrineType::class,

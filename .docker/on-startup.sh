@@ -15,7 +15,13 @@ then
     composer install --no-interaction
 fi
 
-wait-for-it ${DATABASE_HOST:-mariadb}:${DATABASE_PORT:-3306} --timeout=15
+wait-for-it ${DATABASE_HOST:-postgres}:${DATABASE_PORT:-5432} --timeout=30
+
+if [[ "$SKIP_DATABASE_MIGRATIONS" != "true" ]]; then
+    bin/console doctrine:migrations:migrate -v --allow-no-migration --all-or-nothing --no-interaction
+else
+    echo "== Skipping database migrations =="
+fi
 
 # Only in dev, where var/ is a bind mount. In the image var/ gets its permissions at build time (Dockerfile):
 # production runs with cap_drop: ALL and a recursive chmod would copy the whole cache into the container's layer.

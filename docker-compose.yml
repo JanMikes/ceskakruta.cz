@@ -1,5 +1,5 @@
 volumes:
-    mariadb-10-11-data:
+    postgres-19-data:
     mailpit-data:
     caddy-data:
     caddy-config:
@@ -17,7 +17,7 @@ services:
             - caddy-data:/data
             - caddy-config:/config
         depends_on:
-            - mariadb
+            - postgres
         ports:
             - "${WEB_PORT:-8080}:80"
         # No FRANKENPHP_WORKER: many services keep data of the current request in properties (GetOrders, GetCoupon,
@@ -27,16 +27,25 @@ services:
             XDEBUG_MODE: debug
             PHP_IDE_CONFIG: "serverName=ceskakruta"
 
-    mariadb:
-        image: mariadb:10.11
+    postgres:
+        image: postgres:19
         restart: unless-stopped
+        # Czech sorting and Prague time are properties of the database, in production given by CREATE DATABASE / ALTER DATABASE
+        command: ["postgres", "-c", "timezone=Europe/Prague"]
         environment:
-          MYSQL_ROOT_PASSWORD: "root"
-          MYSQL_DATABASE: "ceskakruta"
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: ceskakruta
+            POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8 --locale-provider=icu --icu-locale=cs-CZ"
         volumes:
-          - mariadb-10-11-data:/var/lib/mysql
+            - postgres-19-data:/var/lib/postgresql
         ports:
-          - "${DB_PORT:-3306}:3306"
+            - "${DB_PORT:-5432}:5432"
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
 
     js-watch:
         image: ghcr.io/thedevs-cz/php:8.5
@@ -48,13 +57,13 @@ services:
         tty: true
 
     adminer:
-        image: adminer:4.8.0
+        image: adminer:5.4.1
         ports:
             - "${ADMINER_PORT:-8000}:8080"
         environment:
-            ADMINER_DEFAULT_SERVER: mariadb
+            ADMINER_DEFAULT_SERVER: postgres
         depends_on:
-            - mariadb
+            - postgres
 
     mailer:
         image: axllent/mailpit
