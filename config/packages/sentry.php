@@ -25,12 +25,12 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ],
         'options' => [
             'environment' => '%env(default:kernel.environment:SENTRY_ENVIRONMENT)%',
-            // Successor of send_default_pii: the user, request headers and body as before. Not the things added in SDK 5
-            // (response bodies, query parameters of SQL, …), they would send customer data that was never sent before.
+            // Successor of send_default_pii: the user and request headers. No bodies and no parameters of SQL, they are full of
+            // customer data (registration, order).
             'data_collection' => [
                 'user_info' => true,
                 'cookies' => ['mode' => 'off'],
-                'http_bodies' => ['incomingRequest'],
+                'http_bodies' => [],
                 'gen_ai' => ['inputs' => false, 'outputs' => false],
                 'database_query_data' => false,
                 'queues' => false,
