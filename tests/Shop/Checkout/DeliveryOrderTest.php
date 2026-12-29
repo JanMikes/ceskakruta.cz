@@ -248,6 +248,7 @@ final class DeliveryOrderTest extends ShopWebTestCase
         $this->submitDeliveryAddress(self::ZIP_COOL_BALIK);
 
         self::assertResponseStatusCodeSame(500);
+        self::assertCount(1, HttpMock::requests());
     }
 
     /**

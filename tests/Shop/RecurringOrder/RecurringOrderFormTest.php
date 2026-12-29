@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Shop\RecurringOrder;
 
+use CeskaKruta\Web\Tests\Support\HttpMock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Field\FormField;
@@ -259,6 +260,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $this->connection()->update('user', ['preferred_place_id' => null, 'delivery_zip' => '11000'], ['id' => $this->userId]);
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
         self::assertResponseStatusCodeSame(500);
+        self::assertCount(1, HttpMock::requests(), 'The error is not an unexpected request to Boxxi.');
     }
 
     private function openDay(int $day = self::TUESDAY): Crawler

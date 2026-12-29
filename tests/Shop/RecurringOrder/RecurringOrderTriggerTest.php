@@ -80,6 +80,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         // Sorted by product type and `order`; the extra quantity is merged with the regular item incl. its options
         $orderId = self::intValue($order['id']);
         self::assertSame([
+            // force_packing = 1 is ignored, see testForcedPackingIsIgnored()
             ['product_id' => 3001, 'is_sliced' => 0, 'is_packed' => 0, 'amount' => 1.5, 'price_per_unit' => 199, 'price_packing' => 20, 'price_total' => 299, 'note' => ''],
             ['product_id' => self::MEAT, 'is_sliced' => 1, 'is_packed' => 1, 'amount' => 4.0, 'price_per_unit' => 289, 'price_packing' => 15, 'price_total' => 1156, 'note' => 'Na řízky | navíc | Balení 0.5 kg: 5x, Balení 1 kg: 1x, Jiné: 0.5 kg'],
             ['product_id' => self::HAM, 'is_sliced' => 0, 'is_packed' => 0, 'amount' => 3.0, 'price_per_unit' => 89, 'price_packing' => 0, 'price_total' => 267, 'note' => ''],
@@ -127,8 +128,8 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         yield 'exactly 24 hours after' => ['2041-03-11 12:00:00', false];
         yield 'on the day of delivery' => ['2041-03-12 08:00:00', false];
         yield 'week later' => ['2041-03-17 12:30:00', true];
-        yield 'over New Year' => ['2041-12-29 12:30:00', true]; // Tuesday 2041-12-31
-        yield 'after New Year' => ['2036-12-30 12:30:00', false];
+        yield 'delivery on New Year\'s Eve' => ['2041-12-29 12:30:00', true]; // Tuesday 2041-12-31
+        yield 'first delivery of the year' => ['2042-01-05 12:30:00', true]; // Tuesday 2042-01-07
     }
 
     /**
@@ -313,6 +314,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         $this->client->request('GET', '/cron/recurring-order-trigger');
 
         self::assertResponseStatusCodeSame(500);
+        self::assertCount(1, HttpMock::requests(), 'The error is the answer of Boxxi.');
         self::assertCount(1, $this->ordersOfUser($first));
         self::assertSame([], $this->ordersOfUser($failing));
         self::assertSame('2041-03-01 00:00:00', $this->recurringOrder($failingId)['last_ordered_at']);
@@ -338,6 +340,55 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         self::assertSame(self::PLACE_OWN_DELIVERY, $this->ordersOfUser($own)[0]['place_id']);
         self::assertSame(self::PLACE_COOL_BALIK, $this->ordersOfUser($coolBalik)[0]['place_id']);
         self::assertSame(self::PLACE_SHOP, $this->ordersOfUser($withSpace)[0]['place_id']);
+    }
+
+    /**
+     * Same rounding of `order_item.price_total` as in the checkout (PickupOrderTest), but another INSERT: OrderService::createOrder().
+     */
+    #[DataProvider('fractionalLines')]
+    public function testFractionalLineTotalIsRoundedByTheDatabase(int $productId, float $amount, int $stored): void
+    {
+        $userId = $this->insertUser('desetiny');
+        $this->insertRecurringOrder($userId, items: [$productId => $amount]);
+        $this->freezeTime(self::AFTER_DEADLINE);
+
+        $this->trigger();
+
+        $order = $this->ordersOfUser($userId)[0];
+        self::assertSame($stored, $this->orderItems(self::intValue($order['id']))[0]['price_total']);
+        self::assertSame($stored + 230.0, $order['price_total']);
+    }
+
+    /**
+     * @return \Generator<string, array{int, float, int}>
+     */
+    public static function fractionalLines(): \Generator
+    {
+        yield '433.5' => [self::MEAT, 1.5, 434];
+        yield '144.5' => [self::MEAT, 0.5, 145];
+        yield '44.5' => [self::HAM, 0.5, 45];
+        yield '72.25' => [self::MEAT, 0.25, 72];
+        yield '216.75' => [self::MEAT, 0.75, 217];
+    }
+
+    /**
+     * SUSPECTED BUG: the cart always packs products with `force_packing` and everything for a place with `force_packing`
+     * (CoolBalík), the cron does not: the items are sent and charged as not packed.
+     */
+    public function testForcedPackingIsIgnored(): void
+    {
+        $this->connection()->update('place', ['allow_order_day_2_days_before' => 2, 'allow_order_day_2_time' => '12:00:00'], ['id' => self::PLACE_COOL_BALIK]);
+        $this->queueCoolBalikAreas();
+        $userId = $this->insertUser('baleni', ['preferred_place_id' => self::PLACE_COOL_BALIK, 'delivery_zip' => '60200']);
+        $this->insertRecurringOrder($userId, items: [3001 => 1.0, self::MEAT => 1.0]);
+        $this->freezeTime(self::AFTER_DEADLINE);
+
+        $this->trigger();
+
+        $order = $this->ordersOfUser($userId)[0];
+        self::assertSame(self::PLACE_COOL_BALIK, $order['place_id']);
+        self::assertSame(199.0 + 289.0 + 230.0, $order['price_total']);
+        self::assertSame([0, 0], array_column($this->orderItems(self::intValue($order['id'])), 'is_packed'));
     }
 
     public function testInactiveProductIsLeftOut(): void

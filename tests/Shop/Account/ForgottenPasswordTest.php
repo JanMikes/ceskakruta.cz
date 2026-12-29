@@ -89,6 +89,20 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         }
     }
 
+    /**
+     * The token is compared by the collation of MariaDB, PostgreSQL would refuse the other letter case.
+     */
+    public function testTokenIsCaseInsensitive(): void
+    {
+        $this->insertToken('abcdef0123', '+1 hour');
+
+        $this->setNewPassword('ABCDEF0123', 'nove-heslo');
+
+        $this->assertRedirectsTo('/uzivatel/muj-ucet');
+        $this->client->request('GET', '/logout');
+        $this->assertTokenRefused('abcdef0123');
+    }
+
     public function testShortPasswordKeepsTheTokenValid(): void
     {
         $this->insertToken('platny', '+1 minute');

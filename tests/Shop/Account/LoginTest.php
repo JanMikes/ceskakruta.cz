@@ -59,7 +59,7 @@ final class LoginTest extends ShopWebTestCase
         yield 'upper case typed' => ['pavel@account.test', 'PAVEL@Account.Test'];
         yield 'upper case stored' => ['Pavel@Account.Test', 'pavel@account.test'];
         yield 'accent typed' => ['pavel@account.test', 'pável@account.test'];
-        yield 'spaces around' => ['pavel@account.test', ' pavel@account.test '];
+        yield 'spaces around (trimmed by Symfony, not by the collation)' => ['pavel@account.test', ' pavel@account.test '];
     }
 
     public function testWrongPassword(): void
