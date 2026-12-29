@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Services\Boxxi;
 
 use CeskaKruta\Web\Exceptions\BoxxiRequestFailed;
+use CeskaKruta\Web\Services\Http\LoggedApiRequest;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -22,6 +23,7 @@ readonly final class BoxxiShipments
     public function __construct(
         #[Target('coolbalik.client')]
         private HttpClientInterface $coolbalikClient,
+        private LoggedApiRequest $apiRequest,
         private LoggerInterface $logger,
         #[Autowire(env: 'COOLBALIK_TOKEN')]
         private string $token,
@@ -76,11 +78,11 @@ readonly final class BoxxiShipments
         }
 
         try {
-            return $this->coolbalikClient->request('POST', $path, [
+            return $this->apiRequest->send($this->coolbalikClient, 'boxxi', 'POST', $path, [
                 'headers' => ['Content-Type' => 'application/json'],
                 // Plain json_encode like the old app (HttpClient's `json` option would send 22.0 instead of 22)
                 'body' => json_encode($payload, JSON_THROW_ON_ERROR),
-            ])->getContent();
+            ]);
         } catch (ExceptionInterface $exception) {
             $this->logger->error('Boxxi request {path} failed: {message}', ['path' => $path, 'message' => $exception->getMessage(), 'exception' => $exception]);
 

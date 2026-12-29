@@ -65,7 +65,7 @@ final class MissingIntegrationSettingsTest extends IntegrationTestCase
 
         $this->expectException(PohodaRequestFailed::class);
 
-        self::getContainer()->get(PohodaClient::class)->send('<x/>');
+        self::getContainer()->get(PohodaClient::class)->sendOrder('<x/>');
     }
 
     /**

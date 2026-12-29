@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="Windows-1250"?>
+<rsp:responsePack xmlns:rsp="http://www.stormware.cz/schema/version_2/response.xsd" version="2.0" id="test001" state="error" note="Účetní jednotka nebyla nalezena."/>

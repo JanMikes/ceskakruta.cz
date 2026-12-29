@@ -93,6 +93,35 @@ final class PohodaControllerTest extends OrderAdminTestCase
         $this->assertFlash((string) $failed, 'danger');
     }
 
+    public function testBulkGivesUpWhenPohodaDoesNotAnswer(): void
+    {
+        $orders = [self::SHOP_ORDER, self::DELIVERY_ORDER, self::COUPON_ORDER];
+        HttpMock::queue(...array_map(static fn (): MockResponse => new MockResponse('', ['error' => 'Timeout']), $orders));
+
+        $this->client->submit($this->bulkForm($orders));
+
+        self::assertCount(2, $this->requests(), 'The third order is not tried.');
+
+        $this->followRedirectToList();
+        $this->assertFlash('Pohoda neodpovídá.', 'danger');
+        foreach ($orders as $order) {
+            self::assertNull($this->pohodaSyncDate($order));
+            $this->assertFlash((string) $order, 'danger');
+        }
+    }
+
+    public function testBulkReportsRefusedAndAlreadySentOrders(): void
+    {
+        HttpMock::queue($this->pohodaResponse('order-refused'), $this->pohodaResponse('order-duplicate'));
+
+        $this->client->submit($this->bulkForm([self::SHOP_ORDER, self::COUPON_ORDER]));
+
+        $this->followRedirectToList();
+        $this->assertFlash('Číselná řada nenalezena (110)', 'danger');
+        $this->assertFlash('V Pohodě už byly', 'warning');
+        self::assertSelectorNotExists('.alert-success');
+    }
+
     /**
      * Bulk form of the list page with exactly the given orders ticked.
      *

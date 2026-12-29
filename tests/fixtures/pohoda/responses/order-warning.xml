@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="Windows-1250"?>
+<rsp:responsePack xmlns:rsp="http://www.stormware.cz/schema/version_2/response.xsd" xmlns:rdc="http://www.stormware.cz/schema/version_2/documentresponse.xsd" xmlns:ord="http://www.stormware.cz/schema/version_2/order.xsd" version="2.0" id="test001" state="ok" ico="26866935">
+  <rsp:responsePackItem version="2.0" id="WEB0000" state="ok">
+    <ord:orderResponse version="2.0" state="ok">
+      <rdc:importDetails>
+        <rdc:detail>
+          <rdc:state>warning</rdc:state>
+          <rdc:errno>608</rdc:errno>
+          <rdc:note>Požadované množství zásoby není na skladě</rdc:note>
+          <rdc:XPath>/dat:dataPack/dat:dataPackItem/ord:order/ord:orderHeader</rdc:XPath>
+        </rdc:detail>
+      </rdc:importDetails>
+    </ord:orderResponse>
+  </rsp:responsePackItem>
+</rsp:responsePack>

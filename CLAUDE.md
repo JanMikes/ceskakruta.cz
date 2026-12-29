@@ -138,6 +138,15 @@ docker compose exec web composer run-script phpstan
 - Links in e-mails start with `DEFAULT_URI`. Settings are described in `.env`; without the Boxxi or Pohoda settings
   nothing is sent there.
 
+### Logs
+Everything goes to stderr of the container as JSON lines, from there to Loki (`app="ceskakruta"`, 30 days).
+- The application log is written only when a request logs a warning or worse, then with the last 50 records.
+- Requests to partners (Boxxi, Pohoda) go through `LoggedApiRequest`: channel `partner_api` has the request and the response
+  with a common `request_id`, written at once, never sent to Sentry. Contact data are masked (`PersonalDataMask`), headers with
+  the keys are not logged. Channel `http_client` has one line for every outgoing request, also of ARES.
+- Pohoda answers HTTP 200 also when it refuses a document, the result is in the XML (`PohodaResponse`). Error 109 = it already
+  has the order, that counts as sent.
+
 ### Crons
 Fired by the crontab of the server (repo lily.srv), there are no public cron URLs. Exit code other than 0 = alert.
 Run them with `docker compose exec` in the running web container: `run` starts the entrypoint with the migrations, and its empty

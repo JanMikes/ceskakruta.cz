@@ -6,6 +6,7 @@ namespace CeskaKruta\Web\Tests\Unit\Delivery;
 
 use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
 use CeskaKruta\Web\Services\CoolBalikDelivery;
+use CeskaKruta\Web\Services\Http\LoggedApiRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -36,7 +37,7 @@ final class CoolBalikDeliveryTest extends TestCase
     {
         $clock = new MockClock();
         $client = new MockHttpClient([new MockResponse($body, $info), new MockResponse(self::AREAS)], 'https://boxxi.test');
-        $delivery = new CoolBalikDelivery($client, new ArrayAdapter(clock: $clock), 'token', 'https://boxxi.test', new NullLogger());
+        $delivery = new CoolBalikDelivery($client, new ArrayAdapter(clock: $clock), 'token', 'https://boxxi.test', new LoggedApiRequest(new NullLogger()), new NullLogger());
 
         foreach ([0, 30] as $seconds) {
             $clock->sleep($seconds);

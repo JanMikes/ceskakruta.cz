@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Services;
 
 use CeskaKruta\Web\Exceptions\CoolBalikUnavailable;
+use CeskaKruta\Web\Services\Http\LoggedApiRequest;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -28,6 +29,7 @@ final class CoolBalikDelivery
         readonly private string $token,
         #[Autowire(env: 'BOXXI_API_URL')]
         readonly private string $apiUrl,
+        readonly private LoggedApiRequest $apiRequest,
         readonly private LoggerInterface $logger,
     ) {
     }
@@ -103,8 +105,8 @@ final class CoolBalikDelivery
      */
     private function loadMapping(): array
     {
-        $response = $this->coolbalikClient->request('GET', '/areas', ['timeout' => 5, 'max_duration' => 10]);
-        $json = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        $content = $this->apiRequest->send($this->coolbalikClient, 'boxxi', 'GET', '/areas', ['timeout' => 5, 'max_duration' => 10], logContent: false);
+        $json = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
 
         foreach (is_array($json) ? $json : [null] as $area) {
             if (!is_array($area) || !is_array($area['Days'] ?? null) || !is_array($area['CodesArray'] ?? null)) {

@@ -141,6 +141,74 @@ final class SendOrderToPohodaHandlerTest extends OrderAdminTestCase
         yield 'HTTP 500' => [new MockResponse('Internal Server Error', ['http_code' => 500])];
     }
 
+    /**
+     * Pohoda answers HTTP 200 also when it refuses the document.
+     */
+    #[DataProvider('provideRefusals')]
+    public function testRefusedOrderIsNotMarkedAsSent(string $response, string $reason): void
+    {
+        $this->queueResponses($response);
+
+        $this->sendToPohoda(self::SHOP_ORDER);
+
+        self::assertNull($this->pohodaSyncDate(self::SHOP_ORDER));
+
+        $this->followRedirectToList();
+        $this->assertFlash('Pohoda objednávku 5901 odmítla: ' . $reason, 'danger');
+        self::assertSelectorNotExists('.alert-success');
+    }
+
+    /**
+     * @return \Generator<string, array{string, string}>
+     */
+    public static function provideRefusals(): \Generator
+    {
+        yield 'only the document has the error' => ['order-refused', 'Číselná řada nenalezena (110)'];
+        yield 'whole pack' => ['pack-refused', 'Účetní jednotka nebyla nalezena.'];
+    }
+
+    public function testRefusedAddressSendsNoOrder(): void
+    {
+        $this->queueResponses('search-not-found', 'order-refused');
+
+        $this->sendToPohoda(self::DELIVERY_ORDER);
+
+        self::assertCount(2, $this->requests());
+        self::assertNull($this->pohodaSyncDate(self::DELIVERY_ORDER));
+    }
+
+    public function testWarningMeansThatTheOrderWasCreated(): void
+    {
+        $this->queueResponses('order-warning');
+
+        $this->sendToPohoda(self::SHOP_ORDER);
+
+        self::assertNotNull($this->pohodaSyncDate(self::SHOP_ORDER));
+    }
+
+    public function testOrderThatPohodaAlreadyHasIsMarkedAsSent(): void
+    {
+        $this->queueResponses('order-duplicate');
+
+        $this->sendToPohoda(self::SHOP_ORDER);
+
+        self::assertNotNull($this->pohodaSyncDate(self::SHOP_ORDER));
+
+        $this->followRedirectToList();
+        $this->assertFlash('Objednávka 5901 už v Pohodě byla', 'warning');
+    }
+
+    public function testSecondHalfOfSplitOrderCanBeSentAgain(): void
+    {
+        $this->queueResponses('search-found', 'order-ok', 'order-refused');
+        $this->sendToPohoda(self::COOL_BALIK_SPLIT_ORDER);
+        self::assertNull($this->pohodaSyncDate(self::COOL_BALIK_SPLIT_ORDER));
+
+        $this->queueResponses('search-found', 'order-duplicate', 'order-ok');
+        $this->sendToPohoda(self::COOL_BALIK_SPLIT_ORDER);
+        self::assertNotNull($this->pohodaSyncDate(self::COOL_BALIK_SPLIT_ORDER));
+    }
+
     public function testAddressSearchErrorSendsNoOrder(): void
     {
         HttpMock::queue(new MockResponse('', ['error' => 'Connection refused']));

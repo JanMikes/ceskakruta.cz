@@ -4,6 +4,6 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Exceptions;
 
-final class PohodaRequestFailed extends \Exception
+class PohodaRequestFailed extends \Exception
 {
 }

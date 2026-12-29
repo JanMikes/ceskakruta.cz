@@ -4,27 +4,32 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Services\Pohoda;
 
+use CeskaKruta\Web\Exceptions\PohodaRefusedDocument;
 use CeskaKruta\Web\Exceptions\PohodaRequestFailed;
+use CeskaKruta\Web\Exceptions\PohodaUnreachable;
+use CeskaKruta\Web\Services\Http\LoggedApiRequest;
 use CeskaKruta\Web\Value\Admin\AdminOrder;
+use CeskaKruta\Web\Value\Admin\PohodaResponse;
+use CeskaKruta\Web\Value\Admin\PohodaSyncResult;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Pohoda mServer XML API (old `libs/services/Pohoda.php`). Transport errors and non-2xx responses are failures.
+ * Pohoda mServer XML API (old `libs/services/Pohoda.php`). Transport errors, non-2xx responses and
+ * documents that Pohoda refused are failures.
  */
 readonly final class PohodaClient
 {
-    private const NAMESPACES = [
-        'lAdb' => 'http://www.stormware.cz/schema/version_2/list_addBook.xsd',
-        'adb' => 'http://www.stormware.cz/schema/version_2/addressbook.xsd',
-        'rdc' => 'http://www.stormware.cz/schema/version_2/documentresponse.xsd',
-    ];
+    // Seconds to connect: a turned off Pohoda must not block the administration
+    private const int CONNECT_TIMEOUT = 10;
 
     public function __construct(
         private HttpClientInterface $httpClient,
         private PohodaOrderXmlFactory $xmlFactory,
+        private LoggedApiRequest $apiRequest,
         private LoggerInterface $logger,
         #[Autowire(env: 'POHODA_URL')]
         private string $url,
@@ -38,9 +43,8 @@ readonly final class PohodaClient
      */
     public function findAddressId(AdminOrder $order): null|string
     {
-        $response = $this->send($this->xmlFactory->searchAddressXml($order));
-
-        return $this->firstValue($response, '//lAdb:addressbook/adb:addressbookHeader/adb:id');
+        // A refused search is taken for "not found", the address is then created
+        return $this->send($this->xmlFactory->searchAddressXml($order))->firstValue('//lAdb:addressbook/adb:addressbookHeader/adb:id');
     }
 
     /**
@@ -50,14 +54,35 @@ readonly final class PohodaClient
     {
         $response = $this->send($this->xmlFactory->createAddressXml($order));
 
-        return $this->firstValue($response, '//adb:addressbookResponse/rdc:producedDetails/rdc:id')
+        if ($response->isRefused()) {
+            throw $this->refused($response);
+        }
+
+        return $response->firstValue('//adb:addressbookResponse/rdc:producedDetails/rdc:id')
             ?? throw new PohodaRequestFailed('Pohoda did not return the id of the created address.');
+    }
+
+    /**
+     * The number of the order is unique in Pohoda (`checkDuplicity`): a document sent again, e.g. after a lost answer, is not
+     * created twice.
+     *
+     * @throws PohodaRequestFailed
+     */
+    public function sendOrder(string $xml): PohodaSyncResult
+    {
+        $response = $this->send($xml);
+
+        if ($response->isDuplicate()) {
+            return PohodaSyncResult::AlreadyThere;
+        }
+
+        return $response->isRefused() ? throw $this->refused($response) : PohodaSyncResult::Created;
     }
 
     /**
      * @throws PohodaRequestFailed
      */
-    public function send(string $xml): string
+    private function send(string $xml): PohodaResponse
     {
         if ($this->url === '' || $this->authorization === '') {
             $this->logger->warning('Pohoda is not configured, the request was not sent.');
@@ -66,41 +91,30 @@ readonly final class PohodaClient
         }
 
         try {
-            return $this->httpClient->request('POST', $this->url, [
+            $content = $this->apiRequest->send($this->httpClient, 'pohoda', 'POST', $this->url, [
+                'max_connect_duration' => self::CONNECT_TIMEOUT,
                 'headers' => [
                     'Content-Type' => 'text/xml',
                     'STW-Authorization' => $this->authorization,
                     'User-Agent' => 'CeskaKruta.cz web API',
                 ],
                 'body' => $xml,
-            ])->getContent();
+            ]);
         } catch (ExceptionInterface $exception) {
             $this->logger->error('Pohoda request failed: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
 
-            throw new PohodaRequestFailed('Pohoda request failed.', previous: $exception);
+            throw $exception instanceof TransportExceptionInterface
+                ? new PohodaUnreachable('Pohoda did not answer.', previous: $exception)
+                : new PohodaRequestFailed('Pohoda request failed.', previous: $exception);
         }
+
+        return PohodaResponse::fromXml($content);
     }
 
-    /**
-     * @throws PohodaRequestFailed
-     */
-    private function firstValue(string $xml, string $xpath): null|string
+    private function refused(PohodaResponse $response): PohodaRefusedDocument
     {
-        $document = new \DOMDocument();
+        $this->logger->error('Pohoda refused a document: {reason}', ['reason' => $response->reason()]);
 
-        if ($xml === '' || !@$document->loadXML($xml)) {
-            throw new PohodaRequestFailed('Pohoda response is not a valid XML document.');
-        }
-
-        $domXpath = new \DOMXPath($document);
-        foreach (self::NAMESPACES as $prefix => $namespace) {
-            $domXpath->registerNamespace($prefix, $namespace);
-        }
-
-        $nodes = $domXpath->query($xpath);
-        $node = $nodes !== false ? $nodes->item(0) : null;
-        $value = $node instanceof \DOMNode ? trim($node->textContent) : '';
-
-        return $value !== '' ? $value : null;
+        return new PohodaRefusedDocument($response->reason());
     }
 }
