@@ -1,9 +1,13 @@
+@use 'sass:color';
+
 // Administration: Bootstrap 5.2 (shared version with the shop, independent theme), no extra CSS framework.
 // Layout: dark sidebar (offcanvas-lg below lg), light content area with cards, responsive "stacked" tables on phones.
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Bootstrap configuration
 // ---------------------------------------------------------------------------------------------------------------------
+@import 'bootstrap-compat';
+
 $primary: #E22228; // brand colour of the shop
 $enable-shadows: false;
 $enable-negative-margins: true;
@@ -79,7 +83,7 @@ $admin-sidebar-muted: rgba(255, 255, 255, .42);
 $admin-topbar-height: 3.5rem;
 $admin-shadow-sm: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
 $admin-shadow-md: 0 4px 12px rgba(16, 24, 40, .08), 0 1px 3px rgba(16, 24, 40, .06);
-$admin-primary-soft: mix($primary, #fff, 10%);
+$admin-primary-soft: color.mix($primary, #fff, 10%);
 
 :root {
     --admin-topbar-height: #{$admin-topbar-height};
@@ -617,10 +621,10 @@ body.admin {
 
 .admin-btn-danger {
     --#{$prefix}btn-hover-color: #{$danger};
-    --#{$prefix}btn-hover-bg: #{mix($danger, #fff, 8%)};
-    --#{$prefix}btn-hover-border-color: #{mix($danger, #fff, 35%)};
+    --#{$prefix}btn-hover-bg: #{color.mix($danger, #fff, 8%)};
+    --#{$prefix}btn-hover-border-color: #{color.mix($danger, #fff, 35%)};
     --#{$prefix}btn-active-color: #{$danger};
-    --#{$prefix}btn-active-bg: #{mix($danger, #fff, 14%)};
+    --#{$prefix}btn-active-bg: #{color.mix($danger, #fff, 14%)};
 }
 
 .btn-primary {
@@ -1331,7 +1335,7 @@ body.admin {
 
     &:has(.form-check-input:checked) {
         background: #fff;
-        border-color: mix($primary, #fff, 35%);
+        border-color: color.mix($primary, #fff, 35%);
         box-shadow: 0 0 0 3px rgba($primary, .06);
     }
 
@@ -1529,7 +1533,7 @@ body.admin {
     &:focus-visible {
         color: $headings-color;
         text-decoration: none;
-        border-color: mix($primary, #fff, 40%);
+        border-color: color.mix($primary, #fff, 40%);
         box-shadow: $admin-shadow-md;
         transform: translateY(-1px);
     }
@@ -1935,7 +1939,7 @@ body.admin {
     border-radius: $border-radius;
 
     &:hover {
-        border-color: mix($primary, #fff, 40%);
+        border-color: color.mix($primary, #fff, 40%);
     }
 
     &.is-selected {
@@ -2051,10 +2055,10 @@ body.admin {
 // Sequential single hue (brand red), light → dark by orders count relative to the busiest day of the month
 $admin-dash-heat: (
     0: #f6f7f9,
-    1: mix($primary, #fff, 12%),
-    2: mix($primary, #fff, 28%),
-    3: mix($primary, #fff, 50%),
-    4: mix($primary, #fff, 75%),
+    1: color.mix($primary, #fff, 12%),
+    2: color.mix($primary, #fff, 28%),
+    3: color.mix($primary, #fff, 50%),
+    4: color.mix($primary, #fff, 75%),
 );
 
 .admin-dash-cal-day {

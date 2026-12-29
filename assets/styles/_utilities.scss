@@ -1,3 +1,6 @@
+@use 'sass:color';
+@use 'sass:map';
+
 //
 // Utilities
 // Extends default Bootstrap utility classes
@@ -5,13 +8,7 @@
 // highly repetitive declarations
 // --------------------------------------------------
 
-@import 'bootstrap/scss/functions';
-@import 'bootstrap/scss/variables';
-@import 'bootstrap/scss/maps';
-@import 'bootstrap/scss/mixins';
-@import 'bootstrap/scss/utilities';
-
-$utilities: map-merge(
+$utilities: map.merge(
   $utilities,
   (
 
@@ -21,8 +18,8 @@ $utilities: map-merge(
       local-vars: (
         'border-opacity': .35
       ),
-      values: map-merge(
-        map-get(map-get($utilities, 'border-color'), 'values'),
+      values: map.merge(
+        map.get(map.get($utilities, 'border-color'), 'values'),
         (
           'light': $border-light-color
         )
@@ -30,11 +27,11 @@ $utilities: map-merge(
     ),
 
     // Background colors
-    'background-color': map-merge(
-      map-get($utilities, 'background-color'),
+    'background-color': map.merge(
+      map.get($utilities, 'background-color'),
       (
-        values: map-merge(
-          map-get(map-get($utilities, 'background-color'), 'values'),
+        values: map.merge(
+          map.get(map.get($utilities, 'background-color'), 'values'),
           (
             'secondary': $gray-100,
             'darker':    $gray-900,
@@ -65,7 +62,7 @@ $utilities: map-merge(
       local-vars: (
         'bg-opacity': .09
       ),
-      values: map-remove($utilities-bg-colors, 'black', 'white', 'body')
+      values: map.remove($utilities-bg-colors, 'black', 'white', 'body')
     ),
 
     // Background size
@@ -109,11 +106,11 @@ $utilities: map-merge(
     ),
 
     // Font weight
-    'font-weight': map-merge(
-      map-get($utilities, 'font-weight'),
+    'font-weight': map.merge(
+      map.get($utilities, 'font-weight'),
       (
-        values: map-merge(
-          map-get(map-get($utilities, 'font-weight'), 'values'),
+        values: map.merge(
+          map.get(map.get($utilities, 'font-weight'), 'values'),
           (
             medium: $font-weight-medium
           )
@@ -145,7 +142,7 @@ $utilities: map-merge(
       local-vars: (
         'text-opacity': 1
       ),
-      values: map-merge(
+      values: map.merge(
         $utilities-text-colors,
         (
           'white': $white,
@@ -153,7 +150,7 @@ $utilities: map-merge(
           'muted': $text-muted,
           'heading': $headings-color,
           'darker': $gray-900,
-          'border': darken($border-color, 8%),
+          'border': color.adjust($border-color, $lightness: -8%),
           'reset': inherit
         )
       )

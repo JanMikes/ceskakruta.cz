@@ -1,3 +1,6 @@
+@use 'sass:color';
+@use '../theme' as *;
+
 //
 // Tables
 // --------------------------------------------------
@@ -17,7 +20,7 @@
   background-color: $gray-100;
 }
 .table>:not(:last-child)>:last-child>* {
-  border-bottom-color: darken($border-color, 12%);
+  border-bottom-color: color.adjust($border-color, $lightness: -12%);
 }
 .table.table-dark>:not(:last-child)>:last-child>* {
   border-bottom-color: rgba($white, .5);

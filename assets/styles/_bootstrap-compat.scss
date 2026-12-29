@@ -1,0 +1,17 @@
+// Bootstrap 5 calls the global functions red(), green() and blue(), which Sass 2 removed. Without them the calls end up
+// as plain CSS and color-contrast() does not compile. Rounded like the originals. Import before anything of Bootstrap,
+// remove with Bootstrap 6.
+@use 'sass:color';
+@use 'sass:math';
+
+@function red($color) {
+    @return math.round(color.channel($color, 'red', $space: rgb));
+}
+
+@function green($color) {
+    @return math.round(color.channel($color, 'green', $space: rgb));
+}
+
+@function blue($color) {
+    @return math.round(color.channel($color, 'blue', $space: rgb));
+}

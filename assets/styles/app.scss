@@ -1,22 +1,27 @@
-// the ~ allows you to reference things in node_modules
-
-// User variables
-@import 'user-variables';
-
-// Configuration & utilities
-@import 'variables';
-@import 'mixins';
-@import 'utilities';
-
-// Bootstrap
-@import 'bootstrap/scss/bootstrap';
+// Bootstrap with the theme variables
+@use 'theme' as *;
 
 // Layout & components
-@import 'reboot';
-@import 'components';
+@use 'reboot';
+@use 'components';
 
 // User custom styles
-@import 'user';
+@use 'user';
+
+// Bootstrap extends these selectors, but an @extend does not reach modules that use it (reboot, components), only the
+// ones it uses itself. Repeated here, below everything, so that they also get the styles of the theme.
+.container-sm, .container-md, .container-lg, .container-xl { @extend .container-fluid; }
+.btn-group-sm > .btn { @extend .btn-sm; }
+.btn-group-lg > .btn { @extend .btn-lg; }
+.h1 { @extend h1; }
+.h2 { @extend h2; }
+.h3 { @extend h3; }
+.h4 { @extend h4; }
+.h5 { @extend h5; }
+.h6 { @extend h6; }
+.small { @extend small; }
+.mark { @extend mark; }
+.bs-popover-auto[data-popper-placement^='bottom'] { @extend .bs-popover-bottom; }
 
 // Main cervena: #E22228
 // Secondary cervena: #7E2622

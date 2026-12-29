@@ -1,0 +1,23 @@
+// Bootstrap with the shop theme. The other partials get its variables and mixins by `@use 'theme' as *`, the CSS of
+// Bootstrap is printed once.
+//
+// Bootstrap 5 is not written for Sass modules: its variables can be overridden only in one common global scope, so this
+// file (and admin.scss) is the only place with the deprecated @import. It goes away with Bootstrap 6.
+
+@import 'bootstrap-compat';
+
+// User variables
+@import 'user-variables';
+
+// Configuration & utilities
+@import 'bootstrap/scss/functions';
+@import 'variables';
+@import 'mixins';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/maps';
+@import 'bootstrap/scss/mixins';
+@import 'bootstrap/scss/utilities';
+@import 'utilities';
+
+// Bootstrap
+@import 'bootstrap/scss/bootstrap';

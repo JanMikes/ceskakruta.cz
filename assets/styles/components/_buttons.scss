@@ -1,3 +1,6 @@
+@use 'sass:color';
+@use '../theme' as *;
+
 //
 // Buttons
 // --------------------------------------------------
@@ -10,10 +13,10 @@
     --#{$prefix}btn-color: #{$btn-color};
     --#{$prefix}btn-hover-color: #{$btn-color};
     --#{$prefix}btn-active-color: #{$btn-color};
-    --#{$prefix}btn-hover-bg: #{darken($value, 8%)};
-    --#{$prefix}btn-active-bg: #{darken($value, 8%)};
-    --#{$prefix}btn-hover-border-color: #{darken($value, 8%)};
-    --#{$prefix}btn-active-border-color: #{darken($value, 8%)};
+    --#{$prefix}btn-hover-bg: #{color.adjust($value, $lightness: -8%)};
+    --#{$prefix}btn-active-bg: #{color.adjust($value, $lightness: -8%)};
+    --#{$prefix}btn-hover-border-color: #{color.adjust($value, $lightness: -8%)};
+    --#{$prefix}btn-active-border-color: #{color.adjust($value, $lightness: -8%)};
     --#{$prefix}btn-disabled-color: #{$btn-color};
   }
 }
@@ -130,7 +133,7 @@
     font-size: $btn-market-subtitle-font-size;
   }
   &:hover {
-    background-color: darken($btn-market-bg, 5%);
+    background-color: color.adjust($btn-market-bg, $lightness: -5%);
   }
 }
 
@@ -252,7 +255,7 @@
       right: .625rem;
       left: 0;
     }
-    border-right: $border-width solid darken($border-color, 3%);
+    border-right: $border-width solid color.adjust($border-color, $lightness: -3%);
   }
   &:focus { outline: none; }
   &:hover { color: $gray-700; }

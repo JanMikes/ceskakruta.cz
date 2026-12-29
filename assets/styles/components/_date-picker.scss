@@ -1,3 +1,6 @@
+@use 'sass:color';
+@use '../theme' as *;
+
 //
 // Date / Time Picker
 // based on https://github.com/flatpickr/flatpickr
@@ -37,7 +40,7 @@
 }
 .numInputWrapper:hover,
 .flatpickr-current-month .flatpickr-monthDropdown-months:hover {
-  background-color: darken($gray-100, 1%);
+  background-color: color.adjust($gray-100, $lightness: -1%);
 }
 .flatpickr-day {
   height: 38px;
@@ -45,8 +48,8 @@
   @include border-radius($border-radius);
   line-height: 37px;
   &:hover:not(.flatpickr-disabled):not(.today):not(.selected) {
-    border-color: darken($gray-100, 1%);
-    background-color: darken($gray-100, 1%);
+    border-color: color.adjust($gray-100, $lightness: -1%);
+    background-color: color.adjust($gray-100, $lightness: -1%);
   }
   &.today {
     border-color: rgba($primary, .5) !important;
@@ -59,15 +62,15 @@
     background-color: $primary !important;
   }
   &.flatpickr-disabled {
-    color: darken($gray-400, 6%) !important;
+    color: color.adjust($gray-400, $lightness: -6%) !important;
   }
   &.nextMonthDay {
-    color: darken($gray-500, 5%);
+    color: color.adjust($gray-500, $lightness: -5%);
   }
   &.inRange {
-    border-color: darken($gray-100, 1%) !important;
-    background-color: darken($gray-100, 1%) !important;
-    box-shadow: -5px 0 0 darken($gray-100, 1%), 5px 0 0 darken($gray-100, 1%);
+    border-color: color.adjust($gray-100, $lightness: -1%) !important;
+    background-color: color.adjust($gray-100, $lightness: -1%) !important;
+    box-shadow: -5px 0 0 color.adjust($gray-100, $lightness: -1%), 5px 0 0 color.adjust($gray-100, $lightness: -1%);
   }
   &.startRange,
   &.endRange,
@@ -100,7 +103,7 @@
   .flatpickr-am-pm:hover,
   input:focus,
   .flatpickr-am-pm:focus {
-    background-color: darken($gray-100, 1%);
+    background-color: color.adjust($gray-100, $lightness: -1%);
   }
   input.flatpickr-hour {
     font-weight: $font-weight-bold;

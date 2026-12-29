@@ -1,3 +1,6 @@
+@use 'sass:color';
+@use '../theme' as *;
+
 //
 // Custom scrollbar
 // based on https://github.com/Grsmto/simplebar
@@ -61,7 +64,7 @@
   .simplebar-track {
     background-color: transparent;
     .simplebar-scrollbar {
-      background-color: lighten($gray-700, 6%);
+      background-color: color.adjust($gray-700, $lightness: 6%);
     }
   }
 }
