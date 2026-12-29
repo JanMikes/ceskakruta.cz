@@ -7,6 +7,8 @@ namespace CeskaKruta\Web\Tests\Shop\Checkout;
 use CeskaKruta\Web\Tests\Support\HttpMock;
 use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 /**
  * Checkout with pickup in a shop: cart → place → date → contact info → recapitulation → /objednat.
@@ -243,6 +245,33 @@ final class PickupOrderTest extends ShopWebTestCase
 
         $this->assertRedirectsTo('/dekujeme-za-objednavku');
         self::assertSame([], $this->newsletterEmails());
+    }
+
+    public function testNewsletterChoiceIsKeptWhenTheMailToTheCustomerFails(): void
+    {
+        $this->prepareOrder(contactInfo: false);
+        $this->submitContactInfo(['subscribeToNewsletter' => '1']);
+        $orders = $this->ordersCount();
+
+        // The listener would not survive a reboot of the kernel before the request
+        $this->client->disableReboot();
+        self::getContainer()->get('event_dispatcher')->addListener(MessageEvent::class, static function (MessageEvent $event): void {
+            if ($event->getEnvelope()->getRecipients()[0]->getAddress() === 'jana@example.test') {
+                throw new TransportException('The mail server does not answer');
+            }
+        });
+        $this->client->request('GET', '/objednat');
+        $this->client->enableReboot();
+
+        self::assertResponseStatusCodeSame(500);
+        self::assertSame($orders, $this->ordersCount());
+        self::assertSame([], $this->newsletterEmails());
+        $crawler = $this->client->request('GET', '/objednavka/kontaktni-udaje');
+        self::assertCount(1, $crawler->filter('input[name="order_form[subscribeToNewsletter]"][checked]'));
+
+        $this->client->request('GET', '/objednat');
+        $this->assertRedirectsTo('/dekujeme-za-objednavku');
+        self::assertSame(['jana@example.test'], $this->newsletterEmails());
     }
 
     /**
