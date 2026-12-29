@@ -1,0 +1,332 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CeskaKruta\Web\Tests\Shop\RecurringOrder;
+
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\DomCrawler\Field\FormField;
+use Symfony\Component\DomCrawler\Form;
+
+/**
+ * /uzivatel/pravidelne-objednavky: the customer edits, copies, skips and cancels the recurring order of a weekday.
+ */
+final class RecurringOrderFormTest extends RecurringOrderTestCase
+{
+    private int $userId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->userId = $this->insertUser('zakaznik');
+        $this->freezeTime('2030-03-08 10:00:00'); // Friday
+        $this->login('zakaznik@recurring.test', self::PASSWORD);
+    }
+
+    public function testRequiresLogin(): void
+    {
+        $this->client->request('GET', '/logout');
+
+        $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+
+        $this->assertRedirectsTo('/prihlaseni');
+    }
+
+    public function testShowsDeadlineAndProducts(): void
+    {
+        $this->insert('user_banned_product', ['user_id' => $this->userId, 'product_id' => self::HAM]);
+
+        $crawler = $this->openDay();
+
+        $page = self::text($crawler->filter('section.content-section'));
+        self::assertStringContainsString('Na tento den nemáte žádnou pravidelnou objednávku', $page);
+        self::assertStringContainsString('(doručení 12.03.)', $page);
+        self::assertStringContainsString('(10.03.2030 12:00)', $page);
+        // Tom turkeys are always offered (no halves and no type 1), a banned product is not
+        self::assertSame(['3001', '47', '49', '100'], $this->offeredProducts($crawler, 'item'));
+        // Turkeys without weights in the calendar are not offered as one-time items
+        self::assertSame(['3001', '100'], $this->offeredProducts($crawler, 'extra_item'));
+    }
+
+    public function testCreatesOrder(): void
+    {
+        $form = $this->dayForm();
+        $form['item[100][amount][500]'] = '3';
+        $form['item[100][amount][other]'] = '0.25';
+        $form['item[100][note]'] = 'Na řízky';
+        $this->untick($form, 'item[100][is_packed]');
+        $form['item[101][amount][other]'] = '4';
+        $this->client->submit($form);
+
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        $crawler = $this->client->followRedirect();
+        $this->assertFlash('success', 'Uložili jsme vaši pravidelnou objednávku.');
+        self::assertStringContainsString('Zrušit pravidelné objednávání na: Úterý', self::text($crawler->filter('section.content-section')));
+
+        $orders = $this->connection()->fetchAllAssociative('SELECT * FROM recurring_order WHERE user_id = :id', ['id' => $this->userId]);
+        self::assertCount(1, $orders);
+        self::assertSame(['last_ordered_at' => null, 'day_of_week' => self::TUESDAY], self::only($orders[0], 'last_ordered_at', 'day_of_week'));
+        self::assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/', self::stringValue($orders[0]['id']));
+        self::assertSame([
+            // JSON in a text column
+            ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":3}]', 'other_package_size_amount' => 0.25, 'note' => 'Na řízky', 'is_sliced' => 1, 'is_packed' => 0],
+            ['product_id' => 101, 'packages' => '[]', 'other_package_size_amount' => 4.0, 'note' => '', 'is_sliced' => 1, 'is_packed' => 0],
+        ], $this->items());
+    }
+
+    public function testEditsExistingOrder(): void
+    {
+        $id = $this->insertRecurringOrder($this->userId, items: [self::MEAT => ['packages' => '[{"sizeG":500,"amount":2}]', 'note' => 'stará'], self::HAM => 1.0]);
+
+        $form = $this->dayForm();
+        self::assertSame('2', $this->fieldValue($form, 'item[100][amount][500]'));
+        self::assertSame('stará', $this->fieldValue($form, 'item[100][note]'));
+        $form['item[100][amount][500]'] = '0';
+        $form['item[100][amount][1000]'] = '1';
+        $form['item[100][note]'] = 'nová';
+        $form['item[101][amount][other]'] = '0';
+        $form['item[3001][amount][other]'] = '2';
+        $this->client->submit($form);
+
+        self::assertSame([
+            ['product_id' => 100, 'packages' => '[{"sizeG":1000.0,"amount":1}]', 'other_package_size_amount' => 0.0, 'note' => 'nová', 'is_sliced' => 0, 'is_packed' => 0],
+            ['product_id' => 3001, 'packages' => '[]', 'other_package_size_amount' => 2.0, 'note' => '', 'is_sliced' => 1, 'is_packed' => 1],
+        ], $this->items());
+        self::assertSame($this->userId, $this->recurringOrder($id)['user_id'], 'The same order is kept.');
+    }
+
+    /**
+     * SUSPECTED BUG: the amount is cast with `(float)`, a decimal comma (common in Czech) silently cuts the decimal part.
+     */
+    public function testDecimalCommaIsCut(): void
+    {
+        $form = $this->dayForm();
+        $form['item[100][amount][other]'] = '1,5';
+        $this->client->submit($form);
+
+        self::assertSame([1.0], array_column($this->items(), 'other_package_size_amount'));
+    }
+
+    public function testClearingEverythingRemovesTheOrder(): void
+    {
+        $this->insertRecurringOrder($this->userId, items: [self::MEAT => 1.0]);
+
+        $form = $this->dayForm();
+        $form['item[100][amount][other]'] = '0';
+        $this->client->submit($form);
+
+        self::assertSame(['regular' => 0, 'extra' => 0], $this->savedItemCounts());
+    }
+
+    public function testOneTimeItems(): void
+    {
+        $this->insertRecurringOrder($this->userId, items: [self::MEAT => 1.0]);
+
+        $form = $this->dayForm();
+        $form['extra_item[101][amount][other]'] = '6';
+        $form['extra_item[101][note]'] = 'oslava';
+        $this->client->submit($form);
+
+        self::assertSame(['regular' => 1, 'extra' => 1], $this->savedItemCounts());
+        self::assertSame([
+            ['product_id' => 101, 'packages' => '[]', 'other_package_size_amount' => 6.0, 'note' => 'oslava', 'is_sliced' => 1, 'is_packed' => 0],
+        ], $this->items('recurring_order_extra_item'));
+
+        $form = $this->dayForm();
+        self::assertSame('6', $this->fieldValue($form, 'extra_item[101][amount][other]'));
+        $form['extra_item[101][amount][other]'] = '0';
+        $this->client->submit($form);
+        self::assertSame(['regular' => 1, 'extra' => 0], $this->savedItemCounts());
+    }
+
+    public function testCancelsOnlyTheOrderOfTheDay(): void
+    {
+        $this->insertRecurringOrder($this->userId, self::TUESDAY);
+        $friday = $this->insertRecurringOrder($this->userId, self::FRIDAY);
+        $foreign = $this->insertRecurringOrder($this->insertUser('jiny'), self::TUESDAY);
+
+        $this->client->request('GET', '/uzivatel/zrusit-pravidelnou-objednavku/2');
+
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        $this->client->followRedirect();
+        $this->assertFlash('success', 'Pravidelné objednávání na tento del bylo zrušeno.');
+        self::assertEqualsCanonicalizing([$friday, $foreign], $this->connection()->fetchFirstColumn('SELECT id FROM recurring_order'));
+        self::assertEqualsCanonicalizing([$friday, $foreign], $this->connection()->fetchFirstColumn('SELECT order_id FROM recurring_order_item'));
+    }
+
+    public function testSkipAndUnskip(): void
+    {
+        $this->insertRecurringOrder($this->userId);
+
+        $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
+        self::assertSame(['2030-03-12 00:00:00'], $this->skips(), 'Skipping twice skips one delivery.');
+
+        $page = self::text($this->openDay()->filter('section.content-section'));
+        self::assertStringContainsString('bude přeskočena', $page);
+        self::assertStringContainsString('Zrušit přeskočení', $page);
+
+        $this->client->request('GET', '/uzivatel/zrusit-preskoceni-pravidelne-objednavky/2');
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        self::assertSame([], $this->skips());
+        self::assertStringContainsString('Přeskočit příští objednávku', self::text($this->openDay()->filter('section.content-section')));
+    }
+
+    /**
+     * SUSPECTED BUG: after the deadline "skip the next one" means the delivery of the next week (2030-03-19), but the cron
+     * only looks whether any skip is active, so it leaves out also the due order (2030-03-12) it has not processed yet.
+     */
+    public function testSkipAfterTheDeadlineAlsoCancelsTheDueOrder(): void
+    {
+        $this->insertRecurringOrder($this->userId);
+        $this->freezeTime('2030-03-10 12:05:00');
+
+        $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
+        self::assertSame(['2030-03-19 00:00:00'], $this->skips());
+
+        $this->client->request('GET', '/cron/recurring-order-trigger');
+        self::assertJsonStringEqualsJsonString('{"orders":[]}', (string) $this->client->getResponse()->getContent());
+    }
+
+    /**
+     * SUSPECTED BUG: `is_packed` is not copied (CopyRecurringOrderToDayHandler), the copy is not vacuum packed.
+     */
+    public function testCopiesToAnotherDay(): void
+    {
+        $this->insertRecurringOrder($this->userId, items: [
+            self::MEAT => ['packages' => '[{"sizeG":500,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => 1, 'is_packed' => 1],
+        ]);
+
+        $form = $this->openDay()->filter('form[action="/uzivatel/kopirovat-pravidelnou-objednavku"]')
+            ->reduce(static fn (Crawler $form): bool => $form->filter('input[name="target_day"]')->attr('value') === '5')
+            ->form();
+        $this->client->submit($form);
+
+        $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
+        $this->client->followRedirect();
+        $this->assertFlash('success', 'Pravidelná objednávka byla úspěšně zkopírována.');
+        $item = ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => 1, 'is_packed' => 0];
+        self::assertSame([$item], $this->items(day: self::FRIDAY));
+        self::assertSame([1], array_column($this->items(day: self::TUESDAY), 'is_packed'));
+    }
+
+    public function testMissingAddressIsRequiredFirst(): void
+    {
+        $this->connection()->update('user', ['delivery_street' => null], ['id' => $this->userId]);
+
+        $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+
+        $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');
+        $this->client->followRedirect();
+        $this->assertFlash('warning', 'vyplňte si doručovací adresu');
+    }
+
+    public function testPreferredPlaceIsDetectedFromThePostalCode(): void
+    {
+        foreach ([null, self::PLACE_SHOP] as $placeId) {
+            $this->connection()->update('user', ['preferred_place_id' => $placeId], ['id' => $this->userId]);
+
+            $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+
+            $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky');
+            self::assertSame(self::PLACE_OWN_DELIVERY, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
+        }
+
+        $this->queueCoolBalikAreas();
+        $this->connection()->update('user', ['preferred_place_id' => null, 'delivery_zip' => '60200'], ['id' => $this->userId]);
+        $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+        self::assertSame(self::PLACE_COOL_BALIK, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
+    }
+
+    /**
+     * SUSPECTED BUG: an address without delivery is explained only when a preferred place is already set, a new customer
+     * (no preferred place) gets an error 500. Also "602 00" with a space, accepted by the profile form, counts as such an
+     * address although 60200 is served.
+     */
+    public function testAddressWithoutDelivery(): void
+    {
+        $this->queueCoolBalikAreas();
+        $this->connection()->update('user', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '602 00'], ['id' => $this->userId]);
+
+        $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+        $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');
+        $this->client->followRedirect();
+        $this->assertFlash('warning', 'Na vámi vyplněnou doručovací adresu bohužel nerozvážíme');
+
+        $this->connection()->update('user', ['preferred_place_id' => null, 'delivery_zip' => '11000'], ['id' => $this->userId]);
+        $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
+        self::assertResponseStatusCodeSame(500);
+    }
+
+    private function openDay(int $day = self::TUESDAY): Crawler
+    {
+        $crawler = $this->client->request('GET', '/uzivatel/pravidelne-objednavky?day=' . $day);
+        self::assertResponseIsSuccessful();
+
+        return $crawler;
+    }
+
+    private function dayForm(int $day = self::TUESDAY): Form
+    {
+        return $this->openDay($day)->filter('form[action="/uzivatel/pravidelne-objednavky?day=' . $day . '"]')->form();
+    }
+
+    private function fieldValue(Form $form, string $name): mixed
+    {
+        $field = $form[$name];
+        self::assertInstanceOf(FormField::class, $field);
+
+        return $field->getValue();
+    }
+
+    private function untick(Form $form, string $name): void
+    {
+        $field = $form[$name];
+        self::assertInstanceOf(ChoiceFormField::class, $field);
+        $field->untick();
+    }
+
+    /**
+     * @return list<string> product ids in the order of the page
+     */
+    private function offeredProducts(Crawler $crawler, string $prefix): array
+    {
+        return array_values($crawler->filter('input[name^="' . $prefix . '["][name$="[amount][other]"]')->each(
+            static fn (Crawler $input): string => (string) preg_replace('/^\w+\[(\d+)].*$/', '$1', (string) $input->attr('name')),
+        ));
+    }
+
+    /**
+     * Items of the user's order of the day, by product id.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function items(string $table = 'recurring_order_item', int $day = self::TUESDAY): array
+    {
+        return $this->connection()->fetchAllAssociative(
+            sprintf('SELECT i.product_id, i.packages, i.other_package_size_amount, i.note, i.is_sliced, i.is_packed
+                FROM %s i JOIN recurring_order o ON o.id = i.order_id
+                WHERE o.user_id = :user AND o.day_of_week = :day ORDER BY i.product_id', $table),
+            ['user' => $this->userId, 'day' => $day],
+        );
+    }
+
+    /**
+     * @return array{regular: int, extra: int}
+     */
+    private function savedItemCounts(): array
+    {
+        return ['regular' => count($this->items()), 'extra' => count($this->items('recurring_order_extra_item'))];
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function skips(): array
+    {
+        return $this->connection()->fetchFirstColumn('SELECT skip_until FROM recurring_order_skip WHERE user_id = :id AND day_of_week = 2', ['id' => $this->userId]);
+    }
+}
