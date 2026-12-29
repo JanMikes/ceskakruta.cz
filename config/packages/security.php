@@ -32,6 +32,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'pattern' => '^/admin',
                 'provider' => 'dbal_provider',
                 'user_checker' => AdminUserChecker::class,
+                'login_throttling' => ['limiter' => 'app.login_rate_limiter'],
                 'form_login' => [
                     'login_path' => 'admin_login',
                     'check_path' => 'admin_login',
@@ -53,6 +54,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'main' => [
                 'pattern' => '^/',
                 'provider' => 'dbal_provider',
+                'login_throttling' => ['limiter' => 'app.login_rate_limiter'],
                 'form_login' => [
                     'login_path' => 'login',
                     'check_path' => 'login',

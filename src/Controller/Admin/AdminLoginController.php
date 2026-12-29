@@ -9,8 +9,10 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AdminLoginController extends AbstractController
 {
@@ -18,6 +20,7 @@ final class AdminLoginController extends AbstractController
 
     public function __construct(
         readonly private AuthenticationUtils $authenticationUtils,
+        readonly private TranslatorInterface $translator,
     ) {
     }
 
@@ -33,6 +36,8 @@ final class AdminLoginController extends AbstractController
 
         if ($error instanceof CustomUserMessageAccountStatusException) {
             $errorMessage = $error->getMessageKey();
+        } elseif ($error instanceof TooManyLoginAttemptsAuthenticationException) {
+            $errorMessage = $this->translator->trans($error->getMessageKey(), $error->getMessageData(), 'security');
         } elseif ($error !== null) {
             $errorMessage = self::INVALID_CREDENTIALS_MESSAGE;
         }
