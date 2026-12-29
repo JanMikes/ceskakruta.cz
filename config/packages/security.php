@@ -6,70 +6,65 @@ use CeskaKruta\Web\Services\Security\AdminUserChecker;
 use CeskaKruta\Web\Services\Security\PasswordHasher;
 use CeskaKruta\Web\Services\Security\UserProvider;
 use CeskaKruta\Web\Value\User;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
-use Symfony\Config\SecurityConfig;
 
-return static function (SecurityConfig $securityConfig): void {
-    $securityConfig->provider('dbal_provider')
-        ->id(UserProvider::class);
-
-    $securityConfig->firewall('dev')
-        ->pattern('^/(_(profiler|wdt)|css|img|js|build|fonts|vendor)/')
-        ->security(false);
-
-    // Must be declared before `main`, whose pattern matches everything (docs/admin/PLAN.md §3.2)
-    $adminFirewall = $securityConfig->firewall('admin')
-        ->pattern('^/admin')
-        ->provider('dbal_provider')
-        ->userChecker(AdminUserChecker::class);
-
-    $adminFirewall->formLogin()
-        ->loginPath('admin_login')
-        ->checkPath('admin_login')
-        ->defaultTargetPath('/admin')
-        ->enableCsrf(true);
-
-    // Checkbox "Trvalé přihlášení" of the old admin, 14 days
-    $adminFirewall->rememberMe()
-        ->secret('%kernel.secret%')
-        ->name('ADMIN_REMEMBERME')
-        ->lifetime(14 * 86400)
-        ->path('/admin');
-
-    $adminFirewall->logout()
-        ->path('admin_logout')
-        ->target('admin_login');
-
-    $mainFirewall = $securityConfig->firewall('main')
-        ->pattern('^/')
-        ->provider('dbal_provider');
-
-    $mainFirewall->formLogin()
-        ->loginPath('login')
-        ->checkPath('login')
-        ->defaultTargetPath('/uzivatel/muj-ucet');
-
-    $mainFirewall->logout()
-        ->path('logout')
-        ->target('/');
-
-    $securityConfig->passwordHasher(User::class)
-        ->id(PasswordHasher::class);
-
-    // First match wins — the admin rules must come before the catch-all public rule below
-    $securityConfig->accessControl()
-        ->path('^/admin/login$')
-        ->roles([AuthenticatedVoter::PUBLIC_ACCESS]);
-
-    $securityConfig->accessControl()
-        ->path('^/admin')
-        ->roles(['ROLE_ADMIN']);
-
-    $securityConfig->accessControl()
-        ->path('^/(uzivatel)')
-        ->roles([AuthenticatedVoter::IS_AUTHENTICATED_FULLY]);
-
-    $securityConfig->accessControl()
-        ->path('^(/|/cron)')
-        ->roles([AuthenticatedVoter::PUBLIC_ACCESS]);
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $containerConfigurator->extension('security', [
+        'providers' => [
+            'dbal_provider' => ['id' => UserProvider::class],
+        ],
+        'password_hashers' => [
+            User::class => ['id' => PasswordHasher::class],
+        ],
+        'firewalls' => [
+            'dev' => [
+                'pattern' => '^/(_(profiler|wdt)|css|img|js|build|fonts|vendor)/',
+                'security' => false,
+            ],
+            // Must be declared before `main`, whose pattern matches everything (docs/admin/PLAN.md §3.2)
+            'admin' => [
+                'pattern' => '^/admin',
+                'provider' => 'dbal_provider',
+                'user_checker' => AdminUserChecker::class,
+                'form_login' => [
+                    'login_path' => 'admin_login',
+                    'check_path' => 'admin_login',
+                    'default_target_path' => '/admin',
+                    'enable_csrf' => true,
+                ],
+                // Checkbox "Trvalé přihlášení" of the old admin, 14 days
+                'remember_me' => [
+                    'secret' => '%kernel.secret%',
+                    'name' => 'ADMIN_REMEMBERME',
+                    'lifetime' => 14 * 86400,
+                    'path' => '/admin',
+                ],
+                'logout' => [
+                    'path' => 'admin_logout',
+                    'target' => 'admin_login',
+                ],
+            ],
+            'main' => [
+                'pattern' => '^/',
+                'provider' => 'dbal_provider',
+                'form_login' => [
+                    'login_path' => 'login',
+                    'check_path' => 'login',
+                    'default_target_path' => '/uzivatel/muj-ucet',
+                ],
+                'logout' => [
+                    'path' => 'logout',
+                    'target' => '/',
+                ],
+            ],
+        ],
+        // First match wins — the admin rules must come before the catch-all public rule below
+        'access_control' => [
+            ['path' => '^/admin/login$', 'roles' => [AuthenticatedVoter::PUBLIC_ACCESS]],
+            ['path' => '^/admin', 'roles' => ['ROLE_ADMIN']],
+            ['path' => '^/(uzivatel)', 'roles' => [AuthenticatedVoter::IS_AUTHENTICATED_FULLY]],
+            ['path' => '^(/|/cron)', 'roles' => [AuthenticatedVoter::PUBLIC_ACCESS]],
+        ],
+    ]);
 };

@@ -72,7 +72,7 @@ final class OrderDateController extends AbstractController
 
         return $this->render('order_available_dates.html.twig', [
             'available_days' => $availableDays,
-            'first_available_day' => $availableDays[array_key_first($availableDays)] ?? null,
+            'first_available_day' => array_first($availableDays),
         ]);
     }
 }

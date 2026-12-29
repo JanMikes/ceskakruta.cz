@@ -1,18 +1,22 @@
-<?php declare(strict_types=1);
+<?php
 
-use Symfony\Config\FrameworkConfig;
+declare(strict_types=1);
 
-return static function (FrameworkConfig $framework): void {
-    $messenger = $framework->messenger();
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-    $bus = $messenger->bus('command_bus');
-    $bus->middleware()->id('doctrine_transaction');
-
-    $messenger->failureTransport('failed');
-
-    $messenger->transport('sync')
-        ->dsn('sync://');
-
-    $messenger->transport('failed')
-        ->dsn('doctrine://default?queue_name=failed');
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $containerConfigurator->extension('framework', [
+        'messenger' => [
+            'failure_transport' => 'failed',
+            'buses' => [
+                'command_bus' => [
+                    'middleware' => ['doctrine_transaction'],
+                ],
+            ],
+            'transports' => [
+                'sync' => 'sync://',
+                'failed' => 'doctrine://default?queue_name=failed',
+            ],
+        ],
+    ]);
 };

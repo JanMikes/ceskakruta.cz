@@ -136,7 +136,7 @@ readonly final class CartService
             }
 
             // check calendar, if any of products is not available then remove them
-            if ($product->isTurkey === true && ($calendar[$week->year][$week->number][$product->turkeyType] ?? null) === null) {
+            if ($product->isTurkey === true && ($calendar[$week->year][$week->number][$product->turkeyType ?? 0] ?? null) === null) {
                 $this->storage->removeItem($key);
                 continue;
             }
@@ -310,10 +310,10 @@ readonly final class CartService
             foreach ($this->getItems() as $key => $item) {
                 // Check weight, if not matched, remove it
                 if ($item->product->isTurkey === true) {
-                    $originalWeightFrom = $calendar[$lockedWeek->year][$lockedWeek->number][$item->product->turkeyType]->weightFrom ?? null;
-                    $originalWeightTo = $calendar[$lockedWeek->year][$lockedWeek->number][$item->product->turkeyType]->weightTo ?? null;
-                    $newWeightFrom = $calendar[$year][$week][$item->product->turkeyType]->weightFrom ?? null;
-                    $newWeightTo = $calendar[$year][$week][$item->product->turkeyType]->weightTo ?? null;
+                    $originalWeightFrom = $calendar[$lockedWeek->year][$lockedWeek->number][$item->product->turkeyType ?? 0]->weightFrom ?? null;
+                    $originalWeightTo = $calendar[$lockedWeek->year][$lockedWeek->number][$item->product->turkeyType ?? 0]->weightTo ?? null;
+                    $newWeightFrom = $calendar[$year][$week][$item->product->turkeyType ?? 0]->weightFrom ?? null;
+                    $newWeightTo = $calendar[$year][$week][$item->product->turkeyType ?? 0]->weightTo ?? null;
 
                     if ($originalWeightFrom !== $newWeightFrom || $originalWeightTo !== $newWeightTo) {
                         $this->storage->removeItem($key);
@@ -343,10 +343,10 @@ readonly final class CartService
             foreach ($this->getItems() as $item) {
                 // Check weight, if not matched, remove it
                 if ($item->product->isTurkey === true) {
-                    $originalWeightFrom = $calendar[$lockedWeek->year][$lockedWeek->number][$item->product->turkeyType]->weightFrom ?? null;
-                    $originalWeightTo = $calendar[$lockedWeek->year][$lockedWeek->number][$item->product->turkeyType]->weightTo ?? null;
-                    $newWeightFrom = $calendar[$year][$week][$item->product->turkeyType]->weightFrom ?? null;
-                    $newWeightTo = $calendar[$year][$week][$item->product->turkeyType]->weightTo ?? null;
+                    $originalWeightFrom = $calendar[$lockedWeek->year][$lockedWeek->number][$item->product->turkeyType ?? 0]->weightFrom ?? null;
+                    $originalWeightTo = $calendar[$lockedWeek->year][$lockedWeek->number][$item->product->turkeyType ?? 0]->weightTo ?? null;
+                    $newWeightFrom = $calendar[$year][$week][$item->product->turkeyType ?? 0]->weightFrom ?? null;
+                    $newWeightTo = $calendar[$year][$week][$item->product->turkeyType ?? 0]->weightTo ?? null;
 
                     if ($originalWeightFrom !== $newWeightFrom || $originalWeightTo !== $newWeightTo) {
                         return false;
@@ -400,7 +400,7 @@ readonly final class CartService
             }
         }
 
-        $daysBefore = $allowDaysBefore[$weekDay] ?? null;
+        $daysBefore = $allowDaysBefore[$weekDay];
 
         if ($daysBefore === null) {
             return false;

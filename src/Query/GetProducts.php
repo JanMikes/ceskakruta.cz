@@ -10,7 +10,7 @@ use Doctrine\DBAL\Connection;
 
 final class GetProducts
 {
-    /** @var array<Product>|null  */
+    /** @var array<int, Product>|null  */
     private null|array $products = null;
 
     public function __construct(
@@ -82,7 +82,7 @@ final class GetProducts
                 $weightFrom = null;
                 $weightTo = null;
 
-                if (isset($calendar[$week->year][$week->number][$turkeyType])) {
+                if ($turkeyType !== null && isset($calendar[$week->year][$week->number][$turkeyType])) {
                     $weightFrom = $calendar[$week->year][$week->number][$turkeyType]->weightFrom;
                     $weightTo = $calendar[$week->year][$week->number][$turkeyType]->weightTo;
                 }

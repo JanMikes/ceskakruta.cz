@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use Sentry\State\HubInterface;
+use Sentry\Monolog\ExceptionToSentryIssueHandler;
+use Sentry\Monolog\LogToSentryIssueHandler;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
@@ -26,12 +27,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'process_psr_3_messages' => false,
                 'channels' => ['!event', '!doctrine'],
             ],
-            'sentry' => [
-                'type' => 'sentry',
-                'level' => 'warning',
-                'hub_id' => HubInterface::class,
-                'fill_extra_context' => true,
-            ],
+            'sentry_messages' => ['type' => 'service', 'id' => LogToSentryIssueHandler::class],
+            'sentry_exceptions' => ['type' => 'service', 'id' => ExceptionToSentryIssueHandler::class],
         ],
     ]);
 };

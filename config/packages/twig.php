@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 use CeskaKruta\Web\Services\Cart\CartService;
 use CeskaKruta\Web\Services\ContentService;
-use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (\Symfony\Config\TwigConfig $twig): void {
-    $twig->formThemes(['bootstrap_5_layout.html.twig']);
-
-    $twig->global('cart')->value(
-        service(CartService::class)
-    );
-
-    $twig->global('content')->value(
-        service(ContentService::class)
-    );
-
-    $twig->date([
-        'timezone' => 'Europe/Prague',
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $containerConfigurator->extension('twig', [
+        // Only templates are compiled by the cache warmup, not the images and styles of the paths below
+        'file_name_pattern' => '*.twig',
+        'form_themes' => ['bootstrap_5_layout.html.twig'],
+        'globals' => [
+            'cart' => '@' . CartService::class,
+            'content' => '@' . ContentService::class,
+        ],
+        'date' => [
+            'timezone' => 'Europe/Prague',
+        ],
+        'paths' => [
+            '%kernel.project_dir%/public/img' => 'images',
+            '%kernel.project_dir%/public/css' => 'styles',
+        ],
     ]);
-
-    $twig->path('%kernel.project_dir%/public/img', 'images');
-    $twig->path('%kernel.project_dir%/public/css', 'styles');
 };

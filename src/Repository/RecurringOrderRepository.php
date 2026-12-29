@@ -85,7 +85,7 @@ readonly final class RecurringOrderRepository
         $orders = $this->entityManager->createQueryBuilder()
             ->select('o')
             ->from(RecurringOrder::class, 'o')
-            ->orderBy('o.lastOrderedAt', 'ASC')
+            ->orderBy('o.lastOrderedAt')
             ->getQuery()
             ->getResult();
 

@@ -150,7 +150,7 @@ readonly final class CreateOrderFromRecurringOrderHandler
                 // Merge package amounts
                 $packageAmounts = [];
                 foreach ($item->packages as $package) {
-                    $sizeKey = $package->sizeG;
+                    $sizeKey = (int) $package->sizeG;
                     $packageAmounts[$sizeKey] = ($packageAmounts[$sizeKey] ?? 0) + $package->amount;
                 }
 
@@ -223,7 +223,7 @@ readonly final class CreateOrderFromRecurringOrderHandler
                 // Merge package amounts
                 $packageAmounts = [];
                 foreach ($item->packages as $package) {
-                    $sizeKey = $package->sizeG;
+                    $sizeKey = (int) $package->sizeG;
                     $packageAmounts[$sizeKey] = ($packageAmounts[$sizeKey] ?? 0) + $package->amount;
                 }
 
@@ -283,7 +283,7 @@ readonly final class CreateOrderFromRecurringOrderHandler
 
                 if ($hasOtherAmount && $hasRegularPackages) {
                     // Show "Jiné" only when there are multiple package types
-                    $packageParts[] = sprintf('Jiné: %s kg', $productData['other_amount'] ?? 0);
+                    $packageParts[] = sprintf('Jiné: %s kg', $productData['other_amount']);
                 }
 
                 if (!empty($packageParts)) {
