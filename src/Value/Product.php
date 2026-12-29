@@ -43,13 +43,13 @@ readonly final class Product
         $pricePerUnit = $this->pricePerUnit;
 
         if ($coupon?->percentValue !== null) {
-            $pricePerUnit = (int) round($pricePerUnit * (100 - $coupon->percentValue)/100);
+            $pricePerUnit = Crowns::round($pricePerUnit * (100 - $coupon->percentValue)/100);
         }
 
         if ($this->isTurkey) {
             $averageWeight = ($this->weightFrom + $this->weightTo) / 2;
 
-            return (int) round($pricePerUnit * $averageWeight);
+            return Crowns::round($pricePerUnit * $averageWeight);
         }
 
         return $pricePerUnit;

@@ -9,6 +9,7 @@ use CeskaKruta\Web\Value\Admin\AdminOrderPlace;
 use CeskaKruta\Web\Value\Admin\Order\AdminOrderProduct;
 use CeskaKruta\Web\Value\Admin\Order\OrderPrice;
 use CeskaKruta\Web\Value\Admin\Order\PricedOrderItem;
+use CeskaKruta\Web\Value\Crowns;
 use CeskaKruta\Web\Value\Price;
 
 /**
@@ -29,7 +30,7 @@ final class AdminOrderPricing
         $pricePerUnit = $product->price;
 
         if ($couponPercent !== null && $couponPercent > 0) {
-            $pricePerUnit = (int) round($pricePerUnit * (100 - $couponPercent) / 100);
+            $pricePerUnit = Crowns::round($pricePerUnit * (100 - $couponPercent) / 100);
         }
 
         if ($product->isTurkey()) {
@@ -37,7 +38,7 @@ final class AdminOrderPricing
                 return null;
             }
 
-            return (int) round($pricePerUnit * ($weightFrom + $weightTo) / 2);
+            return Crowns::round($pricePerUnit * ($weightFrom + $weightTo) / 2);
         }
 
         return $pricePerUnit;
@@ -52,7 +53,7 @@ final class AdminOrderPricing
             return $pricePerUnit;
         }
 
-        return (int) round($pricePerUnit * 100 / (100 - $couponPercent));
+        return Crowns::round($pricePerUnit * 100 / (100 - $couponPercent));
     }
 
     /**

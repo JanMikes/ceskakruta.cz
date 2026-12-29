@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Value\Admin\Order;
 
+use CeskaKruta\Web\Value\Crowns;
+
 /**
  * Order item prices: unit price after the coupon discount (stored as `order_item.price_per_unit`) and before it.
  */
@@ -29,19 +31,19 @@ readonly final class PricedOrderItem
     public function priceTotal(): int
     {
         if ($this->storedTotalPerAmount !== null) {
-            return (int) round($this->amount * $this->storedTotalPerAmount);
+            return Crowns::round($this->amount * $this->storedTotalPerAmount);
         }
 
-        return (int) round($this->amount * $this->pricePerUnit);
+        return Crowns::round($this->amount * $this->pricePerUnit);
     }
 
     public function priceTotalBeforeDiscount(): int
     {
         if ($this->storedTotalPerAmount !== null && $this->pricePerUnit > 0) {
-            return (int) round($this->priceTotal() * $this->pricePerUnitBeforeDiscount / $this->pricePerUnit);
+            return Crowns::round($this->priceTotal() * $this->pricePerUnitBeforeDiscount / $this->pricePerUnit);
         }
 
-        return (int) round($this->amount * $this->pricePerUnitBeforeDiscount);
+        return Crowns::round($this->amount * $this->pricePerUnitBeforeDiscount);
     }
 
     public function packingPrice(): int

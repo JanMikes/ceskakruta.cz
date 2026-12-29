@@ -19,7 +19,7 @@ readonly final class ProductInCart
 
     public function price(null|Coupon $coupon = null): int
     {
-        return (int) round($this->quantity * $this->product->price($coupon));
+        return Crowns::round($this->quantity * $this->product->price($coupon));
     }
 
     public static function createFromRecurringOrderItem(RecurringOrderItem $recurringOrderItem, Product $product): self
