@@ -13,7 +13,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 final class RecurringOrderTriggerTest extends RecurringOrderTestCase
 {
-    private const AFTER_DEADLINE = '2030-03-10 12:30:00';
+    private const AFTER_DEADLINE = '2041-03-10 12:30:00';
 
     public function testCreatesOrderAndMails(): void
     {
@@ -48,7 +48,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         $order = $orders[0];
         self::assertSame([
             'place_id' => self::PLACE_OWN_DELIVERY,
-            'date' => '2030-03-12',
+            'date' => '2041-03-12',
             'email' => 'firma@recurring.test',
             'phone' => '+420600111222',
             'name' => 'firma',
@@ -95,13 +95,13 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
             self::assertSame('Rekapitulace objednávky č. ' . $orderId, $email->getSubject());
         }
         $customerMail = self::mailText($emails[1]);
-        self::assertStringContainsString('Datum: Úterý - 12.03.2030', $customerMail);
+        self::assertStringContainsString('Datum: Úterý - 12.03.2041', $customerMail);
         self::assertStringContainsString('Řeznictví s.r.o.', $customerMail);
         self::assertStringNotContainsString('Orientační cena', $customerMail, 'No prices in mails of recurring orders.');
         self::assertStringNotContainsString('Kč', $customerMail);
 
         // One-time items are deleted, the regular ones stay
-        self::assertSame('2030-03-10 12:30:00', $this->recurringOrder($recurringId)['last_ordered_at']);
+        self::assertSame('2041-03-10 12:30:00', $this->recurringOrder($recurringId)['last_ordered_at']);
         self::assertSame(0, $this->fetchInt('SELECT COUNT(*) FROM recurring_order_extra_item WHERE order_id = :id', ['id' => $recurringId]));
         self::assertSame(2, $this->fetchInt('SELECT COUNT(*) FROM recurring_order_item WHERE order_id = :id', ['id' => $recurringId]));
     }
@@ -120,14 +120,14 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
      */
     public static function dueWindow(): \Generator
     {
-        yield 'days before' => ['2030-03-08 12:30:00', false];
-        yield 'exactly at the deadline' => ['2030-03-10 12:00:00', false];
-        yield 'a second after' => ['2030-03-10 12:00:01', true];
-        yield 'last second' => ['2030-03-11 11:59:59', true];
-        yield 'exactly 24 hours after' => ['2030-03-11 12:00:00', false];
-        yield 'on the day of delivery' => ['2030-03-12 08:00:00', false];
-        yield 'week later' => ['2030-03-17 12:30:00', true];
-        yield 'over New Year' => ['2030-12-29 12:30:00', true]; // Tuesday 2030-12-31
+        yield 'days before' => ['2041-03-08 12:30:00', false];
+        yield 'exactly at the deadline' => ['2041-03-10 12:00:00', false];
+        yield 'a second after' => ['2041-03-10 12:00:01', true];
+        yield 'last second' => ['2041-03-11 11:59:59', true];
+        yield 'exactly 24 hours after' => ['2041-03-11 12:00:00', false];
+        yield 'on the day of delivery' => ['2041-03-12 08:00:00', false];
+        yield 'week later' => ['2041-03-17 12:30:00', true];
+        yield 'over New Year' => ['2041-12-29 12:30:00', true]; // Tuesday 2041-12-31
         yield 'after New Year' => ['2036-12-30 12:30:00', false];
     }
 
@@ -141,14 +141,14 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         $userId = $this->insertUser('velkoobchod', ['preferred_place_id' => 22]);
         $id = $this->insertRecurringOrder($userId);
 
-        $this->freezeTime('2030-03-11 23:58:59');
+        $this->freezeTime('2041-03-11 23:58:59');
         self::assertSame([], $this->trigger());
-        $this->freezeTime('2030-03-12 00:00:00');
+        $this->freezeTime('2041-03-12 00:00:00');
         self::assertSame([], $this->trigger());
-        $this->freezeTime('2030-03-12 09:00:00');
+        $this->freezeTime('2041-03-12 09:00:00');
         self::assertSame([], $this->trigger());
 
-        $this->freezeTime('2030-03-11 23:59:30');
+        $this->freezeTime('2041-03-11 23:59:30');
         self::assertSame([$id], $this->trigger());
         self::assertSame(22, $this->ordersOfUser($userId)[0]['place_id']);
     }
@@ -162,14 +162,14 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         self::assertSame([$id], $this->trigger());
         self::assertSame([], $this->trigger());
         self::assertCount(0, $this->sentEmails());
-        $this->freezeTime('2030-03-11 11:00:00');
+        $this->freezeTime('2041-03-11 11:00:00');
         self::assertSame([], $this->trigger());
         self::assertCount(1, $this->ordersOfUser($userId));
 
         // Next week again
-        $this->freezeTime('2030-03-17 12:30:00');
+        $this->freezeTime('2041-03-17 12:30:00');
         self::assertSame([$id], $this->trigger());
-        self::assertSame(['2030-03-12', '2030-03-19'], array_column($this->ordersOfUser($userId), 'date'));
+        self::assertSame(['2041-03-12', '2041-03-19'], array_column($this->ordersOfUser($userId), 'date'));
     }
 
     /**
@@ -179,7 +179,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
     {
         $expected = [];
         // Inserted in another order than they are processed in
-        foreach (['2030-03-05 12:30:00', null, '2030-02-05 12:30:00', '2030-03-03 12:30:00', null, '2029-01-01 00:00:00', '2030-01-01 00:00:00'] as $i => $lastOrderedAt) {
+        foreach (['2041-03-05 12:30:00', null, '2041-02-05 12:30:00', '2041-03-03 12:30:00', null, '2040-01-01 00:00:00', '2041-01-01 00:00:00'] as $i => $lastOrderedAt) {
             $expected[(string) $lastOrderedAt][] = $this->insertRecurringOrder($this->insertUser('zakaznik' . $i), lastOrderedAt: $lastOrderedAt);
         }
         $this->freezeTime(self::AFTER_DEADLINE);
@@ -188,11 +188,11 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         self::assertCount(5, $firstRun);
         self::assertEqualsCanonicalizing($expected[''], array_slice($firstRun, 0, 2));
         self::assertSame(
-            [...$expected['2029-01-01 00:00:00'], ...$expected['2030-01-01 00:00:00'], ...$expected['2030-02-05 12:30:00']],
+            [...$expected['2040-01-01 00:00:00'], ...$expected['2041-01-01 00:00:00'], ...$expected['2041-02-05 12:30:00']],
             array_slice($firstRun, 2),
         );
 
-        self::assertSame([...$expected['2030-03-03 12:30:00'], ...$expected['2030-03-05 12:30:00']], $this->trigger());
+        self::assertSame([...$expected['2041-03-03 12:30:00'], ...$expected['2041-03-05 12:30:00']], $this->trigger());
         self::assertSame([], $this->trigger());
     }
 
@@ -200,7 +200,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
     {
         $skipped = $this->insertUser('preskoceny');
         $skippedId = $this->insertRecurringOrder($skipped);
-        $this->connection()->insert('recurring_order_skip', ['user_id' => $skipped, 'day_of_week' => self::TUESDAY, 'skip_until' => '2030-03-12 00:00:00']);
+        $this->connection()->insert('recurring_order_skip', ['user_id' => $skipped, 'day_of_week' => self::TUESDAY, 'skip_until' => '2041-03-12 00:00:00']);
         $other = $this->insertRecurringOrder($this->insertUser('jiny'));
 
         $this->freezeTime(self::AFTER_DEADLINE);
@@ -209,7 +209,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         self::assertNull($this->recurringOrder($skippedId)['last_ordered_at']);
 
         // Only that one delivery
-        $this->freezeTime('2030-03-17 12:30:00');
+        $this->freezeTime('2041-03-17 12:30:00');
         self::assertEqualsCanonicalizing([$skippedId, $other], $this->trigger());
     }
 
@@ -222,10 +222,10 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         foreach (range(1, 5) as $i) {
             $userId = $this->insertUser('preskoceny' . $i);
             $this->insertRecurringOrder($userId);
-            $this->connection()->insert('recurring_order_skip', ['user_id' => $userId, 'day_of_week' => self::TUESDAY, 'skip_until' => '2030-03-12 00:00:00']);
+            $this->connection()->insert('recurring_order_skip', ['user_id' => $userId, 'day_of_week' => self::TUESDAY, 'skip_until' => '2041-03-12 00:00:00']);
         }
         $waiting = $this->insertUser('cekajici');
-        $this->insertRecurringOrder($waiting, lastOrderedAt: '2030-03-03 12:30:00');
+        $this->insertRecurringOrder($waiting, lastOrderedAt: '2041-03-03 12:30:00');
         $this->freezeTime(self::AFTER_DEADLINE);
 
         self::assertSame([], $this->trigger());
@@ -257,7 +257,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
     #[DataProvider('unusableUsers')]
     public function testDeactivatedUserStopsTheWholeRun(int $active, int $deleted): void
     {
-        $this->insertRecurringOrder($this->insertUser('zruseny', ['active_flag' => $active, 'del_flag' => $deleted]), self::FRIDAY, '2030-03-05 00:00:00');
+        $this->insertRecurringOrder($this->insertUser('zruseny', ['active_flag' => $active, 'del_flag' => $deleted]), self::FRIDAY, '2041-03-05 00:00:00');
         $good = $this->insertUser('dobry');
         $this->insertRecurringOrder($good);
         $this->freezeTime(self::AFTER_DEADLINE);
@@ -283,7 +283,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
      */
     public function testUserWithoutPreferredPlaceStopsTheWholeRun(): void
     {
-        $this->insertRecurringOrder($this->insertUser('bezmista', ['preferred_place_id' => null]), self::FRIDAY, '2030-03-05 00:00:00');
+        $this->insertRecurringOrder($this->insertUser('bezmista', ['preferred_place_id' => null]), self::FRIDAY, '2041-03-05 00:00:00');
         $good = $this->insertUser('dobry');
         $this->insertRecurringOrder($good);
         $this->freezeTime(self::AFTER_DEADLINE);
@@ -306,8 +306,8 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         $failing = $this->insertUser('padajici', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '60200']);
         $last = $this->insertUser('posledni');
         $this->insertRecurringOrder($first);
-        $failingId = $this->insertRecurringOrder($failing, lastOrderedAt: '2030-03-01 00:00:00');
-        $this->insertRecurringOrder($last, lastOrderedAt: '2030-03-02 00:00:00');
+        $failingId = $this->insertRecurringOrder($failing, lastOrderedAt: '2041-03-01 00:00:00');
+        $this->insertRecurringOrder($last, lastOrderedAt: '2041-03-02 00:00:00');
         $this->freezeTime(self::AFTER_DEADLINE);
 
         $this->client->request('GET', '/cron/recurring-order-trigger');
@@ -315,7 +315,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         self::assertResponseStatusCodeSame(500);
         self::assertCount(1, $this->ordersOfUser($first));
         self::assertSame([], $this->ordersOfUser($failing));
-        self::assertSame('2030-03-01 00:00:00', $this->recurringOrder($failingId)['last_ordered_at']);
+        self::assertSame('2041-03-01 00:00:00', $this->recurringOrder($failingId)['last_ordered_at']);
         self::assertSame([], $this->ordersOfUser($last));
     }
 
@@ -354,8 +354,8 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
 
     public function testTurkeyIsRecalculatedToPiecesByTheCalendar(): void
     {
-        $this->insertColdCalendar(2030, 11, 9, 11, turkeyType: 1);
-        $this->insertColdCalendar(2030, 11, 6, 8, turkeyType: 2);
+        $this->insertColdCalendar(2041, 11, 9, 11, turkeyType: 1);
+        $this->insertColdCalendar(2041, 11, 6, 8, turkeyType: 2);
         $userId = $this->insertUser('krocan');
         $this->insertRecurringOrder($userId, items: [self::TOM_TURKEY => ['other_package_size_amount' => 15, 'note' => 'velký']]);
         $this->freezeTime(self::AFTER_DEADLINE);
@@ -380,7 +380,7 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
 
     public function testTurkeyFallsBackToTheOtherType(): void
     {
-        $this->insertColdCalendar(2030, 11, 9, 11, turkeyType: 1);
+        $this->insertColdCalendar(2041, 11, 9, 11, turkeyType: 1);
         $userId = $this->insertUser('krocan');
         $this->insertRecurringOrder($userId, items: [self::TOM_TURKEY => 10.0]);
         $this->freezeTime(self::AFTER_DEADLINE);
@@ -434,15 +434,15 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
      */
     public function testAllOrdersOfARunUseTheWeightsOfTheFirstOne(): void
     {
-        // Both closed on Thursday 2030-03-14 12:00: Friday 03-15 (week 11) and Monday 03-18 (week 12)
+        // Both closed on Thursday 2041-03-14 12:00: Friday 03-15 (week 11) and Monday 03-18 (week 12)
         $this->connection()->update('place', ['allow_order_day_5_days_before' => 1, 'allow_order_day_1_days_before' => 4], ['id' => self::PLACE_OWN_DELIVERY]);
-        $this->insertColdCalendar(2030, 11, 6, 8, turkeyType: 2);
-        $this->insertColdCalendar(2030, 12, 9, 11, turkeyType: 2);
+        $this->insertColdCalendar(2041, 11, 6, 8, turkeyType: 2);
+        $this->insertColdCalendar(2041, 12, 9, 11, turkeyType: 2);
         $friday = $this->insertUser('patek');
         $monday = $this->insertUser('pondeli');
         $this->insertRecurringOrder($friday, self::FRIDAY, items: [self::TOM_TURKEY => 1.0]);
-        $this->insertRecurringOrder($monday, 1, '2030-03-01 00:00:00', [self::TOM_TURKEY => 1.0]);
-        $this->freezeTime('2030-03-14 12:30:00');
+        $this->insertRecurringOrder($monday, 1, '2041-03-01 00:00:00', [self::TOM_TURKEY => 1.0]);
+        $this->freezeTime('2041-03-14 12:30:00');
 
         self::assertCount(2, $this->trigger());
 
@@ -451,8 +451,8 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
 
             return [$order['date'], $this->orderItems(self::intValue($order['id']))[0]['weight_from']];
         };
-        self::assertSame(['2030-03-15', 6.0], $weights($friday));
-        self::assertSame(['2030-03-18', 6.0], $weights($monday), 'Week 12 has 9 kg.');
+        self::assertSame(['2041-03-15', 6.0], $weights($friday));
+        self::assertSame(['2041-03-18', 6.0], $weights($monday), 'Week 12 has 9 kg.');
     }
 
     /**

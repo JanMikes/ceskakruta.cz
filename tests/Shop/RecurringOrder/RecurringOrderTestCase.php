@@ -8,7 +8,8 @@ use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
 
 /**
  * Customers use the own delivery (place 20) with orders closed 2 days before the delivery at 12:00,
- * so for Tuesday 2030-03-12 (ISO week 11) on Sunday 2030-03-10 12:00.
+ * so for Tuesday 2041-03-12 (ISO week 11) on Sunday 2041-03-10 12:00. The frozen dates must be in the real future:
+ * GetColdProductsCalendar skips weeks before the real today (`new DateTimeImmutable()`).
  */
 abstract class RecurringOrderTestCase extends ShopWebTestCase
 {

@@ -112,6 +112,9 @@ final class CartDateTest extends ShopWebTestCase
     public function testTurkeyLocksTheWeekToTheSameWeights(): void
     {
         $tuesday = self::shopDay(2);
+        while ($tuesday->modify('+7 days')->format('oW') !== $tuesday->modify('+7 days')->format('YW')) {
+            $tuesday = $tuesday->modify('+7 days'); // the next week is around New Year, see shopDay()
+        }
         $sameWeights = $tuesday->modify('+7 days');
         $otherWeights = $tuesday->modify('+14 days');
         foreach ([[$tuesday, 6, 8], [$sameWeights, 6, 8], [$otherWeights, 9, 11]] as [$date, $from, $to]) {

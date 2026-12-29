@@ -21,7 +21,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         parent::setUp();
 
         $this->userId = $this->insertUser('zakaznik');
-        $this->freezeTime('2030-03-08 10:00:00'); // Friday
+        $this->freezeTime('2041-03-08 10:00:00'); // Friday
         $this->login('zakaznik@recurring.test', self::PASSWORD);
     }
 
@@ -43,7 +43,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $page = self::text($crawler->filter('section.content-section'));
         self::assertStringContainsString('Na tento den nemáte žádnou pravidelnou objednávku', $page);
         self::assertStringContainsString('(doručení 12.03.)', $page);
-        self::assertStringContainsString('(10.03.2030 12:00)', $page);
+        self::assertStringContainsString('(10.03.2041 12:00)', $page);
         // Tom turkeys are always offered (no halves and no type 1), a banned product is not
         self::assertSame(['3001', '47', '49', '100'], $this->offeredProducts($crawler, 'item'));
         // Turkeys without weights in the calendar are not offered as one-time items
@@ -163,7 +163,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
         $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
-        self::assertSame(['2030-03-12 00:00:00'], $this->skips(), 'Skipping twice skips one delivery.');
+        self::assertSame(['2041-03-12 00:00:00'], $this->skips(), 'Skipping twice skips one delivery.');
 
         $page = self::text($this->openDay()->filter('section.content-section'));
         self::assertStringContainsString('bude přeskočena', $page);
@@ -176,16 +176,16 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
     }
 
     /**
-     * SUSPECTED BUG: after the deadline "skip the next one" means the delivery of the next week (2030-03-19), but the cron
-     * only looks whether any skip is active, so it leaves out also the due order (2030-03-12) it has not processed yet.
+     * SUSPECTED BUG: after the deadline "skip the next one" means the delivery of the next week (2041-03-19), but the cron
+     * only looks whether any skip is active, so it leaves out also the due order (2041-03-12) it has not processed yet.
      */
     public function testSkipAfterTheDeadlineAlsoCancelsTheDueOrder(): void
     {
         $this->insertRecurringOrder($this->userId);
-        $this->freezeTime('2030-03-10 12:05:00');
+        $this->freezeTime('2041-03-10 12:05:00');
 
         $this->client->request('GET', '/uzivatel/preskocit-pravidelnou-objednavku/2');
-        self::assertSame(['2030-03-19 00:00:00'], $this->skips());
+        self::assertSame(['2041-03-19 00:00:00'], $this->skips());
 
         $this->client->request('GET', '/cron/recurring-order-trigger');
         self::assertJsonStringEqualsJsonString('{"orders":[]}', (string) $this->client->getResponse()->getContent());

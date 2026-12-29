@@ -115,7 +115,7 @@ final class SortingTest extends AdminWebTestCase
      */
     public function testRecurringOrdersOverviewIsSortedByCustomer(): void
     {
-        self::mockTime(new \DateTimeImmutable('2030-03-08 10:00:00', new \DateTimeZone('Europe/Prague')));
+        self::mockTime(new \DateTimeImmutable('2041-03-08 10:00:00', new \DateTimeZone('Europe/Prague')));
         $this->connection()->executeStatement('DELETE FROM recurring_order');
         foreach (['Žito', 'chléb', 'Čaj', 'Cukr', 'Hrách'] as $i => $name) {
             $userId = $this->insert('user', match ($i) {

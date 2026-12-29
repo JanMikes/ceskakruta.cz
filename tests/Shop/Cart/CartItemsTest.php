@@ -83,6 +83,22 @@ final class CartItemsTest extends ShopWebTestCase
         self::assertSame([], $this->cartLines());
     }
 
+    /**
+     * SUSPECTED BUG: the form of /product/{id} always adds one piece of product 1 (hardcoded in ProductDetailController),
+     * whatever product and quantity is submitted. Nothing links to the page.
+     */
+    public function testProductDetailAlwaysAddsProductOne(): void
+    {
+        $this->connection()->update('product', ['type' => 1], ['id' => 1]); // a turkey would need weights in the calendar
+
+        $this->client->request('POST', '/product/' . self::MEAT, [
+            'add_to_cart_form' => ['productId' => (string) self::MEAT, 'quantity' => '3'],
+        ]);
+
+        $this->assertRedirectsTo('/product/' . self::MEAT);
+        self::assertSame([$this->line('Krůta celá s droby', '1')], $this->cartLines());
+    }
+
     public function testInvalidQuantityIsNotAdded(): void
     {
         $this->client->request('POST', '/nase-nabidka?productId=' . self::MEAT, [
