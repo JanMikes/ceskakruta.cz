@@ -23,7 +23,7 @@ readonly final class AdminRecordRepository
      */
     public function insert(string $table, array $data, int $adminId, bool $orderable = false): int
     {
-        $this->connection->insert('`' . $table . '`', self::quote($data) + [
+        $this->connection->insert('"' . $table . '"', self::quote($data) + [
             'ins_dt' => date('Y-m-d H:i:s'),
             'ins_process' => 'admin',
             'ins_user_id' => (string) $adminId,
@@ -32,7 +32,7 @@ readonly final class AdminRecordRepository
         $id = (int) $this->connection->lastInsertId();
 
         if ($orderable) {
-            $this->connection->update('`' . $table . '`', ['`order`' => $id * 10], ['id' => $id]);
+            $this->connection->update('"' . $table . '"', ['"order"' => $id * 10], ['id' => $id]);
         }
 
         return $id;
@@ -43,7 +43,7 @@ readonly final class AdminRecordRepository
      */
     public function update(string $table, int $id, array $data, int $adminId): void
     {
-        $this->connection->update('`' . $table . '`', self::quote($data) + [
+        $this->connection->update('"' . $table . '"', self::quote($data) + [
             'upd_process' => 'admin',
             'upd_user_id' => (string) $adminId,
         ], ['id' => $id]);
@@ -58,7 +58,7 @@ readonly final class AdminRecordRepository
         $quoted = [];
 
         foreach ($data as $column => $value) {
-            $quoted['`' . $column . '`'] = is_bool($value) ? (int) $value : $value;
+            $quoted['"' . $column . '"'] = is_bool($value) ? (int) $value : $value;
         }
 
         return $quoted;

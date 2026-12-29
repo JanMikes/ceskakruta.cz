@@ -57,6 +57,7 @@ readonly final class AdminOrderFilter
     {
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
 
-        return $date !== false && $date->format('Y-m-d') === $value ? $date : null;
+        // Year 0 does not exist in PostgreSQL
+        return $date !== false && $date->format('Y-m-d') === $value && !str_starts_with($value, '0000') ? $date : null;
     }
 }

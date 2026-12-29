@@ -59,7 +59,7 @@ readonly final class GetAdminOrders
             ->executeQuery('
                 SELECT o.*, p.name AS place_name, p.is_cool_balik AS place_is_cool_balik, p.force_delivery_address AS place_force_delivery_address,
                     p.allow_only_wholesale AS place_allow_only_wholesale
-                FROM `order` o
+                FROM "order" o
                 LEFT JOIN place p ON p.id = o.place_id
                 WHERE o.id = :id AND o.del_flag = 0
             ', ['id' => $id])
@@ -92,7 +92,7 @@ readonly final class GetAdminOrders
      */
     public function detailItems(int $orderId): array
     {
-        return $this->itemRows($orderId, 'oi.product_tp_id DESC, oi.product_id ASC, oi.id ASC');
+        return $this->itemRows($orderId, 'oi.product_tp_id DESC NULLS LAST, oi.product_id ASC, oi.id ASC');
     }
 
     /**
@@ -158,7 +158,7 @@ readonly final class GetAdminOrders
     private function filteredQuery(AdminOrderFilter $filter): QueryBuilder
     {
         $query = $this->connection->createQueryBuilder()
-            ->from('`order`', 'o')
+            ->from('"order"', 'o')
             ->leftJoin('o', 'place', 'p', 'p.id = o.place_id')
             ->where('o.del_flag = 0');
 

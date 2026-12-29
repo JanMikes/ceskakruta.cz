@@ -47,7 +47,7 @@ final class NewsletterCronControllerTest extends AdminWebTestCase
         );
 
         self::assertSame(['queued' => 1, 'sent' => [$queueRowId]], $result);
-        self::assertSame(1, $this->fetchInt('SELECT `is_sent_flag` FROM `actuality_newsletter` WHERE id = :id', ['id' => $queueRowId]));
+        self::assertSame(1, $this->fetchInt('SELECT "is_sent_flag" FROM "actuality_newsletter" WHERE id = :id', ['id' => $queueRowId]));
         self::assertEmailCount(1);
     }
 
@@ -64,7 +64,7 @@ final class NewsletterCronControllerTest extends AdminWebTestCase
         $this->client->request('GET', $url);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(0, $this->fetchInt('SELECT `is_sent_flag` FROM `actuality_newsletter` WHERE id = :id', ['id' => $row]));
+        self::assertSame(0, $this->fetchInt('SELECT "is_sent_flag" FROM "actuality_newsletter" WHERE id = :id', ['id' => $row]));
         self::assertSame($queueCount, $this->fetchInt('SELECT COUNT(*) FROM actuality_newsletter'), 'Nothing may be queued.');
         self::assertEmailCount(0);
     }
@@ -98,7 +98,7 @@ final class NewsletterCronControllerTest extends AdminWebTestCase
         self::assertLessThan(600, $this->client->getResponse()->getStatusCode());
 
         // Not delivered → must stay in the queue for the next run
-        self::assertSame(0, $this->fetchInt('SELECT `is_sent_flag` FROM `actuality_newsletter` WHERE id = :id', ['id' => $row]));
+        self::assertSame(0, $this->fetchInt('SELECT "is_sent_flag" FROM "actuality_newsletter" WHERE id = :id', ['id' => $row]));
     }
 
     public function testUsesNewsletterTransport(): void

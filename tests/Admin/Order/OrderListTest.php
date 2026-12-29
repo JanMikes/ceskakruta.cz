@@ -127,8 +127,8 @@ final class OrderListTest extends OrderAdminTestCase
     public function testWholesaleBadgeOnlyForWholesalePlaceOrders(): void
     {
         // Place 22 = wholesale-only delivery place; the customer's own wholesale permission does not matter
-        $this->connection()->executeStatement('UPDATE `order` SET place_id = 22 WHERE id = :id', ['id' => self::SHOP_ORDER]);
-        $this->connection()->executeStatement('UPDATE `order` SET user_id = :userId WHERE id = :id', ['userId' => self::WHOLESALE_ID, 'id' => self::DELIVERY_ORDER]);
+        $this->connection()->executeStatement('UPDATE "order" SET place_id = 22 WHERE id = :id', ['id' => self::SHOP_ORDER]);
+        $this->connection()->executeStatement('UPDATE "order" SET user_id = :userId WHERE id = :id', ['userId' => self::WHOLESALE_ID, 'id' => self::DELIVERY_ORDER]);
 
         $crawler = $this->requestList();
 

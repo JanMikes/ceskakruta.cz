@@ -87,7 +87,7 @@ abstract class PlaceTestCase extends AdminWebTestCase
 
     protected function countRows(string $table): int
     {
-        return $this->fetchInt(sprintf('SELECT COUNT(*) FROM `%s`', $table));
+        return $this->fetchInt(sprintf('SELECT COUNT(*) FROM "%s"', $table));
     }
 
     /**

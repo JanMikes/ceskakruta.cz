@@ -44,7 +44,7 @@ final class GetPlaceClosedDays
     {
         if (!isset($this->cache[$placeId])) {
             $rows = $this->connection
-                ->executeQuery('SELECT date, is_open, days_before FROM place_closed_day WHERE date >= :today AND (place_id = :placeId OR place_id IS NULL) AND active_flag = 1 AND del_flag = 0', [
+                ->executeQuery('SELECT date, is_open, days_before FROM place_closed_day WHERE date >= :today AND (place_id = :placeId OR place_id IS NULL) AND active_flag = 1 AND del_flag = 0 ORDER BY date, id', [
                     'placeId' => $placeId,
                     'today' => (new \DateTimeImmutable())->format('Y-m-d'),
                 ])

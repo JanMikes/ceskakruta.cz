@@ -8,7 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
 /**
- * Newsletter queue `actuality_newsletter` (PLAN §2.4, §2.5), unique on (email, actuality_id) → INSERT IGNORE.
+ * Newsletter queue `actuality_newsletter` (PLAN §2.4, §2.5), unique on (email, actuality_id) → ON CONFLICT DO NOTHING.
  */
 readonly final class ActualityNewsletterRepository
 {
@@ -24,10 +24,12 @@ readonly final class ActualityNewsletterRepository
     {
         return (int) $this->connection->executeStatement(
             <<<'SQL'
-INSERT IGNORE INTO actuality_newsletter (actuality_id, email, ins_dt, ins_process, ins_user_id)
-SELECT DISTINCT :actuality_id, email, :now, 'admin', :admin_id
+INSERT INTO actuality_newsletter (actuality_id, email, ins_dt, ins_process, ins_user_id)
+SELECT CAST(:actuality_id AS integer), email, CAST(:now AS timestamp), 'admin', :admin_id
 FROM newsletter
 WHERE del_flag = 0 AND active_flag = 1 AND email IS NOT NULL
+ORDER BY id
+ON CONFLICT DO NOTHING
 SQL,
             [
                 'actuality_id' => $actualityId,
@@ -54,17 +56,20 @@ SQL,
 
         return (int) $this->connection->executeStatement(
             <<<'SQL'
-INSERT IGNORE INTO actuality_newsletter (actuality_id, email, ins_dt, ins_process)
-SELECT DISTINCT :actuality_id, n.email, :now, 'cron'
-FROM newsletter n
-WHERE n.del_flag = 0
-    AND n.active_flag = 1
-    AND n.email IS NOT NULL
-    AND n.ins_dt < :actuality_ins_dt
-    AND NOT EXISTS (
-        SELECT 1 FROM actuality_newsletter an WHERE an.actuality_id = :actuality_id AND an.email = n.email
-    )
+INSERT INTO actuality_newsletter (actuality_id, email, ins_dt, ins_process)
+SELECT CAST(:actuality_id AS integer), n.email, CAST(:now AS timestamp), 'cron'
+FROM (
+    SELECT DISTINCT ON (email) id, email
+    FROM newsletter
+    WHERE del_flag = 0 AND active_flag = 1 AND email IS NOT NULL AND ins_dt < :actuality_ins_dt
+    ORDER BY email, id
+) n
+WHERE NOT EXISTS (
+    SELECT 1 FROM actuality_newsletter an WHERE an.actuality_id = :actuality_id AND an.email = n.email
+)
+ORDER BY n.id
 LIMIT :limit
+ON CONFLICT DO NOTHING
 SQL,
             [
                 'actuality_id' => $latest['id'],

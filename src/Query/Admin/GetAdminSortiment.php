@@ -23,7 +23,7 @@ readonly final class GetAdminSortiment
     public function allInCategory(int $categoryId): array
     {
         $rows = $this->connection
-            ->executeQuery('SELECT * FROM sortiment WHERE category_id = :categoryId AND del_flag = 0 ORDER BY `order` DESC', ['categoryId' => $categoryId])
+            ->executeQuery('SELECT * FROM sortiment WHERE category_id = :categoryId AND del_flag = 0 ORDER BY "order" DESC NULLS LAST, id', ['categoryId' => $categoryId])
             ->fetchAllAssociative();
 
         return array_map(self::createItem(...), $rows);

@@ -111,7 +111,7 @@ final class SendOrderToBoxxiHandlerTest extends OrderAdminTestCase
 
     public function testUpdatesShipmentWhenNumberKnown(): void
     {
-        $this->connection()->update('`order`', ['boxxi_shipment_number' => 'BX 5906/A'], ['id' => self::SYNCED_ORDER]);
+        $this->connection()->update('"order"', ['boxxi_shipment_number' => 'BX 5906/A'], ['id' => self::SYNCED_ORDER]);
         HttpMock::queue(new MockResponse('{"Status": "ApproveShipmentProcess", "ShipmentNumber": "BX 5906/A"}', ['http_code' => 200]));
 
         $this->submitBoxxi(self::SYNCED_ORDER, '7.25', '1650', '2', '2024-06-23', 'Uložit a aktualizovat v Boxxi');
@@ -152,7 +152,7 @@ final class SendOrderToBoxxiHandlerTest extends OrderAdminTestCase
 
     public function testUpdateFailureRollsBackFormValues(): void
     {
-        $this->connection()->update('`order`', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
+        $this->connection()->update('"order"', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
         HttpMock::queue(new MockResponse('{"Message": "Shipment already picked up"}', ['http_code' => 400]));
 
         $this->submitBoxxi(self::SYNCED_ORDER, '7', '1650', '2', '2024-06-23', 'Uložit a aktualizovat v Boxxi');

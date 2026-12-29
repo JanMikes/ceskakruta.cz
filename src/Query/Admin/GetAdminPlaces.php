@@ -24,7 +24,7 @@ readonly final class GetAdminPlaces
     public function listed(): array
     {
         $rows = $this->connection
-            ->executeQuery('SELECT * FROM place WHERE del_flag = 0 AND hide_in_admin = 0 ORDER BY `order` DESC')
+            ->executeQuery('SELECT * FROM place WHERE del_flag = 0 AND hide_in_admin = 0 ORDER BY "order" DESC NULLS LAST, id')
             ->fetchAllAssociative();
 
         return array_map(self::createPlace(...), $rows);
@@ -72,7 +72,7 @@ readonly final class GetAdminPlaces
     {
         /** @var array<int|string, string> $pairs */
         $pairs = $this->connection
-            ->executeQuery(sprintf('SELECT id, `%s` FROM place WHERE active_flag = 1 AND del_flag = 0 ORDER BY `order` DESC', $labelColumn))
+            ->executeQuery(sprintf('SELECT id, "%s" FROM place WHERE active_flag = 1 AND del_flag = 0 ORDER BY "order" DESC NULLS LAST, id', $labelColumn))
             ->fetchAllKeyValue();
 
         $choices = [];

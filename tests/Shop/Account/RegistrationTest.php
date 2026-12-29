@@ -84,7 +84,7 @@ final class RegistrationTest extends ShopWebTestCase
         $this->register('byvaly@account.test', 'heslo-123');
 
         $this->assertRedirectsTo('/uzivatel/muj-ucet');
-        self::assertSame(2, $this->fetchInt('SELECT COUNT(*) FROM user WHERE email = :email', ['email' => 'byvaly@account.test']));
+        self::assertSame(2, $this->fetchInt('SELECT COUNT(*) FROM "user" WHERE email = :email', ['email' => 'byvaly@account.test']));
         $this->assertLoggedInAs('byvaly@account.test');
     }
 
@@ -145,6 +145,6 @@ final class RegistrationTest extends ShopWebTestCase
 
     private function usersCount(): int
     {
-        return $this->fetchInt('SELECT COUNT(*) FROM user');
+        return $this->fetchInt('SELECT COUNT(*) FROM "user"');
     }
 }

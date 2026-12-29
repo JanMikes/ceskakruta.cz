@@ -42,8 +42,8 @@ class RecurringOrderItem
         #[Column(options: ['default' => false])]
         public bool $isPacked,
 
-        #[Column(nullable: true)]
-        public null|string $note,
+        #[Column]
+        public string $note,
     ) {
         $order->addItem($this);
     }
@@ -64,7 +64,7 @@ class RecurringOrderItem
     }
 
     /** @param array<PackageAmount> $packages */
-    public function change(array $packages, float $otherPackageSizeAmount, null|string $note, bool $isSliced, bool $isPacked): void
+    public function change(array $packages, float $otherPackageSizeAmount, string $note, bool $isSliced, bool $isPacked): void
     {
         $this->packages = $packages;
         $this->otherPackageSizeAmount = $otherPackageSizeAmount;

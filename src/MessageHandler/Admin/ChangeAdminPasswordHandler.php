@@ -24,7 +24,7 @@ readonly final class ChangeAdminPasswordHandler
     public function __invoke(ChangeAdminPassword $message): void
     {
         $this->connection->update(
-            '`user`',
+            '"user"',
             [
                 'password' => $this->passwordHasher->hash($message->newPlainTextPassword),
                 'upd_process' => 'admin',

@@ -27,7 +27,7 @@ readonly final class GetAdminRecipes
     public function allOfProduct(int $productId): array
     {
         $rows = $this->connection
-            ->executeQuery(self::SELECT . ' WHERE r.product_id = :productId AND r.del_flag = 0 ORDER BY r.name, r.id', ['productId' => $productId])
+            ->executeQuery(self::SELECT . ' WHERE r.product_id = :productId AND r.del_flag = 0 ORDER BY r.name NULLS FIRST, r.id', ['productId' => $productId])
             ->fetchAllAssociative();
 
         return array_map(self::createRecipe(...), $rows);

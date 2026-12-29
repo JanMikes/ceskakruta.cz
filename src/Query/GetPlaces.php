@@ -28,7 +28,7 @@ final class GetPlaces
     {
         if ($this->places === null) {
             $placeRows = $this->connection
-                ->executeQuery('SELECT * FROM place WHERE active_flag = 1 AND del_flag = 0 ORDER BY `order` DESC')
+                ->executeQuery('SELECT * FROM place WHERE active_flag = 1 AND del_flag = 0 ORDER BY "order" DESC NULLS LAST, id')
                 ->fetchAllAssociative();
 
             /** @var array<int, Place> $places */

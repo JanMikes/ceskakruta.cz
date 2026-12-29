@@ -73,7 +73,7 @@ final class DashboardDaysTest extends IntegrationTestCase
 
     public function testWholeTurkeysAreSplitByWeightClassWithHalvesAfterTheWhole(): void
     {
-        $this->connection()->insert('`order`', [
+        $this->connection()->insert('"order"', [
             'place_id' => 1,
             'date' => '2030-03-15',
             'email' => 'dashboard@example.test',

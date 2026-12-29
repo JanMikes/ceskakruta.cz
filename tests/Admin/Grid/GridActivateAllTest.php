@@ -41,7 +41,7 @@ final class GridActivateAllTest extends AdminWebTestCase
 
         self::assertResponseRedirects($listUrl);
         self::assertSame(1, $this->fetchColumnInt($table, $inactive, 'active_flag'));
-        self::assertSame(0, $this->fetchInt(sprintf('SELECT COUNT(*) FROM `%s` WHERE active_flag = 0 AND del_flag = 0', $table)));
+        self::assertSame(0, $this->fetchInt(sprintf('SELECT COUNT(*) FROM "%s" WHERE active_flag = 0 AND del_flag = 0', $table)));
         // Deleted rows stay untouched
         self::assertSame(0, $this->fetchColumnInt($table, $deleted, 'active_flag'));
 
@@ -52,7 +52,7 @@ final class GridActivateAllTest extends AdminWebTestCase
     #[DataProvider('tables')]
     public function testButtonDisabledWhenNothingIsInactive(string $table, string $listUrl): void
     {
-        $this->connection()->update('`' . $table . '`', ['active_flag' => 1], ['active_flag' => 0]);
+        $this->connection()->update('"' . $table . '"', ['active_flag' => 1], ['active_flag' => 0]);
 
         $this->loginAsAdmin();
         $crawler = $this->client->request('GET', $listUrl);

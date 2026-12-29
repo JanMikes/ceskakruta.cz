@@ -10,9 +10,9 @@
 -- 5001–5060: generated orders "Strankovani NN" for pagination (place 1, unsynced, no items).
 -- user_id is NULL on purpose (does not change order counts asserted by the users section).
 
-INSERT INTO `order` (`id`, `user_id`, `place_id`, `date`, `email`, `phone`, `name`, `pay_by_card`, `delivery_street`, `delivery_city`, `delivery_postal_code`,
-    `note`, `price_total`, `source`, `coupon_code`, `coupon_percent_value`, `price_total_before_discount`,
-    `pohoda_sync_dt`, `boxxi_sync_dt`, `cool_balik_price`, `cool_balik_box_count`, `ins_dt`) VALUES
+INSERT INTO "order" ("id", "user_id", "place_id", "date", "email", "phone", "name", "pay_by_card", "delivery_street", "delivery_city", "delivery_postal_code",
+    "note", "price_total", "source", "coupon_code", "coupon_percent_value", "price_total_before_discount",
+    "pohoda_sync_dt", "boxxi_sync_dt", "cool_balik_price", "cool_balik_box_count", "ins_dt") VALUES
 (5901, NULL, 1, '2024-06-14', 'jana.novakova@example.test', '+420600100200', 'Jana Nováková', 0, NULL, NULL, NULL,
     'Vyzvednu odpoledne', 845, 'web', NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2024-06-10 08:15:00'),
 (5902, NULL, 7, '2024-06-19', 'petr.svoboda@example.test', '+420600300400', 'Petr Svoboda', 0, 'Hlavní 12', 'Přerov', '75002',
@@ -26,8 +26,8 @@ INSERT INTO `order` (`id`, `user_id`, `place_id`, `date`, `email`, `phone`, `nam
 (5906, NULL, 21, '2024-06-21', 'karel@example.test', '+420601000200', 'Karel Synchronizovaný', 0, 'Polní 1', 'Opava', '74601',
     '', 1445, 'web', NULL, NULL, NULL, '2024-06-15 09:00:00', '2024-06-20 10:30:00', 1500, 1, '2024-06-13 10:00:00');
 
-INSERT INTO `order_item` (`id`, `order_id`, `product_id`, `product_tp_id`, `is_sliced`, `is_packed`, `amount`, `price_per_unit`, `price_packing`, `price_total`,
-    `weight_from`, `weight_to`, `ins_dt`) VALUES
+INSERT INTO "order_item" ("id", "order_id", "product_id", "product_tp_id", "is_sliced", "is_packed", "amount", "price_per_unit", "price_packing", "price_total",
+    "weight_from", "weight_to", "ins_dt") VALUES
 (5901, 5901, 100, NULL, 0, 0, 2, 289, 0, 578, NULL, NULL, '2024-06-10 08:15:00'),
 (5902, 5901, 101, NULL, 0, 0, 3, 89, 0, 267, NULL, NULL, '2024-06-10 08:15:00'),
 (5903, 5902, 100, NULL, 0, 0, 4, 289, 0, 1156, NULL, NULL, '2024-06-12 19:40:00'),
@@ -42,7 +42,7 @@ INSERT INTO `order_item` (`id`, `order_id`, `product_id`, `product_tp_id`, `is_s
 (5912, 5906, 100, NULL, 0, 0, 5, 289, 0, 1445, NULL, NULL, '2024-06-13 10:00:00');
 
 -- 60 orders for pagination: ids 5001–5060, dates 2025-01-02 … 2025-03-02 (outside every date filter used in tests)
-INSERT INTO `order` (`id`, `user_id`, `place_id`, `date`, `email`, `phone`, `name`, `pay_by_card`, `note`, `price_total`, `ins_dt`)
-SELECT 5000 + seq, NULL, 1, DATE_ADD('2025-01-01', INTERVAL seq DAY), CONCAT('strankovani', seq, '@example.test'), '+420600000000',
-    CONCAT('Strankovani ', LPAD(seq, 2, '0')), 0, '', 100, DATE_ADD('2025-01-01 10:00:00', INTERVAL seq HOUR)
-FROM seq_1_to_60;
+INSERT INTO "order" ("id", "user_id", "place_id", "date", "email", "phone", "name", "pay_by_card", "note", "price_total", "ins_dt")
+SELECT 5000 + seq, NULL, 1, DATE '2025-01-01' + seq, CONCAT('strankovani', seq, '@example.test'), '+420600000000',
+    CONCAT('Strankovani ', LPAD(CAST(seq AS text), 2, '0')), 0, '', 100, TIMESTAMP '2025-01-01 10:00:00' + seq * INTERVAL '1 hour'
+FROM generate_series(1, 60) AS seq;

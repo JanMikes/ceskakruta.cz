@@ -25,7 +25,7 @@ readonly final class GetAdminCalendarCold
     public function all(): array
     {
         $rows = $this->connection
-            ->executeQuery(self::SELECT . ' WHERE c.del_flag = 0 ORDER BY c.year ASC, c.week_number ASC, c.product_tp_id DESC, c.id DESC')
+            ->executeQuery(self::SELECT . ' WHERE c.del_flag = 0 ORDER BY c.year ASC NULLS FIRST, c.week_number ASC NULLS FIRST, c.product_tp_id DESC NULLS LAST, c.id DESC')
             ->fetchAllAssociative();
 
         return array_map(self::createCalendarCold(...), $rows);

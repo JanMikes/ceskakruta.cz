@@ -91,7 +91,7 @@ final class ActualityListTest extends AdminWebTestCase
         $this->client->submit($this->gridActionForm($crawler, 'actuality', 1001, 'deactivate'));
 
         $this->assertRedirectsTo('/admin/aktuality', 1001);
-        self::assertSame(0, $this->fetchInt('SELECT `active_flag` FROM `actuality` WHERE id = :id', ['id' => 1001]));
+        self::assertSame(0, $this->fetchInt('SELECT "active_flag" FROM "actuality" WHERE id = :id', ['id' => 1001]));
 
         $this->client->followRedirect();
         $this->assertFlash('Záznam úspěšně deaktivován');

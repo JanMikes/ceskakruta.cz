@@ -26,7 +26,7 @@ readonly final class GetAdminProducts
     public function all(): array
     {
         $rows = $this->connection
-            ->executeQuery(self::SELECT . ' WHERE p.del_flag = 0 ORDER BY p.`order` DESC')
+            ->executeQuery(self::SELECT . ' WHERE p.del_flag = 0 ORDER BY p."order" DESC NULLS LAST, p.id')
             ->fetchAllAssociative();
 
         return array_map(self::createProduct(...), $rows);

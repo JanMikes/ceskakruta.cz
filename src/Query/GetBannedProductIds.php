@@ -21,7 +21,7 @@ final class GetBannedProductIds
         /** @var array<int> $productIds */
         $productIds = $this->connection
             ->executeQuery(
-                'SELECT product_id FROM user_banned_product WHERE user_id = :userId AND active_flag = 1 AND del_flag = 0',
+                'SELECT product_id FROM user_banned_product WHERE user_id = :userId AND active_flag = 1 AND del_flag = 0 ORDER BY product_id',
                 ['userId' => $userId],
             )
             ->fetchFirstColumn();

@@ -27,12 +27,13 @@ trait DatabaseHelpers
 
         $quoted = [];
         foreach ($row as $column => $value) {
-            $quoted['`' . $column . '`'] = is_bool($value) ? (int) $value : $value;
+            $quoted['"' . $column . '"'] = is_bool($value) ? (int) $value : $value;
         }
 
-        $this->connection()->insert('`' . $table . '`', $quoted);
+        $this->connection()->insert('"' . $table . '"', $quoted);
 
-        return (int) $this->connection()->lastInsertId();
+        // With an own id no sequence is used, so there is no last generated value
+        return is_int($row['id'] ?? null) ? $row['id'] : (int) $this->connection()->lastInsertId();
     }
 
     /**
@@ -40,7 +41,7 @@ trait DatabaseHelpers
      */
     protected function fetchRow(string $table, int $id): array
     {
-        $row = $this->connection()->fetchAssociative(sprintf('SELECT * FROM `%s` WHERE id = :id', $table), ['id' => $id]);
+        $row = $this->connection()->fetchAssociative(sprintf('SELECT * FROM "%s" WHERE id = :id', $table), ['id' => $id]);
         self::assertIsArray($row, sprintf('Row %s#%d not found.', $table, $id));
 
         return $row;
@@ -75,6 +76,6 @@ trait DatabaseHelpers
 
     protected function lastInsertedId(string $table): int
     {
-        return $this->fetchInt(sprintf('SELECT MAX(id) FROM `%s`', $table));
+        return $this->fetchInt(sprintf('SELECT MAX(id) FROM "%s"', $table));
     }
 }

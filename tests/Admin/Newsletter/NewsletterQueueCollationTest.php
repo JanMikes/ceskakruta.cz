@@ -8,7 +8,7 @@ use CeskaKruta\Web\Tests\Support\AdminWebTestCase;
 
 /**
  * Characterization for the migration to PostgreSQL: addresses differing only in letter case are one address for the queue.
- * It is done by the collation of SELECT DISTINCT, NOT EXISTS and the unique key (email, actuality_id) with INSERT IGNORE.
+ * It is done by the collation of SELECT DISTINCT, NOT EXISTS and the unique key (email, actuality_id) with ON CONFLICT DO NOTHING.
  */
 final class NewsletterQueueCollationTest extends AdminWebTestCase
 {
@@ -70,7 +70,7 @@ final class NewsletterQueueCollationTest extends AdminWebTestCase
         $this->insertQueueRow($actuality, 'jana@newsletter.test');
 
         $inserted = $this->connection()->executeStatement(
-            'INSERT IGNORE INTO actuality_newsletter (actuality_id, email, ins_dt) VALUES (:id, :email, NOW())',
+            'INSERT INTO actuality_newsletter (actuality_id, email, ins_dt) VALUES (:id, :email, NOW()) ON CONFLICT DO NOTHING',
             ['id' => $actuality, 'email' => 'JANA@newsletter.test'],
         );
 

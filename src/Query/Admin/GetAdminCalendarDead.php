@@ -23,7 +23,7 @@ readonly final class GetAdminCalendarDead
     public function all(): array
     {
         $rows = $this->connection
-            ->executeQuery('SELECT * FROM calendar_dead WHERE del_flag = 0 ORDER BY year ASC, week_number ASC, id DESC')
+            ->executeQuery('SELECT * FROM calendar_dead WHERE del_flag = 0 ORDER BY year ASC NULLS FIRST, week_number ASC NULLS FIRST, id DESC')
             ->fetchAllAssociative();
 
         return array_map(self::createCalendarDead(...), $rows);

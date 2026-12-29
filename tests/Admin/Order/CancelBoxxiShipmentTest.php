@@ -24,7 +24,7 @@ final class CancelBoxxiShipmentTest extends OrderAdminTestCase
 
     public function testCancelsShipmentAndAllowsResend(): void
     {
-        $this->connection()->update('`order`', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
+        $this->connection()->update('"order"', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
         HttpMock::queue(new MockResponse('{"Status": "Cancelled", "ShipmentNumber": "BX5906"}', ['http_code' => 200]));
 
         $this->client->submit($this->buttonForm($this->boxxiPage(self::SYNCED_ORDER), self::CANCEL_BUTTON));
@@ -51,7 +51,7 @@ final class CancelBoxxiShipmentTest extends OrderAdminTestCase
 
     public function testFailedCancelKeepsOrderSent(): void
     {
-        $this->connection()->update('`order`', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
+        $this->connection()->update('"order"', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
         HttpMock::queue(new MockResponse('{"Message": "Shipment already delivered"}', ['http_code' => 400]));
 
         $this->client->submit($this->buttonForm($this->boxxiPage(self::SYNCED_ORDER), self::CANCEL_BUTTON));
@@ -82,7 +82,7 @@ final class CancelBoxxiShipmentTest extends OrderAdminTestCase
 
     public function testRejectsInvalidCsrfToken(): void
     {
-        $this->connection()->update('`order`', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
+        $this->connection()->update('"order"', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
 
         $this->client->request('POST', '/admin/objednavky/5906/boxxi/zrusit', ['_token' => 'invalid']);
 

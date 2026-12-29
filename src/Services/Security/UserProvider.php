@@ -58,13 +58,14 @@ readonly final class UserProvider implements UserProviderInterface
          *     invoicing_street: null|string,
          *     invoicing_city: null|string,
          *     invoicing_zip: null|string,
-         *     is_admin: bool,
-         *     allow_wholesale: bool,
-         *     is_ceskakruta: bool,
+         *     is_admin: int,
+         *     allow_wholesale: int,
+         *     is_ceskakruta: int,
          * } $data
          */
+        // E-mails are not unique, the oldest account is the one that is used
         $data = $this->connection
-            ->executeQuery('SELECT * FROM `user` WHERE active_flag = 1 AND del_flag = 0 AND email = :email', [
+            ->executeQuery('SELECT * FROM "user" WHERE active_flag = 1 AND del_flag = 0 AND email = :email ORDER BY id LIMIT 1', [
                 'email' => $identifier,
             ])
             ->fetchAssociative();
@@ -75,7 +76,7 @@ readonly final class UserProvider implements UserProviderInterface
 
         $roles = ['ROLE_USER'];
 
-        if ($data['is_admin']) {
+        if ($data['is_admin'] === 1) {
             $roles[] = 'ROLE_ADMIN';
         }
 
@@ -97,8 +98,8 @@ readonly final class UserProvider implements UserProviderInterface
             invoicingStreet: $data['invoicing_street'],
             invoicingCity: $data['invoicing_city'],
             invoicingZip: $data['invoicing_zip'],
-            wholesaleAllowed: (bool) $data['allow_wholesale'],
-            isCeskakruta: (bool) $data['is_ceskakruta'],
+            wholesaleAllowed: $data['allow_wholesale'] === 1,
+            isCeskakruta: $data['is_ceskakruta'] === 1,
         );
     }
 }

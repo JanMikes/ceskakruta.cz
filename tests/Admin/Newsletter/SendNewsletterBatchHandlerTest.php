@@ -141,8 +141,8 @@ final class SendNewsletterBatchHandlerTest extends AdminWebTestCase
         self::assertEmailCount(0);
 
         // Inactive / deleted queue rows are never sent
-        self::assertSame(0, $this->fetchInt('SELECT `is_sent_flag` FROM `actuality_newsletter` WHERE id = :id', ['id' => $inactive]));
-        self::assertSame(0, $this->fetchInt('SELECT `is_sent_flag` FROM `actuality_newsletter` WHERE id = :id', ['id' => $deleted]));
+        self::assertSame(0, $this->fetchInt('SELECT "is_sent_flag" FROM "actuality_newsletter" WHERE id = :id', ['id' => $inactive]));
+        self::assertSame(0, $this->fetchInt('SELECT "is_sent_flag" FROM "actuality_newsletter" WHERE id = :id', ['id' => $deleted]));
     }
 
     public function testSendsQueuedRowsOfOlderActualitiesToo(): void
@@ -200,7 +200,7 @@ final class SendNewsletterBatchHandlerTest extends AdminWebTestCase
         self::assertStringNotContainsString('JEN NA WEBU', $html);
         self::assertMatchesRegularExpression('~<img[^>]+src="[^"]*logo[^"]*"~', $html);
 
-        // Unsubscribe link: https://ceskakruta.cz/odhlasit-newsletter/{email}/{md5('unsubscribe'.email.'email')}
+        // Unsubscribe link: {DEFAULT_URI}/odhlasit-newsletter/{email}/{md5('unsubscribe'.email.'email')}
         $router = self::getContainer()->get(RouterInterface::class);
         $path = $router->generate('unsubscribe_newsletter', [
             'email' => $subscriberEmail,
@@ -208,13 +208,13 @@ final class SendNewsletterBatchHandlerTest extends AdminWebTestCase
         ]);
         self::assertSame('/odhlasit-newsletter/jana.novakova@example.test/' . md5('unsubscribe' . $subscriberEmail . 'email'), $path);
 
-        $link = 'https://ceskakruta.cz' . $path;
+        $link = 'https://web.test' . $path;
         self::assertStringContainsString('href="' . $link . '"', $html);
 
         // The link really unsubscribes (existing frontend route)
         $this->client->request('GET', $path);
         self::assertResponseRedirects();
-        self::assertSame(1, $this->fetchInt('SELECT `del_flag` FROM `newsletter` WHERE id = :id', ['id' => $subscriber]));
+        self::assertSame(1, $this->fetchInt('SELECT "del_flag" FROM "newsletter" WHERE id = :id', ['id' => $subscriber]));
     }
 
     /**

@@ -16,26 +16,28 @@ final class TestInfrastructureTest extends IntegrationTestCase
 
         // Default ceskakruta_test; parallel runs may override DATABASE_URL with another *_test database
         self::assertStringEndsWith('_test', (string) $connection->getDatabase());
-        self::assertStringStartsWith('10.11.', $this->fetchString('SELECT VERSION()'));
-        self::assertStringContainsString('STRICT_TRANS_TABLES', $this->fetchString('SELECT @@SESSION.sql_mode'));
+        self::assertStringStartsWith('19', $this->fetchString('SHOW server_version'));
+        self::assertSame('Europe/Prague', $this->fetchString('SHOW timezone'));
+        self::assertSame('cs-CZ', $this->fetchString('SELECT datlocale FROM pg_database WHERE datname = current_database()'));
     }
 
     public function testSchemaIsProductionSchema(): void
     {
         $connection = $this->connection();
 
-        self::assertSame(31, $this->fetchInt('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()'));
+        // 31 tables of the old database + sessions + doctrine_migration_versions
+        self::assertSame(33, $this->fetchInt('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema()'));
 
         // Production specific: product.unit is NOT NULL without default (local dev used to have default 'kg')
         $unitDefault = $connection->fetchAssociative(
-            "SELECT is_nullable, column_default FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'product' AND column_name = 'unit'",
+            "SELECT is_nullable, column_default FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'product' AND column_name = 'unit'",
         );
         self::assertSame(['is_nullable' => 'NO', 'column_default' => null], $unitDefault);
     }
 
     public function testFixturePasswordsMatchApplicationHasher(): void
     {
-        $hash = $this->connection()->fetchOne("SELECT password FROM `user` WHERE email = 'admin@example.test' AND is_admin = 1");
+        $hash = $this->connection()->fetchOne('SELECT password FROM "user" WHERE email = :email AND is_admin = 1', ['email' => 'admin@example.test']);
         self::assertIsString($hash);
 
         $hasher = self::getContainer()->get(PasswordHasher::class);

@@ -21,7 +21,7 @@ readonly final class GetAdminContents
     public function all(): array
     {
         $rows = $this->connection
-            ->executeQuery('SELECT id, code, name, text FROM content WHERE del_flag = 0 ORDER BY `order` DESC')
+            ->executeQuery('SELECT id, code, name, text FROM content WHERE del_flag = 0 ORDER BY "order" DESC NULLS LAST, id')
             ->fetchAllAssociative();
 
         return array_map(self::createContent(...), $rows);

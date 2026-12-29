@@ -22,7 +22,7 @@ readonly final class GetUserBannedProducts
     {
         /** @var array<int|string, string> $pairs */
         $pairs = $this->connection
-            ->executeQuery('SELECT id, name FROM product WHERE active_flag = 1 AND del_flag = 0 ORDER BY name ASC, id ASC')
+            ->executeQuery('SELECT id, name FROM product WHERE active_flag = 1 AND del_flag = 0 ORDER BY name NULLS FIRST, id')
             ->fetchAllKeyValue();
 
         $choices = [];

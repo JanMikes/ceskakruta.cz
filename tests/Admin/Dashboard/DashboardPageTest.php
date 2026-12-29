@@ -183,7 +183,7 @@ final class DashboardPageTest extends AdminWebTestCase
 
     private function uuid(): string
     {
-        $uuid = $this->connection()->fetchOne('SELECT UUID()');
+        $uuid = $this->connection()->fetchOne('SELECT gen_random_uuid()');
         self::assertIsString($uuid);
 
         return $uuid;

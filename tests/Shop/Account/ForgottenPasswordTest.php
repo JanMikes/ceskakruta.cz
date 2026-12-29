@@ -132,7 +132,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
     public function testTokenOfADeactivatedAccountIsAnError(): void
     {
         $this->insertToken('zruseny', '+1 hour');
-        $this->connection()->update('user', ['active_flag' => 0], ['id' => self::CUSTOMER_ID]);
+        $this->connection()->update('"user"', ['active_flag' => 0], ['id' => self::CUSTOMER_ID]);
 
         $this->setNewPassword('zruseny', 'nove-heslo');
 

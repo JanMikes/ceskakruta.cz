@@ -70,7 +70,7 @@ final class RecurringOrdersWatchTest extends IntegrationTestCase
 
     public function testExistingOrderOfTheDayCounts(): void
     {
-        $this->connection()->insert('`order`', [
+        $this->connection()->insert('"order"', [
             'user_id' => self::DELIVERY_USER,
             'place_id' => 7,
             'date' => '2030-03-12',
@@ -117,11 +117,11 @@ final class RecurringOrdersWatchTest extends IntegrationTestCase
 
     private function recurringOrder(int $userId, int $dayOfWeek): void
     {
-        $id = $this->fetchString('SELECT UUID()');
+        $id = $this->fetchString('SELECT gen_random_uuid()');
 
         $this->connection()->insert('recurring_order', ['id' => $id, 'user_id' => $userId, 'day_of_week' => $dayOfWeek]);
         $this->connection()->insert('recurring_order_item', [
-            'id' => $this->fetchString('SELECT UUID()'),
+            'id' => $this->fetchString('SELECT gen_random_uuid()'),
             'order_id' => $id,
             'product_id' => 100,
             'packages' => '[]',

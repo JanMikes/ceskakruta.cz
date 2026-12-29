@@ -79,8 +79,9 @@ final class GetCoupon
         );
 
         if ($this->coupon === null) {
+            // `ci_ai`: case- and accent-insensitive, the replacement above misses capital accented letters
             $row = $this->connection
-                ->executeQuery('SELECT * FROM coupon WHERE active_flag = 1 AND del_flag = 0 AND LOWER(code) = LOWER(:code)', [
+                ->executeQuery('SELECT * FROM coupon WHERE active_flag = 1 AND del_flag = 0 AND RTRIM(code) COLLATE "ci_ai" = RTRIM(:code) ORDER BY id', [
                     'code' => $code,
                 ])
                 ->fetchAssociative();

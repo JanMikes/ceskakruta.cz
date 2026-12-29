@@ -99,7 +99,7 @@ final class LoginTest extends ShopWebTestCase
         $this->login();
         $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
 
-        $this->connection()->update('user', ['active_flag' => 0], ['id' => self::CUSTOMER_ID]);
+        $this->connection()->update('"user"', ['active_flag' => 0], ['id' => self::CUSTOMER_ID]);
 
         $this->assertNotLoggedIn();
     }

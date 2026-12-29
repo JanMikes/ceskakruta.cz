@@ -33,7 +33,7 @@ SELECT recipe.*, photo.filename, photo.path
 FROM recipe
 LEFT JOIN photo ON photo.id = recipe.photo_id
 WHERE recipe.active_flag = 1 AND recipe.del_flag = 0
-ORDER BY photo_id IS NULL, name
+ORDER BY recipe.photo_id IS NULL, recipe.name NULLS FIRST, recipe.id
 SQL;
             $rows = $this->connection
                 ->executeQuery($query)

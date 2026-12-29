@@ -9,6 +9,7 @@ use CeskaKruta\Web\Services\Cart\CartService;
 use CeskaKruta\Web\Value\Address;
 use CeskaKruta\Web\Value\CompanyBillingInfo;
 use CeskaKruta\Web\Value\Coupon;
+use CeskaKruta\Web\Value\Crowns;
 use CeskaKruta\Web\Value\ProductInCart;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
@@ -46,7 +47,7 @@ readonly final class OrderService
 
             $now = new DateTimeImmutable();
 
-            $this->connection->insert('`order`', [
+            $this->connection->insert('"order"', [
                 'user_id'               => $userId,
                 'place_id'              => $place->id,
                 'date'                  => $date->format('Y-m-d'),
@@ -81,7 +82,7 @@ readonly final class OrderService
                     'amount'           => $item->quantity,
                     'price_per_unit'   => $unitPrice,
                     'price_packing'    => $item->product->packPrice ?? 0,
-                    'price_total'      => $unitPrice * $item->quantity,
+                    'price_total'      => Crowns::round($unitPrice * $item->quantity),
                     'weight_from'      => $item->product->weightFrom,
                     'weight_to'        => $item->product->weightTo,
                     'note'             => $item->note,
@@ -119,7 +120,7 @@ readonly final class OrderService
         try {
             $now = new DateTimeImmutable();
 
-            $this->connection->insert('`order`', [
+            $this->connection->insert('"order"', [
                 'user_id'               => $userId,
                 'place_id'              => $placeId,
                 'date'                  => $date->format('Y-m-d'),
@@ -161,7 +162,7 @@ readonly final class OrderService
                     'amount'           => $item->quantity,
                     'price_per_unit'   => $unitPrice,
                     'price_packing'    => $product->packPrice ?? 0,
-                    'price_total'      => $unitPrice * $item->quantity,
+                    'price_total'      => Crowns::round($unitPrice * $item->quantity),
                     'weight_from'      => $product->weightFrom,
                     'weight_to'        => $product->weightTo,
                     'note'             => $item->note,

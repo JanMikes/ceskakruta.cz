@@ -52,7 +52,7 @@ readonly final class PasswordResetTokenService
 
         /** @var array<array{user_id: int}> $tokens */
         $tokens = $this->connection
-            ->executeQuery('SELECT * FROM password_reset_token WHERE active_flag = 1 AND del_flag = 0 AND token = :token AND valid_until >= :now', [
+            ->executeQuery('SELECT * FROM password_reset_token WHERE active_flag = 1 AND del_flag = 0 AND token COLLATE "ci_ai" = :token AND valid_until >= :now ORDER BY id', [
                 'token' => $token,
                 'now' => $now->format('Y-m-d H:i:s'),
             ])
@@ -67,14 +67,9 @@ readonly final class PasswordResetTokenService
 
     public function useToken(string $token): void
     {
-        $this->connection->update(
-            'password_reset_token',
-            [
-                'active_flag' => 0,
-            ],
-            [
-                'token' => $token,
-            ],
+        $this->connection->executeStatement(
+            'UPDATE password_reset_token SET active_flag = 0 WHERE token COLLATE "ci_ai" = :token',
+            ['token' => $token],
         );
     }
 }

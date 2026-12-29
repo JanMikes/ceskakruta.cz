@@ -63,6 +63,7 @@ readonly final class RecurringOrderSkipRepository
             ->andWhere('s.skipUntil > :now')
             ->setParameter('userId', $userId)
             ->setParameter('now', $now)
+            ->orderBy('s.id')
             ->getQuery()
             ->getResult();
 
@@ -86,6 +87,7 @@ readonly final class RecurringOrderSkipRepository
             ->from(RecurringOrderSkip::class, 's')
             ->where('s.skipUntil > :now')
             ->setParameter('now', $now)
+            ->orderBy('s.id')
             ->getQuery()
             ->getResult();
 

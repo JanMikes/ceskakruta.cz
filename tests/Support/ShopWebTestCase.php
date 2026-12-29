@@ -412,7 +412,7 @@ abstract class ShopWebTestCase extends WebTestCase
 
     protected function ordersCount(): int
     {
-        return $this->fetchInt('SELECT COUNT(*) FROM `order`');
+        return $this->fetchInt('SELECT COUNT(*) FROM "order"');
     }
 
     /**

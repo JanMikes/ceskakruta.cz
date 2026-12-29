@@ -15,7 +15,7 @@ final class OrderHistoryTest extends ShopWebTestCase
     {
         parent::setUp();
 
-        $this->connection()->update('`order`', ['user_id' => null], ['user_id' => self::CUSTOMER_ID]);
+        $this->connection()->update('"order"', ['user_id' => null], ['user_id' => self::CUSTOMER_ID]);
         $this->login();
     }
 

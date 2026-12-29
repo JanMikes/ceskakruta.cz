@@ -22,7 +22,7 @@ readonly final class GetAdminOrderProducts
     public function all(): array
     {
         $rows = $this->connection
-            ->executeQuery('SELECT id, name, unit, price, price_pack, type, half_of_product_id, can_be_sliced_flag, can_be_packed_flag, active_flag FROM product WHERE del_flag = 0 ORDER BY `order` DESC, id')
+            ->executeQuery('SELECT id, name, unit, price, price_pack, type, half_of_product_id, can_be_sliced_flag, can_be_packed_flag, active_flag FROM product WHERE del_flag = 0 ORDER BY "order" DESC NULLS LAST, id')
             ->fetchAllAssociative();
 
         $products = [];

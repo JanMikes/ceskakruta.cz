@@ -30,7 +30,7 @@ readonly final class UserService
          * } $data
          */
         $data = $this->connection
-            ->executeQuery('SELECT * FROM `user` WHERE active_flag = 1 AND del_flag = 0 AND id = :id', [
+            ->executeQuery('SELECT * FROM "user" WHERE active_flag = 1 AND del_flag = 0 AND id = :id', [
                 'id' => $id,
             ])
             ->fetchAssociative();
@@ -47,7 +47,7 @@ readonly final class UserService
         $password = $this->passwordHasher->hash($message->plainTextPassword);
         $now = new \DateTimeImmutable();
 
-        $this->connection->insert('`user`', [
+        $this->connection->insert('"user"', [
             'name' => $message->name,
             'email' => $message->email,
             'phone' => $message->phone,
@@ -61,7 +61,7 @@ readonly final class UserService
     public function update(EditUserInfo $message): void
     {
         $this->connection->update(
-            '`user`',
+            '"user"',
             [
                 'name' => $message->name,
                 'phone' => $message->phone,
@@ -88,7 +88,7 @@ readonly final class UserService
         $password = $this->passwordHasher->hash($newPlainTextPassword);
 
         $this->connection->update(
-            '`user`',
+            '"user"',
             [
                 'password' => $password,
             ],

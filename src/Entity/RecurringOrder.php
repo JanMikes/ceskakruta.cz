@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\OneToMany;
+use Doctrine\ORM\Mapping\OrderBy;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 
@@ -23,10 +24,12 @@ class RecurringOrder
 
     /** @var Collection<int, RecurringOrderItem>  */
     #[OneToMany(targetEntity: RecurringOrderItem::class, mappedBy: 'order', cascade: ['persist', 'remove'], fetch: 'EAGER', orphanRemoval: true)]
+    #[OrderBy(['id' => 'ASC'])]
     public Collection $items;
 
     /** @var Collection<int, RecurringOrderExtraItem>  */
     #[OneToMany(targetEntity: RecurringOrderExtraItem::class, mappedBy: 'order', cascade: ['persist', 'remove'], fetch: 'EAGER', orphanRemoval: true)]
+    #[OrderBy(['id' => 'ASC'])]
     public Collection $extraItems;
 
     public function __construct(

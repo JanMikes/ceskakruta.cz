@@ -27,15 +27,15 @@ readonly final class GetRecurringOrdersOverview
         $rows = $this->connection
             ->executeQuery('
                 SELECT ro.user_id, ro.day_of_week,
-                    COALESCE(NULLIF(u.company_name, \'\'), NULLIF(u.name, \'\'), u.email) AS name,
+                    COALESCE(NULLIF(u.company_name, \'\'), NULLIF(u.name, \'\'), u.email) COLLATE "cs-x-icu" AS name,
                     u.preferred_place_id, u.allow_wholesale,
                     (u.name IS NOT NULL AND u.phone IS NOT NULL AND u.delivery_street IS NOT NULL
                         AND u.delivery_city IS NOT NULL AND u.delivery_zip IS NOT NULL) AS has_delivery_address
                 FROM recurring_order ro
-                JOIN user u ON u.id = ro.user_id AND u.active_flag = 1 AND u.del_flag = 0
+                JOIN "user" u ON u.id = ro.user_id AND u.active_flag = 1 AND u.del_flag = 0
                 WHERE EXISTS (SELECT 1 FROM recurring_order_item roi WHERE roi.order_id = ro.id)
                     OR EXISTS (SELECT 1 FROM recurring_order_extra_item roei WHERE roei.order_id = ro.id)
-                ORDER BY name, ro.day_of_week
+                ORDER BY name NULLS FIRST, ro.day_of_week, ro.user_id, ro.id
             ')
             ->fetchAllAssociative();
 
@@ -62,7 +62,7 @@ readonly final class GetRecurringOrdersOverview
     {
         $rows = $this->connection
             ->executeQuery('
-                SELECT user_id, DATE(skip_until) AS day FROM recurring_order_skip
+                SELECT user_id, CAST(skip_until AS date) AS day FROM recurring_order_skip
                 WHERE skip_until >= :from AND skip_until < :to
             ', ['from' => $from->format('Y-m-d'), 'to' => $to->modify('+1 day')->format('Y-m-d')])
             ->fetchAllAssociative();
@@ -91,7 +91,7 @@ readonly final class GetRecurringOrdersOverview
 
         $rows = $this->connection
             ->executeQuery('
-                SELECT user_id, date, MAX(id) AS id FROM `order`
+                SELECT user_id, date, MAX(id) AS id FROM "order"
                 WHERE del_flag = 0 AND date >= :from AND date <= :to AND user_id IN (:userIds)
                 GROUP BY user_id, date
             ', [

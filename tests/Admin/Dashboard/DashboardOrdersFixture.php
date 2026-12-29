@@ -27,7 +27,7 @@ final class DashboardOrdersFixture
     public static function insert(Connection $connection): array
     {
         $order = static function (int $placeId, string $date, float $price, bool $pohodaSynced, bool $boxxiSynced, string $note = '') use ($connection): int {
-            $connection->insert('`order`', [
+            $connection->insert('"order"', [
                 'place_id' => $placeId,
                 'date' => $date,
                 'email' => 'dashboard@example.test',

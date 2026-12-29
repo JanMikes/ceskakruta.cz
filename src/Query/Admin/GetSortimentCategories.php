@@ -32,7 +32,7 @@ SELECT c.id, c.name, c.active_flag,
     (SELECT COUNT(*) FROM sortiment s WHERE s.category_id = c.id AND s.del_flag = 0) AS items_count
 FROM sortiment_category c
 WHERE c.del_flag = 0
-ORDER BY c.`order` DESC, c.id
+ORDER BY c."order" DESC NULLS LAST, c.id
 SQL)
                 ->fetchAllAssociative();
 

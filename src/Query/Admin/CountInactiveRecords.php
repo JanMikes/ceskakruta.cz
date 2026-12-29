@@ -21,13 +21,13 @@ readonly final class CountInactiveRecords
     {
         $query = $this->connection->createQueryBuilder()
             ->select('COUNT(*)')
-            ->from('`' . $table->value . '`')
+            ->from('"' . $table->value . '"')
             ->where('active_flag = 0')
             ->andWhere('del_flag = 0');
 
         $scopeColumn = $table->scopeColumn();
         if ($scopeColumn !== null) {
-            $query->andWhere('`' . $scopeColumn . '` = :scope')
+            $query->andWhere('"' . $scopeColumn . '" = :scope')
                 ->setParameter('scope', $scope);
         }
 

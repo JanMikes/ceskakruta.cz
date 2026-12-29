@@ -24,7 +24,7 @@ final class GetActualities
     {
         if ($this->actualities === null) {
             $rows = $this->connection
-                ->executeQuery('SELECT * FROM actuality WHERE active_flag = 1 AND del_flag = 0 ORDER BY date DESC')
+                ->executeQuery('SELECT * FROM actuality WHERE active_flag = 1 AND del_flag = 0 ORDER BY date DESC NULLS LAST, id')
                 ->fetchAllAssociative();
 
             $actualities = [];

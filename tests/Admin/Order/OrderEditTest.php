@@ -104,7 +104,7 @@ final class OrderEditTest extends OrderAdminTestCase
 
     public function testCoolBalikOrderWithShipmentContinuesToBoxxiForm(): void
     {
-        $this->connection()->update('`order`', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
+        $this->connection()->update('"order"', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
         $values = $this->formValues(self::SYNCED_ORDER);
         $values['order_edit']['phone'] = '+420777000111';
         $values['order_edit']['note'] = 'Nová poznámka';
@@ -124,7 +124,7 @@ final class OrderEditTest extends OrderAdminTestCase
 
     public function testMovingAwayFromCoolBalikCancelsShipment(): void
     {
-        $this->connection()->update('`order`', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
+        $this->connection()->update('"order"', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
         HttpMock::queue(new MockResponse('{"Status": "Cancelled", "ShipmentNumber": "BX5906"}', ['http_code' => 200]));
         $values = $this->formValues(self::SYNCED_ORDER);
         $values['order_edit']['place_id'] = '1';
@@ -147,7 +147,7 @@ final class OrderEditTest extends OrderAdminTestCase
 
     public function testFailedCancelRollsBackTheEdit(): void
     {
-        $this->connection()->update('`order`', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
+        $this->connection()->update('"order"', ['boxxi_shipment_number' => 'BX5906'], ['id' => self::SYNCED_ORDER]);
         HttpMock::queue(new MockResponse('{"Message": "Shipment already picked up"}', ['http_code' => 400]));
         $values = $this->formValues(self::SYNCED_ORDER);
         $values['order_edit']['place_id'] = '1';

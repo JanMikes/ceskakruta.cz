@@ -10,15 +10,15 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Characterization for the migration to PostgreSQL: MariaDB sorts NULL as the lowest value (last in DESC, first in ASC),
- * PostgreSQL the other way round. Names are sorted by utf8mb3_general_ci: no case, no accents and no Czech "ch".
+ * PostgreSQL sorts NULL as the highest value (first in DESC, last in ASC), so the queries have to say where it belongs.
+ * Names are in the Czech order: č after c, ch after h, ř after r, … (MariaDB ignored accents and did not know "ch").
  */
 final class SortingTest extends AdminWebTestCase
 {
     use ClockSensitiveTrait;
 
-    /** Names in the order of general_ci; the Czech order would be Cukr, Čaj, …, Hrách, Chléb, Rýže, Řepa, … */
-    private const SORTED_NAMES = ['1 vejce', 'ananas', 'Banán', 'Čaj', 'Chléb', 'Cukr', 'Dort', 'Hrách', 'Řepa', 'Rýže', 'Šunka', 'Sýr', 'Zelí', 'Žito'];
+    /** Names in the Czech order */
+    private const SORTED_NAMES = ['1 vejce', 'ananas', 'Banán', 'Cukr', 'Čaj', 'Dort', 'Hrách', 'Chléb', 'Rýže', 'Řepa', 'Sýr', 'Šunka', 'Zelí', 'Žito'];
 
     protected function setUp(): void
     {
@@ -130,7 +130,7 @@ final class SortingTest extends AdminWebTestCase
 
         $crawler = $this->client->request('GET', '/admin/pravidelne-objednavky');
 
-        self::assertSame(['Čaj', 'chléb', 'Cukr', 'Hrách', 'Žito'], $crawler->filter('td[data-label="Zákazník"] strong')->each(static fn (Crawler $name): string => $name->text()));
+        self::assertSame(['Cukr', 'Čaj', 'Hrách', 'chléb', 'Žito'], $crawler->filter('td[data-label="Zákazník"] strong')->each(static fn (Crawler $name): string => $name->text()));
     }
 
     /**

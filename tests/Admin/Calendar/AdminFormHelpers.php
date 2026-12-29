@@ -116,7 +116,7 @@ trait AdminFormHelpers
 
     protected function countRows(string $table): int
     {
-        return $this->fetchInt(sprintf('SELECT COUNT(*) FROM `%s`', $table));
+        return $this->fetchInt(sprintf('SELECT COUNT(*) FROM "%s"', $table));
     }
 
     protected function rowText(Crawler $crawler, int $id): string

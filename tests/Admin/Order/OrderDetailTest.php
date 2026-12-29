@@ -76,7 +76,7 @@ final class OrderDetailTest extends OrderAdminTestCase
     public function testWholesaleBadge(): void
     {
         // Place 22 = wholesale-only delivery place
-        $this->connection()->executeStatement('UPDATE `order` SET place_id = 22 WHERE id = 5904');
+        $this->connection()->executeStatement('UPDATE "order" SET place_id = 22 WHERE id = 5904');
 
         $crawler = $this->client->request('GET', '/admin/objednavky/5904');
         self::assertResponseIsSuccessful();

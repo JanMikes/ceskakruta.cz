@@ -30,7 +30,7 @@ final class GetOrders
     {
         if ($this->orders === null) {
             $rows = $this->connection
-                ->executeQuery('SELECT * FROM `order` WHERE user_id = :userId AND active_flag = 1 AND del_flag = 0 ORDER BY id DESC', [
+                ->executeQuery('SELECT * FROM "order" WHERE user_id = :userId AND active_flag = 1 AND del_flag = 0 ORDER BY id DESC', [
                     'userId' => $userId,
                 ])
                 ->fetchAllAssociative();
@@ -110,7 +110,7 @@ final class GetOrders
          * } $row
          */
         $row = $this->connection
-            ->executeQuery('SELECT * FROM `order` WHERE id = :orderId AND active_flag = 1 AND del_flag = 0', [
+            ->executeQuery('SELECT * FROM "order" WHERE id = :orderId AND active_flag = 1 AND del_flag = 0', [
                 'orderId' => $orderId,
             ])
             ->fetchAssociative();
@@ -155,7 +155,7 @@ final class GetOrders
     {
         if (!isset($this->orderItems[$orderId])) {
             $rows = $this->connection
-                ->executeQuery('SELECT * FROM order_item WHERE order_id = :orderId AND active_flag = 1 AND del_flag = 0', [
+                ->executeQuery('SELECT * FROM order_item WHERE order_id = :orderId AND active_flag = 1 AND del_flag = 0 ORDER BY id', [
                     'orderId' => $orderId,
                 ])
                 ->fetchAllAssociative();

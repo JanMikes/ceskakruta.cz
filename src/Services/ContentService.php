@@ -30,7 +30,7 @@ final class ContentService
     {
         if ($this->rows === null) {
             $rows = $this->connection
-                ->executeQuery('SELECT * FROM content WHERE active_flag = 1 AND del_flag = 0')
+                ->executeQuery('SELECT * FROM content WHERE active_flag = 1 AND del_flag = 0 ORDER BY id')
                 ->fetchAllAssociative();
 
             $this->rows = [];

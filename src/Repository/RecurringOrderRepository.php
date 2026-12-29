@@ -61,6 +61,7 @@ readonly final class RecurringOrderRepository
             ->from(RecurringOrder::class, 'o')
             ->where('o.userId = :userId')
             ->setParameter('userId', $userId)
+            ->orderBy('o.id')
             ->getQuery()
             ->getResult();
 
@@ -84,8 +85,12 @@ readonly final class RecurringOrderRepository
         /** @var list<RecurringOrder> $orders */
         $orders = $this->entityManager->createQueryBuilder()
             ->select('o')
+            ->addSelect('CASE WHEN o.lastOrderedAt IS NULL THEN 0 ELSE 1 END AS HIDDEN orderedBefore')
             ->from(RecurringOrder::class, 'o')
-            ->orderBy('o.lastOrderedAt')
+            // Never ordered first (PostgreSQL sorts NULL last)
+            ->orderBy('orderedBefore')
+            ->addOrderBy('o.lastOrderedAt')
+            ->addOrderBy('o.id')
             ->getQuery()
             ->getResult();
 

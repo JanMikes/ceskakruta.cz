@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * PLAN §2.4: create form date (required), name (required, max 50), text, text_full;
- * on create every active & non-deleted subscriber is enqueued into actuality_newsletter (INSERT IGNORE on email + actuality_id).
+ * on create every active & non-deleted subscriber is enqueued into actuality_newsletter (once per email + actuality_id).
  */
 final class CreateActualityTest extends AdminWebTestCase
 {

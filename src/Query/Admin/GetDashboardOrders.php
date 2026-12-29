@@ -31,13 +31,14 @@ readonly final class GetDashboardOrders
                     MAX(p.force_delivery_address) AS force_delivery_address, MAX(p.allow_only_wholesale) AS allow_only_wholesale,
                     COUNT(*) AS orders_count,
                     SUM(o.price_total) AS revenue,
-                    SUM(TRIM(o.note) <> \'\') AS with_note_count,
-                    SUM(o.pohoda_sync_dt IS NULL) AS pohoda_missing_count,
-                    SUM(p.is_cool_balik = 1 AND o.boxxi_sync_dt IS NULL) AS boxxi_missing_count
-                FROM `order` o
+                    COUNT(*) FILTER (WHERE TRIM(o.note) <> \'\') AS with_note_count,
+                    COUNT(*) FILTER (WHERE o.pohoda_sync_dt IS NULL) AS pohoda_missing_count,
+                    COUNT(*) FILTER (WHERE p.is_cool_balik = 1 AND o.boxxi_sync_dt IS NULL) AS boxxi_missing_count
+                FROM "order" o
                 LEFT JOIN place p ON p.id = o.place_id
                 WHERE o.del_flag = 0 AND o.date >= :from' . ($to !== null ? ' AND o.date <= :to' : '') . '
                 GROUP BY o.date, o.place_id
+                ORDER BY o.date, o.place_id NULLS FIRST
             ', array_filter([
                 'from' => $from->format('Y-m-d'),
                 'to' => $to?->format('Y-m-d'),
@@ -53,11 +54,11 @@ readonly final class GetDashboardOrders
              *     is_cool_balik: null|int,
              *     force_delivery_address: null|int,
              *     allow_only_wholesale: null|int,
-             *     orders_count: int|string,
+             *     orders_count: int,
              *     revenue: null|float|string,
-             *     with_note_count: null|int|string,
-             *     pohoda_missing_count: null|int|string,
-             *     boxxi_missing_count: null|int|string,
+             *     with_note_count: int,
+             *     pohoda_missing_count: int,
+             *     boxxi_missing_count: int,
              * } $row
              */
             $place = self::place($row);
@@ -66,11 +67,11 @@ readonly final class GetDashboardOrders
                 customerDate: new \DateTimeImmutable($row['date']),
                 place: $place,
                 channel: SalesChannel::fromPlaceFlags((bool) $row['allow_only_wholesale'], $place->isCoolBalik, $place->forceDeliveryAddress),
-                ordersCount: (int) $row['orders_count'],
+                ordersCount: $row['orders_count'],
                 revenue: (float) $row['revenue'],
-                withNoteCount: (int) $row['with_note_count'],
-                pohodaMissingCount: (int) $row['pohoda_missing_count'],
-                boxxiMissingCount: (int) $row['boxxi_missing_count'],
+                withNoteCount: $row['with_note_count'],
+                pohodaMissingCount: $row['pohoda_missing_count'],
+                boxxiMissingCount: $row['boxxi_missing_count'],
             );
         }, $rows);
     }
@@ -87,7 +88,7 @@ readonly final class GetDashboardOrders
                 SELECT o.id, o.name, o.date, o.price_total, TRIM(o.note) <> \'\' AS has_note,
                     o.pohoda_sync_dt IS NOT NULL AS pohoda_synced, o.boxxi_sync_dt IS NOT NULL AS boxxi_synced,
                     o.place_id, p.name AS place_name, p.is_cool_balik, p.force_delivery_address, p.allow_only_wholesale
-                FROM `order` o
+                FROM "order" o
                 LEFT JOIN place p ON p.id = o.place_id
                 WHERE o.del_flag = 0 AND o.date >= :from AND o.date <= :to
                 ORDER BY o.id DESC
@@ -101,9 +102,9 @@ readonly final class GetDashboardOrders
              *     name: string,
              *     date: string,
              *     price_total: float|string,
-             *     has_note: int|string,
-             *     pohoda_synced: int|string,
-             *     boxxi_synced: int|string,
+             *     has_note: bool,
+             *     pohoda_synced: bool,
+             *     boxxi_synced: bool,
              *     place_id: null|int,
              *     place_name: null|string,
              *     is_cool_balik: null|int,
@@ -120,9 +121,9 @@ readonly final class GetDashboardOrders
                 'place' => $place,
                 'channel' => SalesChannel::fromPlaceFlags((bool) $row['allow_only_wholesale'], $place->isCoolBalik, $place->forceDeliveryAddress),
                 'price_total' => (float) $row['price_total'],
-                'has_note' => (bool) $row['has_note'],
-                'pohoda_synced' => (bool) $row['pohoda_synced'],
-                'boxxi_synced' => (bool) $row['boxxi_synced'],
+                'has_note' => $row['has_note'],
+                'pohoda_synced' => $row['pohoda_synced'],
+                'boxxi_synced' => $row['boxxi_synced'],
             ];
         }, $rows);
     }
@@ -142,15 +143,16 @@ readonly final class GetDashboardOrders
                     oi.product_id, MAX(pr.name) AS product_name, MAX(pr.unit) AS unit,
                     MAX(pr.type) AS type, MAX(pr.half_of_product_id) AS half_of_product_id, oi.weight_from, oi.weight_to,
                     SUM(oi.amount) AS amount,
-                    SUM(IF(oi.is_sliced = 1, oi.amount, 0)) AS sliced_amount,
-                    SUM(IF(oi.is_packed = 1, oi.amount, 0)) AS packed_amount,
+                    COALESCE(SUM(oi.amount) FILTER (WHERE oi.is_sliced = 1), 0) AS sliced_amount,
+                    COALESCE(SUM(oi.amount) FILTER (WHERE oi.is_packed = 1), 0) AS packed_amount,
                     COUNT(DISTINCT o.id) AS orders_count
-                FROM `order` o
+                FROM "order" o
                 JOIN order_item oi ON oi.order_id = o.id AND oi.del_flag = 0
                 JOIN product pr ON pr.id = oi.product_id
                 LEFT JOIN place p ON p.id = o.place_id
                 WHERE o.del_flag = 0 AND o.date >= :from AND o.date <= :to
                 GROUP BY o.date, o.place_id, oi.product_id, oi.weight_from, oi.weight_to
+                ORDER BY o.date, o.place_id NULLS FIRST, oi.product_id, oi.weight_from NULLS FIRST, oi.weight_to NULLS FIRST
             ', ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')])
             ->fetchAllAssociative();
 
@@ -172,7 +174,7 @@ readonly final class GetDashboardOrders
              *     amount: float|string,
              *     sliced_amount: float|string,
              *     packed_amount: float|string,
-             *     orders_count: int|string,
+             *     orders_count: int,
              * } $row
              */
 
@@ -189,7 +191,7 @@ readonly final class GetDashboardOrders
                 'amount' => (float) $row['amount'],
                 'sliced_amount' => (float) $row['sliced_amount'],
                 'packed_amount' => (float) $row['packed_amount'],
-                'orders_count' => (int) $row['orders_count'],
+                'orders_count' => $row['orders_count'],
             ];
         }, $rows);
     }

@@ -32,7 +32,7 @@ readonly final class GetAdminUsers
                 'COALESCE(orders.orders_count, 0) AS orders_count',
                 'COALESCE(bans.banned_count, 0) AS banned_count',
             )
-            ->leftJoin('u', '(SELECT user_id, COUNT(*) AS orders_count FROM `order` WHERE del_flag = 0 AND user_id IS NOT NULL GROUP BY user_id)', 'orders', 'orders.user_id = u.id')
+            ->leftJoin('u', '(SELECT user_id, COUNT(*) AS orders_count FROM "order" WHERE del_flag = 0 AND user_id IS NOT NULL GROUP BY user_id)', 'orders', 'orders.user_id = u.id')
             ->leftJoin('u', '(SELECT user_id, COUNT(*) AS banned_count FROM user_banned_product WHERE active_flag = 1 AND del_flag = 0 GROUP BY user_id)', 'bans', 'bans.user_id = u.id')
             ->orderBy('u.ins_dt', 'DESC')
             ->addOrderBy('u.id', 'DESC')
@@ -85,7 +85,7 @@ readonly final class GetAdminUsers
     public function oneById(int $id): AdminUser
     {
         $row = $this->connection
-            ->executeQuery('SELECT * FROM user WHERE id = :id AND del_flag = 0', ['id' => $id])
+            ->executeQuery('SELECT * FROM "user" WHERE id = :id AND del_flag = 0', ['id' => $id])
             ->fetchAssociative();
 
         if ($row === false) {
@@ -140,7 +140,7 @@ readonly final class GetAdminUsers
     private function filteredQuery(AdminUserFilter $filter): QueryBuilder
     {
         $query = $this->connection->createQueryBuilder()
-            ->from('user', 'u')
+            ->from('"user"', 'u')
             ->where('u.del_flag = 0');
 
         if ($filter->search !== null) {

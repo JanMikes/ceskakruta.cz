@@ -29,7 +29,7 @@ readonly final class CreatePlaceHandler
             /** @var array<int|string, int|string> $prices */
             $prices = $this->connection
                 ->executeQuery(
-                    'SELECT product_id, price FROM product_place WHERE place_id = :placeId AND active_flag = 1 AND del_flag = 0',
+                    'SELECT product_id, price FROM product_place WHERE place_id = :placeId AND active_flag = 1 AND del_flag = 0 ORDER BY id',
                     ['placeId' => $message->pricesFromPlaceId],
                 )
                 ->fetchAllKeyValue();

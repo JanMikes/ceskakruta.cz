@@ -23,7 +23,7 @@ readonly final class GetAdminActualities
     public function all(): array
     {
         $rows = $this->connection
-            ->executeQuery('SELECT * FROM actuality WHERE del_flag = 0 ORDER BY `date` DESC, id DESC')
+            ->executeQuery('SELECT * FROM actuality WHERE del_flag = 0 ORDER BY date DESC NULLS LAST, id DESC')
             ->fetchAllAssociative();
 
         return array_map(self::createActuality(...), $rows);

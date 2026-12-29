@@ -36,7 +36,7 @@ final class VendorListTest extends VendorTestCase
 
     public function testGridActions(): void
     {
-        $first = $this->insert('vendor', ['order' => 4000000000, 'name' => 'První']);
+        $first = $this->insert('vendor', ['order' => 2000000000, 'name' => 'První']);
         $last = $this->insert('vendor', ['order' => 0, 'name' => 'Poslední', 'active_flag' => 0]);
 
         $crawler = $this->openPage(self::LIST_PATH);

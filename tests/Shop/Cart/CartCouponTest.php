@@ -203,7 +203,7 @@ final class CartCouponTest extends ShopWebTestCase
     public function testUsageLimitIsIgnored(): void
     {
         $couponId = $this->insertCoupon('JEDNOU', 10, ['usage_limit' => 1]);
-        $this->connection()->update('`order`', ['coupon_id' => $couponId, 'coupon_code' => 'JEDNOU'], ['id' => 1]);
+        $this->connection()->update('"order"', ['coupon_id' => $couponId, 'coupon_code' => 'JEDNOU'], ['id' => 1]);
 
         $this->useCoupon('JEDNOU');
 

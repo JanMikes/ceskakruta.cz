@@ -72,8 +72,8 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         self::assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/', self::stringValue($orders[0]['id']));
         self::assertSame([
             // JSON in a text column
-            ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":3}]', 'other_package_size_amount' => 0.25, 'note' => 'Na řízky', 'is_sliced' => 1, 'is_packed' => 0],
-            ['product_id' => 101, 'packages' => '[]', 'other_package_size_amount' => 4.0, 'note' => '', 'is_sliced' => 1, 'is_packed' => 0],
+            ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":3}]', 'other_package_size_amount' => 0.25, 'note' => 'Na řízky', 'is_sliced' => true, 'is_packed' => false],
+            ['product_id' => 101, 'packages' => '[]', 'other_package_size_amount' => 4.0, 'note' => '', 'is_sliced' => true, 'is_packed' => false],
         ], $this->items());
     }
 
@@ -92,8 +92,8 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $this->client->submit($form);
 
         self::assertSame([
-            ['product_id' => 100, 'packages' => '[{"sizeG":1000.0,"amount":1}]', 'other_package_size_amount' => 0.0, 'note' => 'nová', 'is_sliced' => 0, 'is_packed' => 0],
-            ['product_id' => 3001, 'packages' => '[]', 'other_package_size_amount' => 2.0, 'note' => '', 'is_sliced' => 1, 'is_packed' => 1],
+            ['product_id' => 100, 'packages' => '[{"sizeG":1000.0,"amount":1}]', 'other_package_size_amount' => 0.0, 'note' => 'nová', 'is_sliced' => false, 'is_packed' => false],
+            ['product_id' => 3001, 'packages' => '[]', 'other_package_size_amount' => 2.0, 'note' => '', 'is_sliced' => true, 'is_packed' => true],
         ], $this->items());
         self::assertSame($this->userId, $this->recurringOrder($id)['user_id'], 'The same order is kept.');
     }
@@ -132,7 +132,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
 
         self::assertSame(['regular' => 1, 'extra' => 1], $this->savedItemCounts());
         self::assertSame([
-            ['product_id' => 101, 'packages' => '[]', 'other_package_size_amount' => 6.0, 'note' => 'oslava', 'is_sliced' => 1, 'is_packed' => 0],
+            ['product_id' => 101, 'packages' => '[]', 'other_package_size_amount' => 6.0, 'note' => 'oslava', 'is_sliced' => true, 'is_packed' => false],
         ], $this->items('recurring_order_extra_item'));
 
         $form = $this->dayForm();
@@ -198,7 +198,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
     public function testCopiesToAnotherDay(): void
     {
         $this->insertRecurringOrder($this->userId, items: [
-            self::MEAT => ['packages' => '[{"sizeG":500,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => 1, 'is_packed' => 1],
+            self::MEAT => ['packages' => '[{"sizeG":500,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => true, 'is_packed' => true],
         ]);
 
         $form = $this->openDay()->filter('form[action="/uzivatel/kopirovat-pravidelnou-objednavku"]')
@@ -209,14 +209,14 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         $this->assertRedirectsTo('/uzivatel/pravidelne-objednavky?day=2');
         $this->client->followRedirect();
         $this->assertFlash('success', 'Pravidelná objednávka byla úspěšně zkopírována.');
-        $item = ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => 1, 'is_packed' => 0];
+        $item = ['product_id' => 100, 'packages' => '[{"sizeG":500.0,"amount":2}]', 'other_package_size_amount' => 1.5, 'note' => 'tenké', 'is_sliced' => true, 'is_packed' => false];
         self::assertSame([$item], $this->items(day: self::FRIDAY));
-        self::assertSame([1], array_column($this->items(day: self::TUESDAY), 'is_packed'));
+        self::assertSame([true], array_column($this->items(day: self::TUESDAY), 'is_packed'));
     }
 
     public function testMissingAddressIsRequiredFirst(): void
     {
-        $this->connection()->update('user', ['delivery_street' => null], ['id' => $this->userId]);
+        $this->connection()->update('"user"', ['delivery_street' => null], ['id' => $this->userId]);
 
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
 
@@ -228,7 +228,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
     public function testPreferredPlaceIsDetectedFromThePostalCode(): void
     {
         foreach ([null, self::PLACE_SHOP] as $placeId) {
-            $this->connection()->update('user', ['preferred_place_id' => $placeId], ['id' => $this->userId]);
+            $this->connection()->update('"user"', ['preferred_place_id' => $placeId], ['id' => $this->userId]);
 
             $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
 
@@ -237,7 +237,7 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
         }
 
         $this->queueCoolBalikAreas();
-        $this->connection()->update('user', ['preferred_place_id' => null, 'delivery_zip' => '60200'], ['id' => $this->userId]);
+        $this->connection()->update('"user"', ['preferred_place_id' => null, 'delivery_zip' => '60200'], ['id' => $this->userId]);
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
         self::assertSame(self::PLACE_COOL_BALIK, $this->fetchColumnInt('user', $this->userId, 'preferred_place_id'));
     }
@@ -250,14 +250,14 @@ final class RecurringOrderFormTest extends RecurringOrderTestCase
     public function testAddressWithoutDelivery(): void
     {
         $this->queueCoolBalikAreas();
-        $this->connection()->update('user', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '602 00'], ['id' => $this->userId]);
+        $this->connection()->update('"user"', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '602 00'], ['id' => $this->userId]);
 
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
         $this->assertRedirectsTo('/uzivatel/upravit-muj-ucet');
         $this->client->followRedirect();
         $this->assertFlash('warning', 'Na vámi vyplněnou doručovací adresu bohužel nerozvážíme');
 
-        $this->connection()->update('user', ['preferred_place_id' => null, 'delivery_zip' => '11000'], ['id' => $this->userId]);
+        $this->connection()->update('"user"', ['preferred_place_id' => null, 'delivery_zip' => '11000'], ['id' => $this->userId]);
         $this->client->request('GET', '/uzivatel/pravidelne-objednavky');
         self::assertResponseStatusCodeSame(500);
         self::assertCount(1, HttpMock::requests(), 'The error is not an unexpected request to Boxxi.');

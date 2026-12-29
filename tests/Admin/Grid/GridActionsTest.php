@@ -71,7 +71,7 @@ final class GridActionsTest extends AdminWebTestCase
     #[DataProvider('toggleableTables')]
     public function testActivate(string $table, string $listUrl, int $id): void
     {
-        $this->connection()->update('`' . $table . '`', ['active_flag' => 0], ['id' => $id]);
+        $this->connection()->update('"' . $table . '"', ['active_flag' => 0], ['id' => $id]);
         $this->loginAsAdmin();
         $crawler = $this->client->request('GET', $listUrl);
         self::assertResponseIsSuccessful();

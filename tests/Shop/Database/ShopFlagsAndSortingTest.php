@@ -8,7 +8,7 @@ use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Characterization for the migration to PostgreSQL: TINYINT(1) flags compared with `=== 1` (a boolean column would break
+ * Flags are smallint 0/1 in PostgreSQL and are compared with `=== 1` (a boolean column would break
  * them silently) and the position of NULL in the lists of the shop.
  */
 final class ShopFlagsAndSortingTest extends ShopWebTestCase
@@ -62,7 +62,7 @@ final class ShopFlagsAndSortingTest extends ShopWebTestCase
     }
 
     /**
-     * `ORDER BY order DESC`: NULL is last in MariaDB, first in PostgreSQL.
+     * `ORDER BY order DESC NULLS LAST`: PostgreSQL would put NULL first.
      */
     public function testProductsAndPlacesWithoutOrderAreLast(): void
     {
@@ -84,7 +84,7 @@ final class ShopFlagsAndSortingTest extends ShopWebTestCase
     }
 
     /**
-     * `ORDER BY photo_id IS NULL, name`: recipes with a photo first, then by name without case, accents and Czech "ch".
+     * `ORDER BY photo_id IS NULL, name`: recipes with a photo first, then by name in the Czech order (č after c, ch after h, ř after r).
      */
     public function testRecipesWithPhotoFirstThenByName(): void
     {
@@ -96,6 +96,6 @@ final class ShopFlagsAndSortingTest extends ShopWebTestCase
 
         $names = $this->client->request('GET', '/recepty')->filter('.card-title')->each(static fn (Crawler $title): string => self::text($title));
 
-        self::assertSame(['Řízek', 'Roláda', 'Chilli', 'čočka', 'Cuketa', 'Hrášek', 'Žebra'], $names);
+        self::assertSame(['Roláda', 'Řízek', 'Cuketa', 'čočka', 'Hrášek', 'Chilli', 'Žebra'], $names);
     }
 }

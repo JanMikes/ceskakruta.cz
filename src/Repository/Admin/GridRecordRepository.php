@@ -27,7 +27,7 @@ readonly final class GridRecordRepository
     public function get(AdminTable $table, int $id): array
     {
         $row = $this->connection->fetchAssociative(
-            sprintf('SELECT * FROM `%s` WHERE id = :id AND del_flag = 0', $table->value),
+            sprintf('SELECT * FROM "%s" WHERE id = :id AND del_flag = 0', $table->value),
             ['id' => $id],
         );
 
@@ -58,7 +58,7 @@ readonly final class GridRecordRepository
     public function activateAll(AdminTable $table, null|int $scope, int $adminId): void
     {
         $query = $this->connection->createQueryBuilder()
-            ->update('`' . $table->value . '`')
+            ->update('"' . $table->value . '"')
             ->set('active_flag', '1')
             ->set('upd_process', ':process')
             ->set('upd_user_id', ':userId')
@@ -69,7 +69,7 @@ readonly final class GridRecordRepository
 
         $scopeColumn = $table->scopeColumn();
         if ($scopeColumn !== null) {
-            $query->andWhere('`' . $scopeColumn . '` = :scope')
+            $query->andWhere('"' . $scopeColumn . '" = :scope')
                 ->setParameter('scope', $scope);
         }
 
@@ -93,7 +93,7 @@ readonly final class GridRecordRepository
         }
 
         $sql = sprintf(
-            'SELECT id, `order` FROM `%s` WHERE id != :id AND del_flag = 0 AND `order` %s :order',
+            'SELECT id, "order" FROM "%s" WHERE id != :id AND del_flag = 0 AND "order" %s :order',
             $table->value,
             $direction === MoveDirection::Up ? '>=' : '<=',
         );
@@ -101,11 +101,11 @@ readonly final class GridRecordRepository
 
         $scopeColumn = $table->scopeColumn();
         if ($scopeColumn !== null) {
-            $sql .= sprintf(' AND `%s` <=> :scope', $scopeColumn);
+            $sql .= sprintf(' AND "%s" IS NOT DISTINCT FROM :scope', $scopeColumn);
             $params['scope'] = $row[$scopeColumn];
         }
 
-        $sql .= $direction === MoveDirection::Up ? ' ORDER BY `order` ASC, id DESC' : ' ORDER BY `order` DESC, id ASC';
+        $sql .= $direction === MoveDirection::Up ? ' ORDER BY "order" ASC, id DESC' : ' ORDER BY "order" DESC, id ASC';
 
         /** @var false|array{id: int, order: int} $neighbour */
         $neighbour = $this->connection->fetchAssociative($sql . ' LIMIT 1', $params);
@@ -130,11 +130,11 @@ readonly final class GridRecordRepository
     {
         $quoted = [];
         foreach ($data as $column => $value) {
-            $quoted['`' . $column . '`'] = $value;
+            $quoted['"' . $column . '"'] = $value;
         }
 
         $this->connection->update(
-            '`' . $table->value . '`',
+            '"' . $table->value . '"',
             $quoted + [
                 'upd_process' => 'admin',
                 'upd_user_id' => (string) $adminId,

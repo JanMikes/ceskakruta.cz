@@ -40,12 +40,16 @@ readonly final class NewsletterSubscriptionService
         return md5('unsubscribe' . $email . 'email') === $hash;
     }
 
+    /**
+     * @return int number of unsubscribed rows, 0 = not subscribed or unsubscribed before
+     */
     public function unsubscribe(string $email): int
     {
         return (int) $this->connection->update('newsletter', [
             'del_flag' => 1,
         ], [
             'email' => $email,
+            'del_flag' => 0,
         ]);
     }
 }

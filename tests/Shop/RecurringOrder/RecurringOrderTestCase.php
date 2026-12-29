@@ -99,11 +99,11 @@ abstract class RecurringOrderTestCase extends ShopWebTestCase
      */
     protected function ordersOfUser(int $userId): array
     {
-        return $this->connection()->fetchAllAssociative('SELECT * FROM `order` WHERE user_id = :id ORDER BY id', ['id' => $userId]);
+        return $this->connection()->fetchAllAssociative('SELECT * FROM "order" WHERE user_id = :id ORDER BY id', ['id' => $userId]);
     }
 
     private function uuid(): string
     {
-        return self::stringValue($this->connection()->fetchOne('SELECT UUID()'));
+        return self::stringValue($this->connection()->fetchOne('SELECT gen_random_uuid()'));
     }
 }
