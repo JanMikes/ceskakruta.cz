@@ -1,4 +1,5 @@
 @use 'sass:color';
+@use 'sass:string';
 
 //
 // Variables
@@ -654,7 +655,7 @@ $breadcrumb-color:                    $gray-700 !default;
 $breadcrumb-hover-color:              var(--#{$prefix}primary) !default;
 $breadcrumb-divider-color:            color.adjust($gray-500, $lightness: -3%) !default;
 $breadcrumb-active-color:             $gray-600 !default;
-$breadcrumb-divider:                  quote("\e90a") !default;
+$breadcrumb-divider:                  string.quote("\e90a") !default;
 $breadcrumb-light-color:              $white !default;
 $breadcrumb-light-hover-color:        $white !default;
 $breadcrumb-light-active-color:       rgba($white, .6) !default;

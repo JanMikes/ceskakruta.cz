@@ -1,7 +1,7 @@
 import './styles/app.scss';
 
 // start the Stimulus application
-import './bootstrap';
+import './bootstrap.js';
 
 import 'simplebar'; // or "import SimpleBar from 'simplebar';" if you want to use it manually.
 import 'simplebar/dist/simplebar.css';

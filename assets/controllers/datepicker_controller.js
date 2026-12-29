@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import flatpickr from 'flatpickr';
-import rangePlugin from 'flatpickr/dist/plugins/rangePlugin';
-import 'flatpickr/dist/l10n';
+import rangePlugin from 'flatpickr/dist/plugins/rangePlugin.js';
+import 'flatpickr/dist/l10n/index.js';
 
 import 'flatpickr/dist/flatpickr.min.css'
 

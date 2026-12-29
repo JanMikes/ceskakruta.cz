@@ -1,18 +1,10 @@
 {
-    "devDependencies": {
-        "@symfony/ux-chartjs": "file:vendor/symfony/ux-chartjs/assets",
-        "@symfony/ux-live-component": "file:vendor/symfony/ux-live-component/assets",
-        "@symfony/webpack-encore": "^4.2.0",
-        "@tiptap/html": "3.31.4",
-        "chart.js": "^3.4.1 || ^4.0",
-        "sass": "^1.57.1",
-        "sass-loader": "^14.0",
-        "webpack": "^5.75.0",
-        "webpack-cli": "^5.0.1",
-        "webpack-notifier": "^1.15.0"
-    },
     "license": "UNLICENSED",
     "private": true,
+    "type": "module",
+    "browserslist": [
+        "defaults"
+    ],
     "scripts": {
         "dev-server": "encore dev-server",
         "dev": "encore dev",
@@ -22,7 +14,7 @@
     "dependencies": {
         "@hotwired/stimulus": "^3.0.0",
         "@hotwired/turbo": "^8.0",
-        "@symfony/stimulus-bridge": "^3.2.1",
+        "@symfony/stimulus-bridge": "^4.0.3",
         "@symfony/stimulus-bundle": "file:vendor/symfony/stimulus-bundle/assets",
         "@symfony/ux-turbo": "file:vendor/symfony/ux-turbo/assets",
         "@tiptap/core": "3.31.4",
@@ -33,5 +25,26 @@
         "bootstrap": "5.2.*",
         "flatpickr": "^4.6.13",
         "simplebar": "^5.3.9"
+    },
+    "devDependencies": {
+        "@babel/core": "^8.1.9",
+        "@babel/preset-env": "^8.1.5",
+        "@symfony/ux-chartjs": "file:vendor/symfony/ux-chartjs/assets",
+        "@symfony/ux-live-component": "file:vendor/symfony/ux-live-component/assets",
+        "@symfony/webpack-encore": "^7.2.1",
+        "@tiptap/html": "3.31.4",
+        "chart.js": "^3.4.1 || ^4.0",
+        "cssnano": "^8.0.0",
+        "postcss": "^8.5.0",
+        "sass": "^1.109.0",
+        "sass-loader": "^17.2.0",
+        "webpack": "^5.114.5",
+        "webpack-cli": "^8.0.0",
+        "webpack-notifier": "^1.17.0"
+    },
+    "overrides": {
+        "@symfony/webpack-encore": {
+            "webpack-cli": "$webpack-cli"
+        }
     }
 }

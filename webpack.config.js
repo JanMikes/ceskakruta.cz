@@ -1,4 +1,4 @@
-const Encore = require('@symfony/webpack-encore');
+import Encore from '@symfony/webpack-encore';
 
 // Manually configure the runtime environment if not already configured yet by the "encore" command.
 // It's useful when you use tools that rely on webpack.config.js file.
@@ -47,7 +47,22 @@ Encore
     .enableVersioning(Encore.isProduction())
 
     // enables Sass/SCSS support
-    .enableSassLoader()
+    .enableSassLoader((options) => {
+        options.sassOptions = {
+            ...options.sassOptions,
+            // Bootstrap 5 is written for @import and the old global functions: hide the warnings from its own files and
+            // from our @import of them (only in _theme.scss and admin.scss). Remove both with Bootstrap 6.
+            quietDeps: true,
+            silenceDeprecations: ['import'],
+        };
+    })
+
+    // Encore 7 minifies CSS only when a minifier is chosen
+    .configureCssMinimizerPlugin((options, MinimizerPlugin) => {
+        options.minify = MinimizerPlugin.cssnanoMinify;
+        // SVGO cannot read the partly escaped data URIs of Bootstrap and warns about them
+        options.minimizerOptions = { preset: ['default', { svgo: false }] };
+    })
 
     // uncomment if you use TypeScript
     //.enableTypeScriptLoader()
@@ -63,4 +78,4 @@ Encore
     //.autoProvidejQuery()
 ;
 
-module.exports = Encore.getWebpackConfig();
+export default await Encore.getWebpackConfig();

@@ -1,7 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { Editor } from '@tiptap/core';
-import { wysiwygExtensions } from '../wysiwyg/extensions';
+import { wysiwygExtensions } from '../wysiwyg/extensions.js';
 import '../styles/admin/wysiwyg.scss';
 
 // Tiptap editor on top of the form's <textarea> (docs/admin/PLAN.md §3.12).
