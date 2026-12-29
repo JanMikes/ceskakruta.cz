@@ -7,6 +7,8 @@ use CeskaKruta\Web\Exceptions\EmailAlreadySubscribedToNewsletter;
 use CeskaKruta\Web\FormData\SubscribeNewsletterFormData;
 use CeskaKruta\Web\FormType\SubscribeNewsletterFormType;
 use CeskaKruta\Web\Message\SubscribeNewsletter;
+use CeskaKruta\Web\Services\FormLimits;
+use CeskaKruta\Web\Services\Twig\TwigExtension;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,6 +20,7 @@ final class SubscribeToNewsletterController extends AbstractController
 {
     public function __construct(
         readonly private MessageBusInterface $bus,
+        readonly private FormLimits $formLimits,
     ) {}
 
     #[Route(path: '/odber-aktualit', name: 'subscribe_newsletter')]
@@ -31,7 +34,14 @@ final class SubscribeToNewsletterController extends AbstractController
         $form = $this->createForm(SubscribeNewsletterFormType::class, $data);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        $isValid = $form->isSubmitted() && $form->isValid();
+        $refusal = $isValid ? $this->formLimits->refusal('newsletter', $data->email) : null;
+
+        if ($refusal !== null) {
+            $this->addFlash('warning', $refusal);
+            // The form is in the footer of the page the customer goes back to
+            $request->getSession()->set(TwigExtension::NEWSLETTER_EMAIL, $data->email);
+        } elseif ($isValid) {
             try {
                 $this->bus->dispatch(
                     new SubscribeNewsletter($data->email),

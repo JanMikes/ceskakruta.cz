@@ -122,7 +122,7 @@
 
                                 <div data-note-toggle-target="show" class="hidden">
                                     <div class="form-floating mb-2 mt-2">
-                                        {{ form_widget(change_quantity_forms[loop.index0].note, {'attr': {'class': 'form-control-sm', 'placeholder': 'Poznámka', 'data-action': 'blur->forms#submitFormSilently'}}) }}
+                                        {{ form_widget(change_quantity_forms[loop.index0].note, {'attr': {'class': 'form-control-sm', 'placeholder': 'Poznámka', 'maxlength': 255, 'data-action': 'blur->forms#submitFormSilently'}}) }}
                                         {{ form_label(change_quantity_forms[loop.index0].note, 'Poznámka', {'label_attr': {'for': 'fl-text'}}) }}
                                     </div>
                                 </div>

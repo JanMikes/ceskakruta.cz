@@ -10,18 +10,19 @@ use Symfony\Component\Validator\Constraints\Regex;
 
 final class UserInfoFormData
 {
-    #[Length(max: 100)]
+    // The recurring orders use it: the same lengths as in the order (OrderFormData, DeliveryFormData)
+    #[Length(max: 64)]
     public null|string $name = null;
     public null|int $preferredPlaceId = null;
-    #[Length(max: 255)]
+    #[Length(max: 40)]
     public null|string $phone = null;
     #[Regex(
         pattern: '/.*\s\d+.*/',
         message: 'Ulice musí obsahovat číslo popisné.'
     )]
-    #[Length(max: 255)]
+    #[Length(max: 64)]
     public null|string $deliveryStreet = null;
-    #[Length(max: 255)]
+    #[Length(max: 45)]
     public null|string $deliveryCity = null;
     #[Regex(
         pattern: '/^(\d{3} \d{2})$|^(\d{5})$/',

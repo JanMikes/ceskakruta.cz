@@ -9,6 +9,7 @@ use CeskaKruta\Web\Exceptions\CouponUsageLimitReached;
 use CeskaKruta\Web\Message\CreateOrder;
 use CeskaKruta\Web\Services\Cart\CartService;
 use CeskaKruta\Web\Services\Cart\CartStorage;
+use CeskaKruta\Web\Services\FormLimits;
 use CeskaKruta\Web\Services\Security\SentForm;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,6 +27,7 @@ final class FinishOrderController extends AbstractController
         private readonly CartStorage $cartStorage,
         private readonly MessageBusInterface $bus,
         private readonly SentForm $sentForm,
+        private readonly FormLimits $formLimits,
     ) {
     }
 
@@ -52,6 +54,14 @@ final class FinishOrderController extends AbstractController
 
         if ($this->cartService->isOrderReadyToBePlaced() === false) {
             return $this->redirectToRoute('cart');
+        }
+
+        $refusal = $this->formLimits->refusal('order', $this->cartService->getOrderData()->email ?? '');
+
+        if ($refusal !== null) {
+            $this->addFlash('warning', $refusal);
+
+            return $this->redirectToRoute('order_recapitulation');
         }
 
         try {

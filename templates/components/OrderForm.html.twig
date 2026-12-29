@@ -27,9 +27,10 @@
             {{ form_errors(form.phone) }}
 
             <div class="form-floating mt-2 mb-3">
-                {{ form_widget(form.note, {'attr': {'class': 'form-control', 'placeholder': 'Poznámka', 'style': 'height: 80px;'}}) }}
+                {{ form_widget(form.note, {'attr': {'class': 'form-control', 'placeholder': 'Poznámka', 'maxlength': constant('CeskaKruta\\Web\\FormData\\OrderFormData::NOTE_LENGTH'), 'style': 'height: 80px;'}}) }}
                 {{ form_label(form.note, 'Poznámka', {'label_attr': {'for': 'fl-text'}}) }}
             </div>
+            {{ form_errors(form.note) }}
 
             {{ form_row(form.termsAgreement, {
                 'label': 'Souhlasím s <a href="' ~ path('trade_terms') ~ '" target="_blank">obchodními podmínkami</a> a se zpracováním <a href="' ~ path('gdpr') ~ '" target="_blank">osobních údajů</a> pro účely objednávky',

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Services\Twig;
 
+use CeskaKruta\Web\FormData\SubscribeNewsletterFormData;
 use CeskaKruta\Web\FormType\SubscribeNewsletterFormType;
 use CeskaKruta\Web\Value\Crowns;
 use DateTimeImmutable;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
@@ -17,9 +19,12 @@ use Twig\TwigFunction;
 
 final class TwigExtension extends AbstractExtension
 {
+    public const string NEWSLETTER_EMAIL = 'newsletter_email';
+
     public function __construct(
         readonly private KernelInterface $kernel,
         readonly private FormFactoryInterface $formFactory,
+        readonly private RequestStack $requestStack,
     ) {
     }
 
@@ -110,7 +115,16 @@ final class TwigExtension extends AbstractExtension
 
     public function getNewsletterForm(): FormView
     {
-        return $this->formFactory->create(SubscribeNewsletterFormType::class)->createView();
+        $data = new SubscribeNewsletterFormData();
+        $request = $this->requestStack->getMainRequest();
+
+        // Not sent because of the limit, see SubscribeToNewsletterController
+        if ($request !== null && $request->hasPreviousSession()) {
+            $email = $request->getSession()->remove(self::NEWSLETTER_EMAIL);
+            $data->email = is_string($email) ? $email : '';
+        }
+
+        return $this->formFactory->create(SubscribeNewsletterFormType::class, $data)->createView();
     }
 
     public function formatPlaceName(string $place): string

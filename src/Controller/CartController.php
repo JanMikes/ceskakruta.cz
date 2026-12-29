@@ -122,6 +122,12 @@ final class CartController extends AbstractController
             }
 
             if ($requestForm->isSubmitted()) {
+                if (count($requestForm->get('note')->getErrors()) > 0) {
+                    $this->addFlash('danger', 'Poznámka k položce může mít nejvýše 255 znaků, položka zůstala beze změny.');
+
+                    return $this->redirectToRoute('cart');
+                }
+
                 $this->addFlash('danger', 'Množství musí být číslo větší než nula, položka zůstala beze změny. Pokud ji nechcete, použijte tlačítko Odebrat.');
 
                 return $this->redirectToRoute('cart');

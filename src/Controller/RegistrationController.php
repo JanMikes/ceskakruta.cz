@@ -7,8 +7,10 @@ use CeskaKruta\Web\Exceptions\UserAlreadyRegistered;
 use CeskaKruta\Web\FormData\RegistrationFormData;
 use CeskaKruta\Web\FormType\RegistrationFormType;
 use CeskaKruta\Web\Message\RegisterUser;
+use CeskaKruta\Web\Services\FormLimits;
 use CeskaKruta\Web\Value\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -21,6 +23,7 @@ final class RegistrationController extends AbstractController
 {
     public function __construct(
         readonly private MessageBusInterface $bus,
+        readonly private FormLimits $formLimits,
     ) {}
 
     #[Route(path: '/registrace', name: 'registration')]
@@ -35,8 +38,12 @@ final class RegistrationController extends AbstractController
         $error = null;
 
         $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
+        $isValid = $form->isSubmitted() && $form->isValid();
+        $refusal = $isValid ? $this->formLimits->refusal('registration', $registrationData->email) : null;
 
+        if ($refusal !== null) {
+            $form->addError(new FormError($refusal));
+        } elseif ($isValid) {
             try {
                 $this->bus->dispatch(
                     new RegisterUser(
