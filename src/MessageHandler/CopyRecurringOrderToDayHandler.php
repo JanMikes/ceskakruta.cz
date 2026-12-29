@@ -31,7 +31,7 @@ readonly final class CopyRecurringOrderToDayHandler
         }
 
         // Convert items to the format expected by SaveRecurringOrder
-        /** @var array<int, array{amount: array<string, string>, note: null|string, is_sliced?: bool}> $items */
+        /** @var array<int, array{amount: array<string, string>, note: null|string, is_sliced?: bool, is_packed?: bool}> $items */
         $items = [];
         foreach ($sourceOrder->items as $item) {
             // Build package amounts with explicit string keys
@@ -47,6 +47,7 @@ readonly final class CopyRecurringOrderToDayHandler
                 'amount' => $amount,
                 'note' => $item->note,
                 'is_sliced' => $item->isSliced,
+                'is_packed' => $item->isPacked,
             ];
         }
 

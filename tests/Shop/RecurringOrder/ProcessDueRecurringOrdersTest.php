@@ -466,8 +466,6 @@ final class ProcessDueRecurringOrdersTest extends RecurringOrderTestCase
         $this->queueCoolBalikAreas();
         $own = $this->insertUser('vlastni', ['preferred_place_id' => self::PLACE_SHOP]);
         $coolBalik = $this->insertUser('coolbalik', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '60200']);
-        // SUSPECTED BUG: with the space (allowed by the profile form) CoolBalikDelivery does not recognise the postal code,
-        // the order is then made for the shop itself although it has a delivery address
         $withSpace = $this->insertUser('smezerou', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '602 00']);
         foreach ([$own, $coolBalik, $withSpace] as $userId) {
             $this->insertRecurringOrder($userId);
@@ -478,7 +476,7 @@ final class ProcessDueRecurringOrdersTest extends RecurringOrderTestCase
 
         self::assertSame(self::PLACE_OWN_DELIVERY, $this->ordersOfUser($own)[0]['place_id']);
         self::assertSame(self::PLACE_COOL_BALIK, $this->ordersOfUser($coolBalik)[0]['place_id']);
-        self::assertSame(self::PLACE_SHOP, $this->ordersOfUser($withSpace)[0]['place_id']);
+        self::assertSame(self::PLACE_COOL_BALIK, $this->ordersOfUser($withSpace)[0]['place_id']);
     }
 
     /**

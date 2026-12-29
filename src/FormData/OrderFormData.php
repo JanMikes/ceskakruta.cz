@@ -8,6 +8,7 @@ use Symfony\Component\Validator\Constraints\Email;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Regex;
+use Symfony\Component\Validator\Constraints\Sequentially;
 
 final class OrderFormData
 {
@@ -17,7 +18,11 @@ final class OrderFormData
         public string $name = '',
 
         #[NotBlank]
-        #[Email]
+        #[Sequentially([
+            new Email(),
+            // The mailer refuses "jan.@seznam.cz", which the check above (the one of browsers) lets through
+            new Email(mode: Email::VALIDATION_MODE_STRICT),
+        ])]
         // Column of the newsletter subscription (the one of the order takes 255)
         #[Length(max: 200)]
         public string $email = '',

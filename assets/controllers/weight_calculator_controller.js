@@ -5,6 +5,27 @@ export default class extends Controller {
 
     connect() {
         this.calculate();
+        // The browser can not show its message at a field inside the collapsed one-time items
+        this.element.addEventListener('invalid', this.reveal, true);
+    }
+
+    disconnect() {
+        this.element.removeEventListener('invalid', this.reveal, true);
+    }
+
+    reveal(event) {
+        event.target.closest('.hidden')?.classList.remove('hidden');
+    }
+
+    // The same rule is in RecurringOrderAmount.php
+    parseAmount(input) {
+        const value = input.value.trim();
+        const isPackage = !input.name.endsWith('[other]');
+        const isValid = value === '' || (isPackage ? /^\d{1,6}$/ : /^(\d{1,6}([.,]\d*)?|[.,]\d+)$/).test(value);
+
+        input.setCustomValidity(isValid ? '' : (isPackage ? 'Zadejte celý počet balení, například 2.' : 'Zadejte číslo, například 2 nebo 1,5.'));
+
+        return isValid ? parseFloat(value.replace(',', '.')) || 0 : 0;
     }
 
     calculate() {
@@ -18,7 +39,7 @@ export default class extends Controller {
             let rowSum = 0;
             // Sum package-based weight within this row
             row.querySelectorAll('[data-weight-calculator-target="packageInput"]').forEach((input) => {
-                const count = parseFloat(input.value) || 0;
+                const count = this.parseAmount(input);
                 const pkgWeight = parseFloat(input.dataset.packageWeight) || 0;
                 rowSum += count * pkgWeight;
             });

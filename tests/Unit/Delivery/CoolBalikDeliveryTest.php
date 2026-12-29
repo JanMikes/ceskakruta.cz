@@ -52,6 +52,8 @@ final class CoolBalikDeliveryTest extends TestCase
 
         $clock->sleep(40);
         self::assertSame([2, 5], $delivery->getAllowedDaysForPostalCode('60200'));
+        self::assertSame([2, 5], $delivery->getAllowedDaysForPostalCode('602 00'));
+        self::assertTrue($delivery->canDeliverToPostalCode('602 00'));
 
         $clock->sleep(23 * 3600);
         self::newRequest();

@@ -12,7 +12,11 @@ final class RegistrationFormData
     public ?string $name = null;
 
     #[Assert\NotBlank]
-    #[Assert\Email]
+    #[Assert\Sequentially([
+        new Assert\Email(),
+        // The mailer refuses "jan.@seznam.cz", which the check above (the one of browsers) lets through
+        new Assert\Email(mode: Assert\Email::VALIDATION_MODE_STRICT),
+    ])]
     #[Assert\Length(max: 100)]
     public string $email = '';
 

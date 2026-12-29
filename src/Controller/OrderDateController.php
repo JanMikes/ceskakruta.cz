@@ -13,6 +13,7 @@ use CeskaKruta\Web\Exceptions\UnavailableDate;
 use CeskaKruta\Web\Message\ChooseOrderDate;
 use CeskaKruta\Web\Query\GetAvailableDays;
 use CeskaKruta\Web\Services\Cart\CartService;
+use CeskaKruta\Web\Services\Cart\CartStorage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +25,7 @@ final class OrderDateController extends AbstractController
 {
     public function __construct(
         readonly private CartService $cartService,
+        readonly private CartStorage $cartStorage,
         readonly private GetAvailableDays $getAvailableDays,
         readonly private MessageBusInterface $bus,
     ) {
@@ -57,7 +59,8 @@ final class OrderDateController extends AbstractController
 
                         return $this->redirectToRoute('order_available_dates');
                     } elseif ($previousException instanceof CouponExpired || $previousException instanceof CouponUsageLimitReached) {
-                        $this->addFlash('danger', 'Je nám líto, ale váš slevový kód již neplatí nebo byl vyčerpán. Odeberte ho prosím z košíku, poté si můžete vybrat datum.');
+                        $this->cartStorage->storeCoupon(null);
+                        $this->addFlash('danger', 'Je nám líto, ale váš slevový kód již neplatí nebo byl vyčerpán. Odebrali jsme ho z košíku, v objednávce můžete pokračovat bez něj.');
 
                         return $this->redirectToRoute('cart');
                     } elseif ($previousException instanceof UnavailableDate) {
