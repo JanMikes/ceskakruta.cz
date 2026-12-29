@@ -99,29 +99,46 @@ final class CartItemsTest extends ShopWebTestCase
         self::assertSame([$this->line('Krůta celá s droby', '1')], $this->cartLines());
     }
 
-    public function testInvalidQuantityIsNotAdded(): void
+    #[DataProvider('refusedQuantities')]
+    public function testQuantityHasToBeAPositiveNumber(string $quantity): void
     {
-        $this->client->request('POST', '/nase-nabidka?productId=' . self::MEAT, [
-            'add_to_cart_form' => ['productId' => (string) self::MEAT, 'quantity' => 'dva'],
-        ]);
+        $this->addToCart(self::MEAT, '2');
 
-        self::assertResponseIsSuccessful();
-        self::assertSame([], $this->cartLines());
+        foreach (['/nase-nabidka', '/nase-nabidka/kruty-a-krocani', '/nase-nabidka/kruty-a-krocani/vahovy-kalendar'] as $page) {
+            $this->client->request('POST', $page . '?productId=' . self::MEAT, [
+                'add_to_cart_form' => ['productId' => (string) self::MEAT, 'quantity' => $quantity],
+            ]);
+            $this->assertRedirectsTo($page);
+            $this->client->followRedirect();
+            $this->assertFlash('danger', 'množství musí být číslo větší než nula');
+        }
+
+        self::assertSame([$this->line('Krůtí prsa', '2')], $this->cartLines());
+    }
+
+    #[DataProvider('refusedQuantities')]
+    public function testChangedQuantityHasToBeAPositiveNumber(string $quantity): void
+    {
+        $this->addToCart(self::MEAT, '2');
+
+        $this->changeItem(0, ['quantity' => $quantity, 'note' => 'Neuložená']);
+        $this->client->followRedirect();
+
+        $this->assertFlash('danger', 'Množství musí být číslo větší než nula');
+        self::assertSame('', $this->flashes('success'));
+        self::assertSame([$this->line('Krůtí prsa', '2')], $this->cartLines());
     }
 
     /**
-     * SUSPECTED BUG: AddToCartFormData::$quantity has only NotBlank, so zero and negative quantities get into the cart
-     * and a negative one lowers the total price.
+     * @return \Generator<string, array{string}>
      */
-    public function testZeroAndNegativeQuantityIsAccepted(): void
+    public static function refusedQuantities(): \Generator
     {
-        $this->addToCart(self::HAM, '0');
-        self::assertSame([$this->line('Krůtí šunka', '0')], $this->cartLines());
-
-        $this->addToCart(self::MEAT, '2');
-        $this->addToCart(self::HAM, '-1');
-        self::assertSame([$this->line('Krůtí šunka', '-1'), $this->line('Krůtí prsa', '2')], $this->cartLines());
-        self::assertSame(578 - 89, $this->cartTotal());
+        yield 'zero' => ['0'];
+        yield 'negative' => ['-1'];
+        yield 'negative decimal' => ['-0,5'];
+        yield 'empty' => [''];
+        yield 'not a number' => ['dva'];
     }
 
     public function testChangesQuantityNoteSliceAndPack(): void
@@ -143,27 +160,6 @@ final class CartItemsTest extends ShopWebTestCase
         // Unchecked checkboxes and an empty note reset the options
         $this->changeItem(0, ['quantity' => '1', 'note' => '', 'slice' => false, 'pack' => false]);
         self::assertSame($this->line('Krůtí prsa', '1'), $this->cartLines()[0]);
-    }
-
-    #[DataProvider('removingQuantities')]
-    public function testChangingQuantityToNothingRemovesTheItem(string $quantity): void
-    {
-        $this->addToCart(self::MEAT, '1');
-        $this->addToCart(self::HAM, '1');
-
-        $this->changeItem(0, ['quantity' => $quantity]);
-
-        self::assertSame([$this->line('Krůtí šunka', '1')], $this->cartLines());
-    }
-
-    /**
-     * @return \Generator<string, array{string}>
-     */
-    public static function removingQuantities(): \Generator
-    {
-        yield 'zero' => ['0'];
-        yield 'negative' => ['-2'];
-        yield 'empty' => [''];
     }
 
     public function testChangeUrlOpenedDirectlyGoesBackToTheCart(): void

@@ -57,6 +57,8 @@ final class OrderHistoryTest extends ShopWebTestCase
         $this->insertItem($orderId, ['is_sliced' => 1, 'is_packed' => 1]);
         $this->insertItem($orderId, ['is_sliced' => 0, 'is_packed' => null, 'note' => null]);
         $this->insertItem($orderId, ['product_id' => 102]); // not sold any more
+        $this->insertItem($orderId, ['product_id' => self::HAM, 'amount' => 0]); // from the time when the cart accepted it
+        $this->insertItem($orderId, ['product_id' => self::HAM, 'amount' => -1]);
         $this->addToCart(self::HAM, '1');
 
         $this->client->request('POST', '/uzivatel/objednavky/' . $orderId . '/zopakovat');

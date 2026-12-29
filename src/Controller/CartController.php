@@ -99,6 +99,12 @@ final class CartController extends AbstractController
 
                 return $this->redirectToRoute('cart');
             }
+
+            if ($requestForm->isSubmitted()) {
+                $this->addFlash('danger', 'Množství musí být číslo větší než nula, položka zůstala beze změny. Pokud ji nechcete, použijte tlačítko Odebrat.');
+
+                return $this->redirectToRoute('cart');
+            }
         }
 
         $coupon = $this->cartService->getCoupon();

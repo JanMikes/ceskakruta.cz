@@ -86,6 +86,12 @@ final class ProductsColdCalendarController extends AbstractController
 
                 return $this->redirectToRoute('products_cold_calendar');
             }
+
+            if ($requestForm->isSubmitted()) {
+                $this->addFlash('danger', 'Do košíku nic nepřibylo, množství musí být číslo větší než nula.');
+
+                return $this->redirectToRoute('products_cold_calendar');
+            }
         }
 
         $currentWeek = $this->calendar->getCurrentWeek();
