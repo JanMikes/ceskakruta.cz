@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Odhlášení z odběru novinek{% endblock %}
+
+{% block content %}
+    <section class="content-section">
+        <h1 class="h3 mb-3">Odhlášení z odběru novinek</h1>
+
+        <p>Už nechcete dostávat naše novinky na adresu <strong class="text-break">{{ email }}</strong>?</p>
+
+        <form method="post">
+            <button class="btn btn-primary" type="submit">Odhlásit odběr</button>
+        </form>
+    </section>
+{% endblock %}

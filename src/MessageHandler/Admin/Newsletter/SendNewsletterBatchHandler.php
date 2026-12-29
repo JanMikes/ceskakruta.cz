@@ -8,6 +8,7 @@ use CeskaKruta\Web\Message\Admin\Newsletter\SendNewsletterBatch;
 use CeskaKruta\Web\Query\Admin\GetPendingNewsletters;
 use CeskaKruta\Web\Repository\ActualityNewsletterRepository;
 use CeskaKruta\Web\Services\NewsletterSettings;
+use CeskaKruta\Web\Services\NewsletterSubscriptionService;
 use CeskaKruta\Web\Value\Admin\NewsletterBatchResult;
 use CeskaKruta\Web\Value\Admin\PendingNewsletter;
 use Psr\Log\LoggerInterface;
@@ -36,6 +37,7 @@ readonly final class SendNewsletterBatchHandler
         private GetPendingNewsletters $getPendingNewsletters,
         private MailerInterface $mailer,
         private UrlGeneratorInterface $urlGenerator,
+        private NewsletterSubscriptionService $newsletterSubscriptionService,
         private LoggerInterface $logger,
         // The links lead to the configured web whatever host runs the cron (PLAN §6, Phase 1 review 7)
         #[Autowire(env: 'DEFAULT_URI')]
@@ -110,7 +112,7 @@ readonly final class SendNewsletterBatchHandler
 
         $unsubscribeLink = $this->webUrl . $this->urlGenerator->generate('unsubscribe_newsletter', [
             'email' => $newsletter->email,
-            'hash' => md5('unsubscribe' . $newsletter->email . 'email'),
+            'hash' => $this->newsletterSubscriptionService->unsubscribeHash($newsletter->email),
         ]);
 
         $email = (new TemplatedEmail())

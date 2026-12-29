@@ -141,7 +141,8 @@ Each run:
 2. **Send** next 10 rows from `actuality_newsletter` (`is_sent_flag=0, active_flag=1, del_flag=0`):
    subject = actuality name, body = newsletter template (logo, `<h1>` name, `actuality.text` raw HTML, unsubscribe footer),
    unsubscribe link `https://ceskakruta.cz/odhlasit-newsletter/{email}/{md5('unsubscribe'.email.'email')}`
-   (the new app already has route `unsubscribe_newsletter` with the same hash ✅).
+   (the new app already has route `unsubscribe_newsletter` with the same hash ✅). Since 2026-12-29 the hash is an HMAC with `APP_SECRET`,
+   links with the old one work until the end of 2027 and the page asks for a confirmation.
 3. Mark row `is_sent_flag = 1`; log each send.
 
 ### 2.6 Rozkrmená krůťata (`calendar_dead`)
