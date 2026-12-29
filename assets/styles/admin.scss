@@ -44,8 +44,6 @@ $btn-padding-x-sm: .6rem;
 $focus-ring-width: .2rem;
 $focus-ring-opacity: .2;
 $input-group-addon-bg: #e9ecef;
-$form-file-button-bg: $input-group-addon-bg;
-$form-file-button-hover-bg: #dde0e3;
 $input-bg: #fff;
 $input-border-color: #d5d8de;
 $input-placeholder-color: #9aa1ad;
@@ -105,11 +103,6 @@ $offcanvas-horizontal-width: 18rem;
 @import 'bootstrap/scss/maps';
 @import 'bootstrap-alert-colors';
 @import 'bootstrap/scss/bootstrap';
-
-// Bootstrap 5.3 sets the body colour here, a card in a link has the colour of the link
-.card {
-    color: inherit;
-}
 
 // Bootstrap 5.3 replaces the focus outline of the browser by a shadow
 .nav-link:focus-visible {
@@ -882,9 +875,7 @@ body.admin {
     text-decoration-color: rgba($text-muted, .5);
 }
 
-// The colour of a table cell comes from the variable (Bootstrap 5.3), a hovered row overrides it
 .admin-cell-primary {
-    --bs-table-color-type: #{$headings-color};
     font-weight: 600;
     color: $headings-color;
 }
@@ -900,7 +891,6 @@ body.admin {
 }
 
 .admin-cell-muted {
-    --bs-table-color-type: #{$text-muted};
     color: $text-muted;
     font-size: .875rem;
 }
