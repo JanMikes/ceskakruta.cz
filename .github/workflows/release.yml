@@ -35,6 +35,14 @@ jobs:
             # FTP deploy has no .git, so tell Sentry which commit is live
             -   run: echo "SENTRY_RELEASE=${{ github.sha }}" >> .env
 
+            # The APP_SECRET committed in .env is public, production needs its own (the last definition wins)
+            -   name: Set production APP_SECRET
+                env:
+                    APP_SECRET: ${{ secrets.APP_SECRET }}
+                run: |
+                    test "${#APP_SECRET}" -eq 64
+                    echo "APP_SECRET=$APP_SECRET" >> .env
+
             -   name: 📂 Upload files
                 uses: SamKirkland/FTP-Deploy-Action@v4.3.5
                 with:
