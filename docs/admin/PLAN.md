@@ -777,7 +777,7 @@ Decided:
 - Duplicate sends to external systems on retries → Pohoda `checkDuplicity` protects; Boxxi guarded by `boxxi_sync_dt`; keep both guards.
 
 ## 8. Recommendations beyond parity (not blocking switch-off)
-- **After the old app is off** (needs hash change in the shared `user.password` column — would lock users out of the old app before):
+- **Done 12/2026** (bcrypt, see `PasswordHasher`; at least 12 characters). After the old app is off (needs hash change in the shared `user.password` column — would lock users out of the old app before):
   migrate from salted MD5 to `auto` hasher with Symfony `migrate_from` (rehash on login); raise min password length to 8, remove max 20.
 - Audit: fill `ins_user_id` / `upd_user_id` with admin id (columns exist, no schema change — included in conventions §3.1).
 - Orders CSV with UTF-8 BOM (Excel shows Czech correctly); show actual `source` text instead of "Nový web".

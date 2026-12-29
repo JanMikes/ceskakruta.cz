@@ -27,9 +27,9 @@ final class LoginTest extends ShopWebTestCase
     }
 
     /**
-     * Legacy hash shared with the old web: md5(leading salt + password + trailing salt), salts from the environment.
+     * Passwords set before 12/2026: md5(leading salt + password + trailing salt), salts from the environment.
      */
-    public function testPasswordHashIsSaltedMd5(): void
+    public function testOldPasswordIsSaltedMd5(): void
     {
         $this->insertUser('hash@account.test', md5('test1Žluťoučký kůň 1test2'));
 

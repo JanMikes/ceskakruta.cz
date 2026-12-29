@@ -25,8 +25,7 @@ final class ChangePasswordTest extends AdminWebTestCase
         $this->client->followRedirect();
         $this->assertFlash('Heslo bylo úspěšně změněno!');
 
-        // Same format as fixtures / old app: MD5(SECURITY_SALT_1 . password . SECURITY_SALT_2), test salts from .env.test
-        self::assertSame(md5('test1' . self::NEW_PASSWORD . 'test2'), $this->fetchRow('user', self::ADMIN_ID)['password']);
+        $this->assertNewPassword(self::NEW_PASSWORD, self::ADMIN_ID);
         self::assertSame(0, $this->fetchRow('password_reset_token', $token)['active_flag'], 'The links from forgotten password stop working.');
 
         // Stays logged in

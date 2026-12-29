@@ -121,7 +121,7 @@ final class ProfileTest extends ShopWebTestCase
         $this->assertRedirectsTo('/uzivatel/muj-ucet');
         $this->client->followRedirect();
         $this->assertFlash('success', 'Heslo změněno');
-        self::assertSame(md5('test1nove-heslotest2'), $this->fetchRow('user', self::CUSTOMER_ID)['password']);
+        $this->assertNewPassword('nove-heslo', self::CUSTOMER_ID);
         self::assertSame(0, $this->fetchRow('password_reset_token', $token)['active_flag'], 'The links from forgotten password stop working.');
 
         $this->client->request('GET', '/logout');

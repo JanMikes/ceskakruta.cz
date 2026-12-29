@@ -23,6 +23,9 @@ return static function(ContainerConfigurator $configurator): void
     // User uploads (recipe photos), a volume in production; `photo.path` values are relative to public/ (PLAN §3.9)
     $parameters->set('uploads_dir', '%kernel.project_dir%/public/upload');
 
+    // bcrypt, about 250 ms
+    $parameters->set('password_hash_cost', 12);
+
     $services = $configurator->services();
 
     $services->defaults()
@@ -56,6 +59,7 @@ return static function(ContainerConfigurator $configurator): void
         ->args([
             '$leadingSalt' => env('SECURITY_SALT_1'),
             '$trailingSalt' => env('SECURITY_SALT_2'),
+            '$cost' => '%password_hash_cost%',
         ]);
 
     // An own connection (the constructor takes a URL): a session must not take part in the transactions of the application

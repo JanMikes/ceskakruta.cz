@@ -29,7 +29,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
         $this->setNewPassword($token, 'nove-heslo');
         $this->assertRedirectsTo('/uzivatel/muj-ucet');
         $this->assertLoggedInAs(self::CUSTOMER_EMAIL);
-        self::assertSame(md5('test1nove-heslotest2'), $this->fetchRow('user', self::CUSTOMER_ID)['password']);
+        $this->assertNewPassword('nove-heslo', self::CUSTOMER_ID);
 
         // The link works once
         $this->client->request('GET', '/logout');
@@ -170,7 +170,7 @@ final class ForgottenPasswordTest extends ShopWebTestCase
 
         $this->setNewPassword('platny', 'nove-heslo');
 
-        self::assertSame(md5('test1nove-heslotest2'), $this->fetchRow('user', $inactive)['password']);
+        $this->assertNewPassword('nove-heslo', $inactive);
     }
 
     private function requestReset(string $email): void

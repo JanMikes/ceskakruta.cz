@@ -153,6 +153,15 @@ Run them with `docker compose exec` in the running web container: `run` starts t
   of switching on; older articles and their queue are never sent). Switched off = nothing is queued either, exit code 0.
 - There is no session in a console: `CartStorage` and everything that uses it (`GetProducts::all()`) throws there.
 
+### Passwords
+- Three formats in `user.password`, described in `PasswordHasher`: bcrypt (all new ones), `bcrypt-md5:` + bcrypt of the old salted MD5,
+  bare MD5. MD5 is wrapped at sign-in. `app:passwords:wrap-md5` (by hand, once; `--dry-run` prints counts and duration) wraps
+  the rest, it can be interrupted and repeated. `SECURITY_SALT_1/2` are needed as long as wrapped hashes exist.
+- Never replace a hash without a change of the password: `User::isEqualTo()` recognises only the wrapped form of an MD5, any other new
+  hash signs the user out everywhere. `User` is serialized in the sessions, do not add properties to it.
+- The cost is the parameter `password_hash_cost`, 4 in tests.
+- Limits of sign-in: `config/packages/rate_limiter_auth.php`. Their state is in files of the container, a deploy resets it.
+
 ## Important Notes
 - PHPStan runs at maximum level with Symfony and Doctrine extensions
 - The application uses Symfony Messenger for command/query handling

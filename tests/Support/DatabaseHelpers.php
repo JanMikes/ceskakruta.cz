@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Support;
 
+use CeskaKruta\Web\Services\Security\PasswordHasher;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -72,6 +73,17 @@ trait DatabaseHelpers
         self::assertIsNumeric($value);
 
         return (int) $value;
+    }
+
+    /**
+     * A new password is stored as bcrypt of the password itself.
+     */
+    protected function assertNewPassword(string $password, int $userId): void
+    {
+        $hash = $this->fetchRow('user', $userId)['password'];
+        self::assertIsString($hash);
+        self::assertStringStartsWith('$2y$', $hash);
+        self::assertTrue(self::getContainer()->get(PasswordHasher::class)->verify($hash, $password));
     }
 
     protected function lastInsertedId(string $table): int
