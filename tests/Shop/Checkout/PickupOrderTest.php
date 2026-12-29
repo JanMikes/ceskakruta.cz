@@ -208,8 +208,20 @@ final class PickupOrderTest extends ShopWebTestCase
     }
 
     /**
-     * SUSPECTED BUG: the checkbox "Chci zasílat informace a novinky" (checked by default) is saved in the session only,
-     * nothing subscribes the customer.
+     * Consent has to be given by the customer, so the box must not be ticked in advance.
+     */
+    public function testNewsletterCheckboxStartsUnticked(): void
+    {
+        $this->prepareOrder(contactInfo: false);
+        $crawler = $this->client->request('GET', '/objednavka/kontaktni-udaje');
+
+        self::assertCount(1, $crawler->filter('input[name="order_form[subscribeToNewsletter]"]'));
+        self::assertCount(0, $crawler->filter('input[name="order_form[subscribeToNewsletter]"][checked]'));
+    }
+
+    /**
+     * SUSPECTED BUG: the checkbox "Chci zasílat informace a novinky" is saved in the session only, nothing subscribes the
+     * customer.
      */
     public function testNewsletterCheckboxDoesNotSubscribe(): void
     {
