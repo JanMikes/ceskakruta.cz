@@ -304,3 +304,13 @@ input[type="search"]::-webkit-search-results-decoration {
     border-color: color.adjust($input-border-color, $lightness: -7%);
   }
 }
+
+
+// Floating labels, colours as in Bootstrap 5.2: full until the label floats, then transparent
+
+.form-floating {
+  > .form-label { color: $form-label-color; }
+  > .form-control:focus ~ .form-label,
+  > .form-control:not(:placeholder-shown) ~ .form-label,
+  > .form-select ~ .form-label { opacity: .65; }
+}

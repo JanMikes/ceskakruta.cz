@@ -39,3 +39,8 @@
 @use 'components/custom-scrollbar';
 @use 'components/masonry-grid';
 @use 'components/date-picker';
+
+
+// Bootstrap 5.3 sets the body colour here, a card in a link has the colour of the link
+
+.card { color: inherit; }
