@@ -59,6 +59,12 @@ readonly final class PohodaClient
      */
     public function send(string $xml): string
     {
+        if ($this->url === '' || $this->authorization === '') {
+            $this->logger->warning('Pohoda is not configured, the request was not sent.');
+
+            throw new PohodaRequestFailed('Pohoda is not configured.');
+        }
+
         try {
             return $this->httpClient->request('POST', $this->url, [
                 'headers' => [

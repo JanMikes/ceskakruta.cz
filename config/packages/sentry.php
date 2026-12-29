@@ -23,7 +23,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'capture_soft_fails' => true,
         ],
         'options' => [
-            'environment' => '%kernel.environment%',
+            'environment' => '%env(default:kernel.environment:SENTRY_ENVIRONMENT)%',
             // Successor of send_default_pii: the user, request headers and body as before. Not the things added in SDK 5
             // (response bodies, query parameters of SQL, …), they would send customer data that was never sent before.
             'data_collection' => [

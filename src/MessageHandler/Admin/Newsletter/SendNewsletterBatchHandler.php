@@ -11,6 +11,7 @@ use CeskaKruta\Web\Value\Admin\NewsletterBatchResult;
 use CeskaKruta\Web\Value\Admin\PendingNewsletter;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -27,8 +28,6 @@ readonly final class SendNewsletterBatchHandler
 {
     private const FILL_LIMIT = 50;
     private const BATCH_SIZE = 10;
-    // Unsubscribe link stays on the production domain whatever host runs the cron (PLAN §6, Phase 1 review 7)
-    private const WEB_URL = 'https://ceskakruta.cz';
 
     public function __construct(
         private ActualityNewsletterRepository $repository,
@@ -36,6 +35,9 @@ readonly final class SendNewsletterBatchHandler
         private MailerInterface $mailer,
         private UrlGeneratorInterface $urlGenerator,
         private LoggerInterface $logger,
+        // The links lead to the configured web whatever host runs the cron (PLAN §6, Phase 1 review 7)
+        #[Autowire(env: 'DEFAULT_URI')]
+        private string $webUrl,
     ) {
     }
 
@@ -94,7 +96,7 @@ readonly final class SendNewsletterBatchHandler
     {
         $recipient = new Address($newsletter->email);
 
-        $unsubscribeLink = self::WEB_URL . $this->urlGenerator->generate('unsubscribe_newsletter', [
+        $unsubscribeLink = $this->webUrl . $this->urlGenerator->generate('unsubscribe_newsletter', [
             'email' => $newsletter->email,
             'hash' => md5('unsubscribe' . $newsletter->email . 'email'),
         ]);
@@ -109,7 +111,6 @@ readonly final class SendNewsletterBatchHandler
                 'name' => $newsletter->name,
                 'text' => $newsletter->text,
                 'unsubscribe_link' => $unsubscribeLink,
-                'web_url' => self::WEB_URL,
             ]);
 
         $email->getHeaders()->addTextHeader('X-Transport', 'newsletter');

@@ -9,6 +9,7 @@ use h4kuna\Ares\AresFactory;
 use Monolog\Processor\PsrLogMessageProcessor;
 use Psr\Http\Client\ClientInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -53,6 +54,10 @@ return static function(ContainerConfigurator $configurator): void
             '$leadingSalt' => env('SECURITY_SALT_1'),
             '$trailingSalt' => env('SECURITY_SALT_2'),
         ]);
+
+    // An own connection (the constructor takes a URL): a session must not take part in the transactions of the application
+    $services->set(PdoSessionHandler::class)
+        ->args([env('DATABASE_URL')]);
 
     // Register AresFactory as a service, injecting the PSR HTTP client
     $services->set(AresFactory::class)

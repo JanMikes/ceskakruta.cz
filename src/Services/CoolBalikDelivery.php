@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Services;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -15,6 +16,8 @@ final class CoolBalikDelivery
     public function __construct(
         readonly private HttpClientInterface $coolbalikClient,
         readonly private CacheInterface $cache,
+        #[Autowire(env: 'COOLBALIK_TOKEN')]
+        readonly private string $token,
     ) {
     }
 
@@ -41,6 +44,11 @@ final class CoolBalikDelivery
      */
     public function getMapping(): array
     {
+        // Without the token no request is sent: CoolBalík delivers nowhere
+        if ($this->token === '') {
+            return [];
+        }
+
         if (self::$mapping === null) {
             $cacheKey = 'coolbalik_postal_codes';
 

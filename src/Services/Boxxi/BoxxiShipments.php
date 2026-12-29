@@ -6,6 +6,7 @@ namespace CeskaKruta\Web\Services\Boxxi;
 
 use CeskaKruta\Web\Exceptions\BoxxiRequestFailed;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -20,6 +21,8 @@ readonly final class BoxxiShipments
     public function __construct(
         private HttpClientInterface $coolbalikClient,
         private LoggerInterface $logger,
+        #[Autowire(env: 'COOLBALIK_TOKEN')]
+        private string $token,
     ) {
     }
 
@@ -62,6 +65,12 @@ readonly final class BoxxiShipments
      */
     private function request(string $path, array $payload): string
     {
+        if ($this->token === '') {
+            $this->logger->warning('Boxxi is not configured, the request {path} was not sent.', ['path' => $path]);
+
+            throw new BoxxiRequestFailed('Boxxi is not configured.');
+        }
+
         try {
             return $this->coolbalikClient->request('POST', $path, [
                 'headers' => ['Content-Type' => 'application/json'],

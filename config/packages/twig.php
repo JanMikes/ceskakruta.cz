@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CeskaKruta\Web\Services\Cart\CartService;
 use CeskaKruta\Web\Services\ContentService;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('twig', [
@@ -13,6 +14,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         'form_themes' => ['bootstrap_5_layout.html.twig'],
         'globals' => [
             'cart' => '@' . CartService::class,
+            'web_url' => env('DEFAULT_URI'),
             'content' => '@' . ContentService::class,
         ],
         'date' => [

@@ -18,6 +18,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             User::class => ['id' => PasswordHasher::class],
         ],
         'firewalls' => [
+            // Called by the proxy and Docker: no session, no user, no database
+            'health_check' => [
+                'pattern' => '^/-/health-check/',
+                'security' => false,
+            ],
             'dev' => [
                 'pattern' => '^/(_(profiler|wdt)|css|img|js|build|fonts|vendor)/',
                 'security' => false,
