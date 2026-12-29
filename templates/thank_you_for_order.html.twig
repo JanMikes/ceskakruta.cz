@@ -41,15 +41,20 @@
             data-conversion-order-total-value="{{ last_order.priceTotal }}"></div>
 
         <script>
-            fbq('track', 'Purchase', { value: {{ last_order.priceTotal }}, currency: 'CZK' });
-        </script>
+            // Without the consent the functions do not exist, and after its withdrawal they may still be there
+            if (localStorage.getItem('trackingConsent') === 'accepted') {
+                if (typeof window.fbq === 'function') {
+                    window.fbq('track', 'Purchase', { value: {{ last_order.priceTotal }}, currency: 'CZK' });
+                }
 
-        <script>
-            gtag('event', 'purchase', {
-                transaction_id: {{ last_order.id }},
-                value: {{ last_order.priceTotal }},
-                currency: 'CZK'
-            });
+                if (typeof window.gtag === 'function') {
+                    window.gtag('event', 'purchase', {
+                        transaction_id: {{ last_order.id }},
+                        value: {{ last_order.priceTotal }},
+                        currency: 'CZK'
+                    });
+                }
+            }
         </script>
     {% endif %}
 
