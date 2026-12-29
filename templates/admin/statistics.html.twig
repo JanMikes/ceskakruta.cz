@@ -50,9 +50,9 @@
                                 {% set channel_totals = totals[channel.value] ?? null %}
                                 {% set revenue = revenue + (channel_totals.revenue ?? 0) %}
                                 {% set count = count + (channel_totals.ordersCount ?? 0) %}
-                                <td class="text-end">{{ (channel_totals.revenue ?? 0)|number_format(0, '', '.') }} Kč</td>
+                                <td class="text-end">{{ (channel_totals.revenue ?? 0)|crowns|number_format(0, '', '.') }} Kč</td>
                             {% endfor %}
-                            <td class="text-end"><strong>{{ revenue|number_format(0, '', '.') }} Kč</strong></td>
+                            <td class="text-end"><strong>{{ revenue|crowns|number_format(0, '', '.') }} Kč</strong></td>
                             <td class="text-end">{{ count }}</td>
                         </tr>
                     {% endfor %}

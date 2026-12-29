@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Tests\Shop\RecurringOrder;
 
 use CeskaKruta\Web\Tests\Support\HttpMock;
+use CeskaKruta\Web\Value\RecurringOrder\RecurringOrderProblem;
+use Monolog\Level;
+use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 /**
- * GET /cron/recurring-order-trigger creates orders from the recurring ones after their deadline.
+ * ProcessDueRecurringOrders (cron `app:recurring-orders:process`) creates orders from the recurring ones after their deadline.
  */
-final class RecurringOrderTriggerTest extends RecurringOrderTestCase
+final class ProcessDueRecurringOrdersTest extends RecurringOrderTestCase
 {
     private const AFTER_DEADLINE = '2041-03-10 12:30:00';
 
@@ -154,16 +159,15 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         self::assertSame(22, $this->ordersOfUser($userId)[0]['place_id']);
     }
 
-    public function testSecondCallDoesNotCreateAnotherOrder(): void
+    public function testSecondRunDoesNotCreateAnotherOrder(): void
     {
         $userId = $this->insertUser('dvakrat');
         $id = $this->insertRecurringOrder($userId);
 
         $this->freezeTime(self::AFTER_DEADLINE);
         self::assertSame([$id], $this->trigger());
-        self::assertCount(2, $this->sentEmails());
         self::assertSame([], $this->trigger());
-        self::assertCount(2, $this->sentEmails(), 'No other e-mail (e-mails of all requests of the test are counted).');
+        self::assertCount(0, $this->sentEmails());
         $this->freezeTime('2041-03-11 11:00:00');
         self::assertSame([], $this->trigger());
         self::assertCount(1, $this->ordersOfUser($userId));
@@ -215,91 +219,99 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         self::assertEqualsCanonicalizing([$skippedId, $other], $this->trigger());
     }
 
-    /**
-     * SUSPECTED BUG: the limit of 5 is applied before the skipped orders are left out (and before the check of the
-     * address, see the next test), so 5 of them block everybody else for the whole window.
-     */
-    public function testFiveSkippedOrdersBlockTheOthers(): void
+    public function testSkippedOrdersDoNotTakeThePlacesOfOthers(): void
     {
         foreach (range(1, 5) as $i) {
             $userId = $this->insertUser('preskoceny' . $i);
             $this->insertRecurringOrder($userId);
             $this->connection()->insert('recurring_order_skip', ['user_id' => $userId, 'day_of_week' => self::TUESDAY, 'skip_until' => '2041-03-12 00:00:00']);
         }
-        $waiting = $this->insertUser('cekajici');
-        $this->insertRecurringOrder($waiting, lastOrderedAt: '2041-03-03 12:30:00');
+        $waiting = $this->insertRecurringOrder($this->insertUser('cekajici'), lastOrderedAt: '2041-03-03 12:30:00');
         $this->freezeTime(self::AFTER_DEADLINE);
 
-        self::assertSame([], $this->trigger());
-        self::assertSame([], $this->trigger());
-        self::assertSame([], $this->ordersOfUser($waiting));
+        self::assertSame([$waiting], $this->trigger());
     }
 
     /**
-     * SUSPECTED BUG: without a complete delivery address (here the phone is missing) no order is created, but the response
-     * lists it as done and nobody is told. `last_ordered_at` stays, so it takes one of the 5 places in every run.
+     * @param array<string, scalar|null> $columns
      */
-    public function testUserWithoutAddressIsReportedButNothingIsCreated(): void
+    #[DataProvider('unusableCustomers')]
+    public function testUnusableCustomersAreSkippedAndDoNotStopTheOthers(array $columns, int $dayOfWeek, RecurringOrderProblem $problem): void
     {
-        $userId = $this->insertUser('bezadresy', ['phone' => null]);
-        $id = $this->insertRecurringOrder($userId);
+        $broken = [];
+        foreach (range(1, 6) as $i) {
+            $userId = $this->insertUser('vadny' . $i, $columns);
+            $broken[$this->insertRecurringOrder($userId, $dayOfWeek)] = $userId;
+        }
+        $this->connection()->update('place', ['active_flag' => 0], ['id' => self::PLACE_SHOP]);
+        $good = $this->insertUser('dobry');
+        $goodId = $this->insertRecurringOrder($good, lastOrderedAt: '2041-03-03 12:30:00');
+        $this->freezeTime(self::AFTER_DEADLINE);
+
+        $run = $this->runCron();
+
+        self::assertTrue($run->isSuccessful(), 'A broken record must not raise the alert of the cron every 2 minutes.');
+        self::assertSame([$goodId], $run->created);
+        self::assertEqualsCanonicalizing(array_keys($broken), array_keys($run->skipped));
+        self::assertSame([$problem], array_values(array_unique($run->skipped, SORT_REGULAR)));
+        self::assertSame(1, $this->fetchInt('SELECT COUNT(*) FROM "order" WHERE user_id IN (:good, :broken)', ['good' => $good, 'broken' => array_values($broken)[0]]));
+        self::assertSame(['info@ceskakruta.cz', 'dobry@recurring.test'], array_map(self::recipient(...), $this->sentEmails()));
+
+        // Warning = Sentry, with ids only
+        $warnings = array_values(array_filter($this->logs->getRecords(), static fn (LogRecord $record): bool => $record->level === Level::Warning));
+        self::assertCount(6, $warnings);
+        self::assertSame('Recurring order skipped: ' . $problem->value, $warnings[0]->message);
+        self::assertSame(['recurring_order_id', 'user_id'], array_keys($warnings[0]->context));
+        $this->assertNoPersonalDataInLogs();
+
+        // The next run does not repeat them
+        self::assertCount(6, $this->runCron()->skipped);
+        self::assertFalse($this->logs->hasWarningRecords());
+    }
+
+    /**
+     * @return \Generator<string, array{array<string, scalar|null>, int, RecurringOrderProblem}>
+     */
+    public static function unusableCustomers(): \Generator
+    {
+        // Without a customer or a place there is no deadline, so whatever the day is
+        yield 'deactivated' => [['active_flag' => 0], self::FRIDAY, RecurringOrderProblem::CustomerInactive];
+        yield 'deleted' => [['del_flag' => 1], self::FRIDAY, RecurringOrderProblem::CustomerInactive];
+        yield 'without a preferred place' => [['preferred_place_id' => null], self::FRIDAY, RecurringOrderProblem::NoPlace];
+        yield 'deactivated place' => [['preferred_place_id' => self::PLACE_SHOP], self::FRIDAY, RecurringOrderProblem::NoPlace];
+        yield 'without a phone' => [['phone' => null], self::TUESDAY, RecurringOrderProblem::NoDeliveryAddress];
+        yield 'invalid e-mail' => [['email' => 'vadny recurring.test'], self::TUESDAY, RecurringOrderProblem::InvalidEmail];
+    }
+
+    public function testCustomerWithoutAddressIsReportedOnlyWhenTheOrderIsDue(): void
+    {
+        $this->insertRecurringOrder($this->insertUser('bezadresy', ['phone' => null]), self::FRIDAY);
+        $this->freezeTime(self::AFTER_DEADLINE);
+
+        self::assertSame([], $this->runCron()->skipped);
+    }
+
+    /**
+     * E-mails are not unique, the oldest active account with the e-mail is used (as on login).
+     */
+    public function testOldestAccountOfTheEmailDecides(): void
+    {
+        $this->insertUser('puvodni', ['email' => 'STEJNY@recurring.test', 'active_flag' => 0, 'phone' => null]);
+        $oldest = $this->insertUser('nejstarsi', ['email' => 'stejny@recurring.test']);
+        $newer = $this->insertUser('novejsi', ['email' => 'Stejny@recurring.test', 'preferred_place_id' => null, 'phone' => null]);
+        $id = $this->insertRecurringOrder($newer);
         $this->freezeTime(self::AFTER_DEADLINE);
 
         self::assertSame([$id], $this->trigger());
-        self::assertCount(0, $this->sentEmails());
-        self::assertSame([], $this->ordersOfUser($userId));
-        self::assertNull($this->recurringOrder($id)['last_ordered_at']);
-        self::assertSame([$id], $this->trigger());
+        self::assertCount(1, $this->ordersOfUser($oldest));
+        self::assertSame([], $this->ordersOfUser($newer));
     }
 
     /**
-     * SUSPECTED BUG: one deactivated (or deleted) customer with a recurring order of any day stops the cron for everybody.
-     * UserNotRegistered is a security exception, so the firewall even answers with a redirect to the login page, not an error.
+     * Each order has its own transaction (see also ProcessDueRecurringOrdersInParallelTest): a failed one is not created and
+     * all the others are.
      */
-    #[DataProvider('unusableUsers')]
-    public function testDeactivatedUserStopsTheWholeRun(int $active, int $deleted): void
-    {
-        $this->insertRecurringOrder($this->insertUser('zruseny', ['active_flag' => $active, 'del_flag' => $deleted]), self::FRIDAY, '2041-03-05 00:00:00');
-        $good = $this->insertUser('dobry');
-        $this->insertRecurringOrder($good);
-        $this->freezeTime(self::AFTER_DEADLINE);
-
-        $this->client->request('GET', '/cron/recurring-order-trigger');
-
-        $this->assertRedirectsTo('/prihlaseni');
-        self::assertSame([], $this->ordersOfUser($good));
-    }
-
-    /**
-     * @return \Generator<string, array{int, int}>
-     */
-    public static function unusableUsers(): \Generator
-    {
-        yield 'deactivated' => [0, 0];
-        yield 'deleted' => [1, 1];
-    }
-
-    /**
-     * SUSPECTED BUG: a customer without a preferred place stops the cron for everybody too. Here it is a failed assert()
-     * (`zend.assertions = 1` in .docker/php.ini), with assertions off it would be a TypeError of the next call.
-     */
-    public function testUserWithoutPreferredPlaceStopsTheWholeRun(): void
-    {
-        $this->insertRecurringOrder($this->insertUser('bezmista', ['preferred_place_id' => null]), self::FRIDAY, '2041-03-05 00:00:00');
-        $good = $this->insertUser('dobry');
-        $this->insertRecurringOrder($good);
-        $this->freezeTime(self::AFTER_DEADLINE);
-
-        $this->client->request('GET', '/cron/recurring-order-trigger');
-
-        self::assertResponseStatusCodeSame(500);
-        self::assertSame([], $this->ordersOfUser($good));
-    }
-
-    /**
-     * Each order has its own transaction: those before a failure stay, the failed one and all after it are not created.
-     */
-    public function testFailureInTheMiddleKeepsTheOrdersBeforeIt(): void
+    public function testFailureInTheMiddleDoesNotStopTheOthers(): void
     {
         // Preferred place is a shop, so the delivery is looked up by the postal code, i.e. in Boxxi which is down
         $this->connection()->update('place', ['allow_order_day_2_days_before' => 2, 'allow_order_day_2_time' => '12:00:00'], ['id' => self::PLACE_SHOP]);
@@ -312,14 +324,137 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
         $this->insertRecurringOrder($last, lastOrderedAt: '2041-03-02 00:00:00');
         $this->freezeTime(self::AFTER_DEADLINE);
 
-        $this->client->request('GET', '/cron/recurring-order-trigger');
+        $run = $this->runCron();
 
-        self::assertResponseStatusCodeSame(500);
+        self::assertFalse($run->isSuccessful());
+        self::assertSame([$failingId], $run->failed);
         self::assertCount(1, HttpMock::requests(), 'The error is the answer of Boxxi.');
         self::assertCount(1, $this->ordersOfUser($first));
         self::assertSame([], $this->ordersOfUser($failing));
         self::assertSame('2041-03-01 00:00:00', $this->recurringOrder($failingId)['last_ordered_at']);
-        self::assertSame([], $this->ordersOfUser($last));
+        self::assertCount(1, $this->ordersOfUser($last));
+        self::assertTrue($this->logs->hasErrorThatContains('Recurring order failed: '));
+        $this->assertNoPersonalDataInLogs();
+
+        // Boxxi works again
+        $this->queueCoolBalikAreas();
+        self::assertSame([$failingId], $this->trigger());
+        self::assertSame(self::PLACE_COOL_BALIK, $this->ordersOfUser($failing)[0]['place_id']);
+    }
+
+    public function testFailedOrdersDoNotTakeThePlacesOfOthers(): void
+    {
+        foreach (range(1, 5) as $i) {
+            $this->insertRecurringOrder($this->insertUser('padajici' . $i));
+        }
+        $good = $this->insertRecurringOrder($this->insertUser('dobry'), lastOrderedAt: '2041-03-03 12:30:00');
+        $this->freezeTime(self::AFTER_DEADLINE);
+
+        $run = $this->runCron(self::failWhenQueued('padajici'));
+
+        self::assertCount(5, $run->failed);
+        self::assertSame([$good], $run->created);
+        self::assertCount(5, array_filter($this->logs->getRecords(), static fn (LogRecord $record): bool => $record->level === Level::Error));
+
+        // Still failing = still a failed run, but not another report
+        self::assertFalse($this->runCron(self::failWhenQueued('padajici'))->isSuccessful());
+        self::assertFalse($this->logs->hasErrorRecords());
+    }
+
+    /**
+     * The error comes after `last_ordered_at` was changed and the extra items were removed in memory, the next order must
+     * not save them.
+     */
+    public function testRolledBackOrderLeavesNothingBehindAndSendsNoMail(): void
+    {
+        $failing = $this->insertUser('padajici');
+        $failingId = $this->insertRecurringOrder($failing);
+        $this->insertItem('recurring_order_extra_item', $failingId, self::HAM, 1.0);
+        $good = $this->insertRecurringOrder($this->insertUser('dobry'), lastOrderedAt: '2041-03-03 12:30:00');
+        $this->freezeTime(self::AFTER_DEADLINE);
+
+        // The mail for info@ is accepted first, then the one for the customer fails
+        $run = $this->runCron(self::failWhenQueued('padajici'));
+
+        self::assertSame([$failingId], $run->failed);
+        self::assertSame([$good], $run->created);
+        self::assertSame([], $this->ordersOfUser($failing));
+        self::assertNull($this->recurringOrder($failingId)['last_ordered_at']);
+        self::assertSame(1, $this->fetchInt('SELECT COUNT(*) FROM recurring_order_extra_item WHERE order_id = :id', ['id' => $failingId]));
+        self::assertSame(['info@ceskakruta.cz', 'dobry@recurring.test'], array_map(self::recipient(...), $this->sentEmails()));
+        $this->assertNoPersonalDataInLogs();
+    }
+
+    /**
+     * An SQL error in a flush closes the entity manager (and aborts the transaction of PostgreSQL).
+     */
+    public function testErrorOfTheDatabaseDoesNotStopTheOthers(): void
+    {
+        $failingId = $this->insertRecurringOrder($this->insertUser('padajici'));
+        $good = $this->insertRecurringOrder($this->insertUser('dobry'), lastOrderedAt: '2041-03-03 12:30:00');
+        $this->connection()->executeStatement(sprintf(<<<'SQL'
+            CREATE FUNCTION refuse_order() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.id = '%s' THEN RAISE EXCEPTION 'refused padajici@recurring.test'; END IF;
+                RETURN NEW;
+            END $$
+            SQL, $failingId));
+        $this->connection()->executeStatement('CREATE TRIGGER refuse_order BEFORE UPDATE ON recurring_order FOR EACH ROW EXECUTE FUNCTION refuse_order()');
+        $this->freezeTime(self::AFTER_DEADLINE);
+
+        $run = $this->runCron();
+
+        self::assertSame([$failingId], $run->failed);
+        self::assertSame([$good], $run->created);
+        self::assertSame(['info@ceskakruta.cz', 'dobry@recurring.test'], array_map(self::recipient(...), $this->sentEmails()));
+        self::assertTrue($this->logs->hasErrorThatContains('DriverException'));
+        $this->assertNoPersonalDataInLogs();
+    }
+
+    /**
+     * Mails are sent after the commit: the order stays, it is reported and no other run creates it again.
+     */
+    public function testOrderStaysWhenItsMailCanNotBeSent(): void
+    {
+        $userId = $this->insertUser('nedorucitelny');
+        $id = $this->insertRecurringOrder($userId);
+        $good = $this->insertRecurringOrder($this->insertUser('dobry'), lastOrderedAt: '2041-03-03 12:30:00');
+        $this->freezeTime(self::AFTER_DEADLINE);
+
+        $run = $this->runCron(static function (MessageEvent $event): void {
+            if (!$event->isQueued() && str_starts_with($event->getEnvelope()->getRecipients()[0]->getAddress(), 'nedorucitelny')) {
+                throw new TransportException('550 nedorucitelny@recurring.test does not exist');
+            }
+        });
+
+        self::assertFalse($run->isSuccessful());
+        self::assertSame([$id, $good], $run->created);
+        self::assertSame([$id], $run->createdWithoutMail);
+        self::assertSame([], $run->failed);
+        self::assertCount(1, $this->ordersOfUser($userId));
+        self::assertTrue($this->logs->hasErrorThatContains(TransportException::class));
+        $this->assertNoPersonalDataInLogs();
+
+        self::assertSame([], $this->trigger());
+        self::assertCount(1, $this->ordersOfUser($userId));
+    }
+
+    /**
+     * Without a request the links lead to DEFAULT_URI.
+     */
+    public function testLinksInMails(): void
+    {
+        $this->connection()->update('place', ['allow_order_day_2_days_before' => 2, 'allow_order_day_2_time' => '12:00:00'], ['id' => self::PLACE_SHOP]);
+        $this->queueCoolBalikAreas();
+        $this->insertRecurringOrder($this->insertUser('prodejna', ['preferred_place_id' => self::PLACE_SHOP, 'delivery_zip' => '999 99']));
+        $this->freezeTime(self::AFTER_DEADLINE);
+
+        self::assertCount(1, $this->trigger());
+
+        $html = $this->sentEmails()[1]->getHtmlBody();
+        self::assertIsString($html);
+        self::assertStringContainsString('href="https://web.test/prodejni-mista"', $html);
+        self::assertStringNotContainsString('localhost', $html);
     }
 
     public function testShopAsPreferredPlaceIsReplacedByTheDeliveryOfThePostalCode(): void
@@ -481,10 +616,9 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
     }
 
     /**
-     * SUSPECTED BUG: GetProducts::all($week) remembers the products of the first call in the request, so orders for another
-     * week processed in the same run get the weights (and prices) of the first one.
+     * GetProducts::all() remembers the products of the first call, the cron must not use it.
      */
-    public function testAllOrdersOfARunUseTheWeightsOfTheFirstOne(): void
+    public function testEveryOrderOfARunUsesTheWeightsOfItsWeek(): void
     {
         // Both closed on Thursday 2041-03-14 12:00: Friday 03-15 (week 11) and Monday 03-18 (week 12)
         $this->connection()->update('place', ['allow_order_day_5_days_before' => 1, 'allow_order_day_1_days_before' => 4], ['id' => self::PLACE_OWN_DELIVERY]);
@@ -504,24 +638,25 @@ final class RecurringOrderTriggerTest extends RecurringOrderTestCase
             return [$order['date'], $this->orderItems(self::intValue($order['id']))[0]['weight_from']];
         };
         self::assertSame(['2041-03-15', 6.0], $weights($friday));
-        self::assertSame(['2041-03-18', 6.0], $weights($monday), 'Week 12 has 9 kg.');
+        self::assertSame(['2041-03-18', 9.0], $weights($monday));
     }
 
     /**
-     * Public URL without any token.
-     *
-     * @return list<string>
+     * @return \Closure(MessageEvent): void fails inside the transaction of the order
      */
-    private function trigger(): array
+    private static function failWhenQueued(string $recipient): \Closure
     {
-        $this->client->request('GET', '/cron/recurring-order-trigger');
-        self::assertResponseIsSuccessful();
+        return static function (MessageEvent $event) use ($recipient): void {
+            if ($event->isQueued() && str_starts_with($event->getEnvelope()->getRecipients()[0]->getAddress(), $recipient)) {
+                throw new \RuntimeException('Error with ' . $event->getEnvelope()->getRecipients()[0]->getAddress());
+            }
+        };
+    }
 
-        $json = json_decode((string) $this->client->getResponse()->getContent(), true);
-        self::assertIsArray($json);
-        self::assertSame(['orders'], array_keys($json));
-        self::assertIsArray($json['orders']);
-
-        return array_map(self::stringValue(...), array_values($json['orders']));
+    private function assertNoPersonalDataInLogs(): void
+    {
+        foreach ($this->logs->getRecords() as $record) {
+            self::assertStringNotContainsString('recurring.test', $record->message . json_encode($record->context, JSON_THROW_ON_ERROR));
+        }
     }
 }

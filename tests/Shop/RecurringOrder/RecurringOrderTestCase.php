@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Tests\Shop\RecurringOrder;
 
+use CeskaKruta\Web\Message\ProcessDueRecurringOrders;
 use CeskaKruta\Web\Tests\Support\ShopWebTestCase;
+use CeskaKruta\Web\Value\RecurringOrder\RecurringOrdersRun;
+use Monolog\Handler\TestHandler;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * Customers use the own delivery (place 20) with orders closed 2 days before the delivery at 12:00,
@@ -18,9 +24,13 @@ abstract class RecurringOrderTestCase extends ShopWebTestCase
     protected const PASSWORD = 'recurring-password';
     protected const TOM_TURKEY = 47; // Krocan celý, 123 Kč/kg
 
+    protected TestHandler $logs;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->logs = new TestHandler();
 
         $this->insertOwnDeliveryPlace(2, '12:00:00');
     }
@@ -100,6 +110,43 @@ abstract class RecurringOrderTestCase extends ShopWebTestCase
     protected function ordersOfUser(int $userId): array
     {
         return $this->connection()->fetchAllAssociative('SELECT * FROM "order" WHERE user_id = :id ORDER BY id', ['id' => $userId]);
+    }
+
+    /**
+     * One run of the cron in a new kernel, as every run is a new process.
+     *
+     * @param null|\Closure(MessageEvent): void $onMail
+     */
+    protected function runCron(null|\Closure $onMail = null): RecurringOrdersRun
+    {
+        self::ensureKernelShutdown();
+        $this->client = self::createClient();
+
+        $this->logs = new TestHandler();
+        self::getContainer()->get(LoggerInterface::class)->pushHandler($this->logs);
+
+        if ($onMail !== null) {
+            self::getContainer()->get('event_dispatcher')->addListener(MessageEvent::class, $onMail);
+        }
+
+        $run = self::getContainer()->get('batch_bus')->dispatch(new ProcessDueRecurringOrders())->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(RecurringOrdersRun::class, $run);
+
+        return $run;
+    }
+
+    /**
+     * Run without any failure.
+     *
+     * @return list<string> ids of the recurring orders with a created order
+     */
+    protected function trigger(): array
+    {
+        $run = $this->runCron();
+        self::assertTrue($run->isSuccessful());
+        self::assertFalse($run->anotherRunInProgress);
+
+        return $run->created;
     }
 
     private function uuid(): string

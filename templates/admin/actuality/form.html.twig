@@ -19,7 +19,13 @@
                 {% if not actuality %}
                     <div class="alert alert-info d-flex align-items-start gap-2 py-2">
                         {{ icons.icon('info', 'mt-1') }}
-                        <span>Po uložení bude aktualita rozeslána e-mailem všem odběratelům novinek.</span>
+                        <span>
+                            {%- if sent_by_email -%}
+                                Po uložení bude aktualita rozeslána e-mailem všem odběratelům novinek.
+                            {%- else -%}
+                                Rozesílání novinek e-mailem je vypnuté, aktualita se jen zobrazí na webu.
+                            {%- endif -%}
+                        </span>
                     </div>
                 {% endif %}
                 <div class="row">

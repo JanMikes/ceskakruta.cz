@@ -8,6 +8,7 @@ use CeskaKruta\Web\Value\Admin\AdminOrderDetailItem;
 use CeskaKruta\Web\Value\Admin\AdminOrderItem;
 use CeskaKruta\Web\Value\Admin\AdminOrderRecord;
 use CeskaKruta\Web\Value\Admin\Order\OrderChange;
+use CeskaKruta\Web\Value\Crowns;
 
 /**
  * Differences between an order before and after an admin edit, in Czech for the customer email. Pure.
@@ -116,6 +117,6 @@ final class OrderChangeList
 
     private static function money(float $value): string
     {
-        return number_format($value, 0, '', ' ') . ' Kč';
+        return number_format(Crowns::round($value), 0, '', ' ') . ' Kč';
     }
 }

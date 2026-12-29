@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CeskaKruta\Web\Services\Twig;
 
 use CeskaKruta\Web\FormType\SubscribeNewsletterFormType;
+use CeskaKruta\Web\Value\Crowns;
 use DateTimeImmutable;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -30,6 +31,7 @@ final class TwigExtension extends AbstractExtension
         return [
             new TwigFilter('dayOfWeek', $this->dayOfWeek(...)),
             new TwigFilter('price', $this->formatPrice(...)),
+            new TwigFilter('crowns', Crowns::round(...)),
             new TwigFilter('placeName', $this->formatPlaceName(...)),
             new TwigFilter('productName', $this->formatProductName(...)),
         ];
@@ -103,7 +105,7 @@ final class TwigExtension extends AbstractExtension
 
     public function formatPrice(null|float|int $price): string
     {
-        return number_format($price ?? 0, thousands_separator: '&nbsp;');
+        return number_format(Crowns::round($price ?? 0), thousands_separator: '&nbsp;');
     }
 
     public function getNewsletterForm(): FormView

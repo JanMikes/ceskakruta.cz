@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CeskaKruta\Web\Repository;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
@@ -41,16 +42,16 @@ SQL,
 
     /**
      * Old cron "fill missing": subscribers older than the latest actuality (highest id) not queued for it yet.
-     * A deleted / inactive latest actuality is not filled (PLAN §6, Phase 1 review 6).
+     * A deleted / inactive latest actuality is not filled (PLAN §6, Phase 1 review 6), nor one published before `$since`.
      */
-    public function fillMissingForLatestActuality(int $limit): int
+    public function fillMissingForLatestActuality(int $limit, DateTimeImmutable $since): int
     {
         $latest = $this->connection
             ->executeQuery('SELECT id, ins_dt, active_flag, del_flag FROM actuality ORDER BY id DESC LIMIT 1')
             ->fetchAssociative();
 
         /** @var false|array{id: int, ins_dt: string, active_flag: int|string, del_flag: int|string} $latest */
-        if ($latest === false || (int) $latest['active_flag'] !== 1 || (int) $latest['del_flag'] !== 0) {
+        if ($latest === false || (int) $latest['active_flag'] !== 1 || (int) $latest['del_flag'] !== 0 || new DateTimeImmutable($latest['ins_dt']) < $since) {
             return 0;
         }
 

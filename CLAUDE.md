@@ -66,6 +66,7 @@ docker compose exec web npm run build
 
 ### Directory Structure
 - `src/Controller/` - HTTP controllers handling web requests
+- `src/ConsoleCommands/` - Console commands (crons), they only dispatch a message and print its result
 - `src/Entity/` - Doctrine entities (RecurringOrder, RecurringOrderItem, etc.)
 - `src/Message/` - Command and Query objects (CQRS pattern)
 - `src/MessageHandler/` - Handlers for commands and queries
@@ -79,6 +80,8 @@ docker compose exec web npm run build
 
 ### Key Patterns
 - **CQRS**: Commands and queries are separated into distinct message classes with dedicated handlers
+- **Message buses**: `command_bus` (default) runs every message in one transaction. `batch_bus` has none, for handlers that
+  dispatch many commands. A mail that must not go out when the transaction is rolled back is an `AfterCommitEmail`
 - **Domain Services**: Business logic is encapsulated in service classes
 - **Value Objects**: Complex data structures are represented as immutable value objects
 - **Form Handling**: Dedicated FormData objects for form processing
@@ -120,8 +123,24 @@ docker compose exec web composer run-script phpstan
 - FrankenPHP worker mode stays off: services remember data of a request (`GetProducts`, `CoolBalikDelivery`, …).
 - Health check `GET /-/health-check/liveness`: no database, no session.
 - Sessions are in the table `sessions`, uploads in `/app/public/upload` (volume). Nothing else in the container is kept.
+- `TRACKING_ENABLED=1` only in production: Google, Facebook and Seznam scripts report to the real ad accounts.
 - Links in e-mails start with `DEFAULT_URI`. Settings are described in `.env`; without the Boxxi or Pohoda settings
   nothing is sent there.
+
+### Crons
+Fired by the crontab of the server (repo lily.srv), there are no public cron URLs. Exit code other than 0 = alert.
+Run them with `docker compose exec` in the running web container: `run` starts the entrypoint with the migrations, and its empty
+`cache.app` forgets which problems were already reported.
+- `app:recurring-orders:process` (every 2 minutes, hours 2-20): creates orders from the recurring ones within 24 hours after
+  the ordering deadline, at most 5 per run, each in its own transaction. A second run at the same time does nothing (advisory lock).
+  - Broken customer record (deactivated, no place, no address, invalid e-mail) = skipped, exit code 0, warning in Sentry once a week
+    (and after a deploy).
+  - Unexpected error = exit code 1 in every run until the order succeeds or its 24 hours end, error in Sentry once an hour.
+  - Order created but its mail failed = exit code 1 once, the mail is not sent again.
+  - Logs only with ids and the class of the exception, its message can contain personal data.
+- `app:newsletter:send`: sends 10 mails per run, only with `NEWSLETTER_ENABLED=1` and `NEWSLETTER_ARTICLES_SINCE=YYYY-MM-DD` (the day
+  of switching on; older articles and their queue are never sent). Switched off = nothing is queued either, exit code 0.
+- There is no session in a console: `CartStorage` and everything that uses it (`GetProducts::all()`) throws there.
 
 ## Important Notes
 - PHPStan runs at maximum level with Symfony and Doctrine extensions

@@ -15,6 +15,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         'globals' => [
             'cart' => '@' . CartService::class,
             'web_url' => env('DEFAULT_URI'),
+            'tracking_enabled' => env('TRACKING_ENABLED')->bool(),
             'content' => '@' . ContentService::class,
         ],
         'date' => [

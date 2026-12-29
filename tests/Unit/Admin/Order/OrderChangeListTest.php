@@ -46,6 +46,16 @@ final class OrderChangeListTest extends TestCase
         self::assertSame('2,5 kg', OrderChangeList::item($items[0], false));
     }
 
+    /**
+     * 25 × 2.3 = 57.49999999999999 as a float, 58 Kč is charged.
+     */
+    public function testTotalIsRoundedAsItIsCharged(): void
+    {
+        $changes = OrderChangeList::between(self::record('2024-06-14', '', 0), [], self::record('2024-06-14', '', 25 * 2.3), [], true);
+
+        self::assertSame('58 Kč', $changes[0]->after);
+    }
+
     private static function record(string $date, string $note, float $price): AdminOrderRecord
     {
         return new AdminOrderRecord(

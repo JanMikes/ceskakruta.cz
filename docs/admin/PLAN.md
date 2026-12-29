@@ -367,6 +367,8 @@ generic `ActivateRecord` / `DeactivateRecord` / `ActivateAllRecords` / `SoftDele
 - Optional later: drag & drop reordering (SortableJS) instead of up/down arrows.
 
 ### 3.8 Newsletter cron — HTTP trigger via curl
+> **Superseded 2026-12-29:** both cron URLs and `CRON_TOKEN` are gone, see "Crons" in `CLAUDE.md` (`app:newsletter:send`, `app:recurring-orders:process`).
+
 - `GET /cron/send-email?token=…` → controller dispatches `SendNewsletterBatch`, returns JSON `{"queued": n, "sent": [ids…]}`
   (same style as `RecurringOrderTriggerController`). HTTP 5xx on failure so lily's `curl -f` alerts (`LilyCronJobFailed`).
 - Token: env `CRON_TOKEN`, compared with `hash_equals`; missing/wrong → 403. (The existing recurring-order trigger stays untouched.)

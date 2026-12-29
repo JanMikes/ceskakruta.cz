@@ -10,7 +10,7 @@ use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
- * PLAN §2.5 newsletter batch (`SendNewsletterBatch`), exercised black-box through the cron endpoint (PLAN §4.3):
+ * PLAN §2.5 newsletter batch (`SendNewsletterBatch`):
  * 1. fill missing: latest actuality (max id), up to 50 distinct active subscribers older than the actuality, not queued yet;
  * 2. send next 10 unsent active non-deleted queue rows; 3. mark them sent.
  */
@@ -132,13 +132,13 @@ final class SendNewsletterBatchHandlerTest extends AdminWebTestCase
             $this->sorted(array_keys($pending)),
             $this->sorted(array_merge($result['sent'], $result2['sent'])),
         );
-        self::assertEmailCount(12); // of all runs
+        self::assertEmailCount(2);
 
         // Run 3: nothing left
         $result3 = $this->runNewsletterCron();
 
         self::assertSame([], $result3['sent']);
-        self::assertEmailCount(12);
+        self::assertEmailCount(0);
 
         // Inactive / deleted queue rows are never sent
         self::assertSame(0, $this->fetchInt('SELECT "is_sent_flag" FROM "actuality_newsletter" WHERE id = :id', ['id' => $inactive]));

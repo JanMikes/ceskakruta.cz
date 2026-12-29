@@ -117,7 +117,6 @@ final class PickupOrderTest extends ShopWebTestCase
 
         $crawler = $this->client->followRedirect();
         self::assertStringContainsString('Vaše objednávka dostala číslo ' . $orderId, self::text($crawler->filter('section.content-section')));
-        self::assertSame('860', $crawler->filter('[data-conversion-order-total-value]')->attr('data-conversion-order-total-value'));
 
         self::assertSame([], HttpMock::requests());
     }

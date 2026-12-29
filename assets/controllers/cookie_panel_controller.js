@@ -46,7 +46,8 @@ export default class extends Controller {
     }
 
     loadTrackingScripts() {
-        if (!this.isTrackingLoaded()) {
+        // The ids are in the page only with TRACKING_ENABLED
+        if (this.hasGoogleTagIdValue && !this.isTrackingLoaded()) {
             // Load Google Tag Manager
             const gtmScript = document.createElement('script');
             gtmScript.src = `https://www.googletagmanager.com/gtag/js?id=${this.googleTagIdValue}`;
@@ -81,6 +82,10 @@ export default class extends Controller {
     }
 
     loadRetargetingScript() {
+        if (!this.hasGoogleTagIdValue) {
+            return;
+        }
+
         const script = document.createElement('script');
         script.src = "https://c.seznam.cz/js/rc.js";
         script.async = true;

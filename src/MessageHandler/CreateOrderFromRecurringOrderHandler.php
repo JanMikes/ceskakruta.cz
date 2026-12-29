@@ -19,6 +19,7 @@ use CeskaKruta\Web\Services\ProductTypesSorter;
 use CeskaKruta\Web\Services\Security\UserProvider;
 use CeskaKruta\Web\Services\UserService;
 use CeskaKruta\Web\Value\Address;
+use CeskaKruta\Web\Value\AfterCommitEmail;
 use CeskaKruta\Web\Value\CompanyBillingInfo;
 use CeskaKruta\Web\Value\Place;
 use CeskaKruta\Web\Value\Product;
@@ -26,7 +27,6 @@ use CeskaKruta\Web\Value\ProductInCart;
 use CeskaKruta\Web\Value\User;
 use CeskaKruta\Web\Value\Week;
 use Psr\Clock\ClockInterface;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -71,7 +71,7 @@ readonly final class CreateOrderFromRecurringOrderHandler
 
         $dateTo = $dateTo->modify("+{$daysToAdd} days");
         $week = new Week((int) $dateTo->format('W'), (int) $dateTo->format('Y'));
-        $products = $this->getProducts->all($week);
+        $products = $this->getProducts->forWeek($week);
 
         $place = $this->getDeliveryPlace($user);
 
@@ -358,7 +358,7 @@ readonly final class CreateOrderFromRecurringOrderHandler
         ];
 
         // Email for the admin
-        $email = (new TemplatedEmail())
+        $email = (new AfterCommitEmail())
             ->from('objednavky@ceskakruta.cz')
             ->to('info@ceskakruta.cz')
             ->subject('Rekapitulace objednávky č. ' . $orderId)
@@ -370,7 +370,7 @@ readonly final class CreateOrderFromRecurringOrderHandler
         $this->mailer->send($email);
 
         // Email for the user
-        $email = (new TemplatedEmail())
+        $email = (new AfterCommitEmail())
             ->from('objednavky@ceskakruta.cz')
             ->to($user->email)
             ->subject('Rekapitulace objednávky č. ' . $orderId)
